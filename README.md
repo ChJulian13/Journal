@@ -8,7 +8,7 @@
 
 ## Acerca de
 
-**Journal** es un diario personal privado y *offline-first* para Android, diseñado con **Material 3 Expressive**. Reúne tus notas, fotos, voz, dibujos, hábitos y recuerdos en un solo lugar cifrado en tu propio teléfono.
+**Journal** es un diario personal privado para Android, diseñado con **Material 3 Expressive**. Reúne tus notas, fotos, voz, dibujos, hábitos y recuerdos en un solo lugar cifrado en tu propio teléfono.
 
 <br />
 
@@ -67,7 +67,7 @@ Puedes descargar la versión más reciente desde **[GitHub Releases](https://git
 
 ## Privacidad
 
-- **Offline-first**: tus entradas, hábitos, recuerdos y archivos viven en tu teléfono.
+- **100% en tu dispositivo**: tus entradas, hábitos, recuerdos y archivos viven en tu teléfono.
 - **Cifrado local**: la base de datos y las copias exportadas están protegidas mediante cifrado.
 - **Sin anuncios ni rastreo**: no incluye publicidad, analíticas ni servidores propios.
 
