@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="Journal — Tu diario personal privado y offline-first">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4F6FD" />
+      <stop offset="55%" stop-color="#F0F2FB" />
+      <stop offset="100%" stop-color="#EAEEF9" />
+    </linearGradient>
+    <radialGradient id="glowLavender" cx="180" cy="70" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A694FF" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#A694FF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowAzure" cx="1040" cy="330" r="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#468BFF" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#468BFF" stop-opacity="0" />
+    </radialGradient>
+    <filter id="tileShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#27407A" flood-opacity="0.14" />
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#27407A" flood-opacity="0.06" />
+    </filter>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1200" height="380" rx="36" />
+    </clipPath>
+
+    <!-- Exact fountain pen gradients matching ic_launcher_foreground.xml -->
+    <linearGradient id="penClip" x1="65" y1="31" x2="65" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DCE3EE" />
+      <stop offset="100%" stop-color="#A3AEBF" />
+    </linearGradient>
+    <linearGradient id="penBarrel" x1="54" y1="24" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A694FF" />
+      <stop offset="45%" stop-color="#468BFF" />
+      <stop offset="100%" stop-color="#1964E6" />
+    </linearGradient>
+    <linearGradient id="penSheen" x1="46" y1="30" x2="58" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="penCollar" x1="45.5" y1="58" x2="62.5" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EAEFF6" />
+      <stop offset="52%" stop-color="#C2CBD8" />
+      <stop offset="100%" stop-color="#98A3B5" />
+    </linearGradient>
+    <linearGradient id="penNib" x1="54" y1="60.5" x2="54" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#99DAFF" />
+      <stop offset="55%" stop-color="#3B8BFF" />
+      <stop offset="100%" stop-color="#1B65E6" />
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="380" fill="url(#bg)" />
+    <rect width="1200" height="380" fill="url(#glowLavender)" />
+    <rect width="1200" height="380" fill="url(#glowAzure)" />
+
+    <!-- Subtle expressive decorative shapes -->
+    <circle cx="1090" cy="82" r="118" fill="#A694FF" fill-opacity="0.09" />
+    <circle cx="96" cy="340" r="92" fill="#468BFF" fill-opacity="0.08" />
+    <rect x="970" y="218" width="136" height="136" rx="44" transform="rotate(24 1038 286)" fill="#468BFF" fill-opacity="0.06" />
+
+    <!-- Elevated squircle app icon -->
+    <g transform="translate(212, 100)">
+      <rect width="180" height="180" rx="44" fill="#FFFFFF" filter="url(#tileShadow)" />
+      <rect x="0.75" y="0.75" width="178.5" height="178.5" rx="43.25" fill="none" stroke="#DDE4F4" stroke-width="1.5" />
+      <g transform="scale(1.6667)">
+        <g transform="rotate(45 54 54)">
+          <path d="M61.6,31.0 L64.4,31.0 C66.2,31.0 67.5,32.3 67.5,34.1 L67.5,46.2 C67.5,47.8 66.2,49.0 64.7,49.0 C63.3,49.0 62.3,47.9 62.3,46.5 C62.3,45.3 63.1,44.4 64.1,44.1 L64.1,34.7 L61.6,34.7 Z" fill="url(#penClip)" />
+          <path d="M46.0,32.0 C46.0,27.6 49.6,24.0 54.0,24.0 C58.4,24.0 62.0,27.6 62.0,32.0 L62.0,49.0 C62.0,53.2 61.5,56.8 61.1,60.0 L46.9,60.0 C46.5,56.8 46.0,53.2 46.0,49.0 Z" fill="url(#penBarrel)" />
+          <path d="M46.0,32.0 C46.0,27.6 49.6,24.0 54.0,24.0 C58.4,24.0 62.0,27.6 62.0,32.0 L62.0,49.0 C62.0,53.2 61.5,56.8 61.1,60.0 L46.9,60.0 C46.5,56.8 46.0,53.2 46.0,49.0 Z" fill="url(#penSheen)" />
+          <path d="M45.5,57.5 C45.5,56.1 46.6,55.0 48.0,55.0 L60.0,55.0 C61.4,55.0 62.5,56.1 62.5,57.5 L62.5,58.0 C62.5,59.4 61.4,60.5 60.0,60.5 L48.0,60.5 C46.6,60.5 45.5,59.4 45.5,58.0 Z" fill="url(#penCollar)" />
+          <path d="M47.6,60.5 L60.4,60.5 C61.0,64.0 62.5,67.0 62.5,69.5 C62.5,72.2 57.5,78.5 54.0,84.0 C50.5,78.5 45.5,72.2 45.5,69.5 C45.5,67.0 47.0,64.0 47.6,60.5 Z" fill="url(#penNib)" />
+          <path d="M54.0,60.5 L60.4,60.5 C61.0,64.0 62.5,67.0 62.5,69.5 C62.5,72.2 57.5,78.5 54.0,84.0 Z" fill="#154BB8" fill-opacity="0.133" />
+          <path d="M53.35,73.2 L54.65,73.2 L54.65,82.6 L54.0,83.2 L53.35,82.6 Z" fill="#1348B5" />
+          <path d="M54.0,69.1 A2.4,2.4 0 1,0 54.0,73.9 A2.4,2.4 0 1,0 54.0,69.1 Z" fill="#1348B5" />
+        </g>
+      </g>
+    </g>
+
+    <!-- Wordmark, subtitle, and pill tag -->
+    <g transform="translate(442, 0)">
+      <text x="0" y="168" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="82" font-weight="700" letter-spacing="-2.4" fill="#181C26">Journal</text>
+      <text x="2" y="216" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="27" font-weight="400" fill="#475166">Tu diario personal privado y offline-first</text>
+      <g transform="translate(2, 244)">
+        <rect width="388" height="36" rx="18" fill="#E3E8F8" />
+        <text x="194" y="23" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="600" letter-spacing="0.2" fill="#2E4A8C">Android · Material 3 Expressive · Open Source</text>
+      </g>
+    </g>
+
+    <rect x="0.75" y="0.75" width="1198.5" height="378.5" rx="35.25" fill="none" stroke="#DCE2F2" stroke-width="1.5" />
+  </g>
+</svg>

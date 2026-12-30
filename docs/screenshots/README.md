@@ -16,5 +16,5 @@ Coloca aquí las capturas de pantalla limpias (sin datos personales, correos ni 
 ## Cómo activar la galería en el README
 
 1. Guarda las capturas en esta carpeta respetando los nombres anteriores.
-2. En [`README.md`](../../README.md), quita los comentarios HTML `<!--` y `-->` alrededor de la sección `<table>` en **Capturas de pantalla**.
+2. En [`README.md`](../../README.md), quita los comentarios HTML `<!--` y `-->` alrededor del bloque `<p align="center" width="100%">` en **Capturas de pantalla**.
 3. Verifica la vista previa en GitHub antes de hacer commit.
