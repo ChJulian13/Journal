@@ -27,18 +27,24 @@
 
 ## Capturas de pantalla
 
-Las capturas de pantalla se organizan en [`docs/screenshots/`](docs/screenshots/README.md).
-
-<!-- Descomenta este bloque cuando agregues las imágenes en docs/screenshots/
 <p align="center" width="100%">
-  <img src="docs/screenshots/01-entradas.png" width="24%" alt="Pantalla principal de entradas" />
-  <img src="docs/screenshots/02-editor.png" width="24%" alt="Editor multimedia" />
-  <img src="docs/screenshots/03-dibujo.png" width="24%" alt="Lienzo de dibujo" />
-  <img src="docs/screenshots/04-habitos.png" width="24%" alt="Seguimiento de hábitos" />
-  <img src="docs/screenshots/05-recuerdos.png" width="24%" alt="Recuerdos y cápsulas" />
-  <img src="docs/screenshots/06-ajustes.png" width="24%" alt="Ajustes y privacidad" />
+  <img src="docs/screenshots/01-bienvenida.jpg" width="24%" alt="Bienvenida: Tu espacio privado, sin distracciones" />
+  <img src="docs/screenshots/02-entradas.jpg" width="24%" alt="Entradas: Tu diario, a tu manera" />
+  <img src="docs/screenshots/03-accesos-rapidos.jpg" width="24%" alt="Accesos rápidos: Crea en un solo toque" />
+  <img src="docs/screenshots/04-editor.jpg" width="24%" alt="Editor multimedia: Texto, fotos y voz en cada nota" />
 </p>
--->
+<p align="center" width="100%">
+  <img src="docs/screenshots/05-herramientas.jpg" width="24%" alt="Herramientas del editor: Todo lo que necesitas para expresarte" />
+  <img src="docs/screenshots/06-fondos-estilos.jpg" width="24%" alt="Fondos y estilos de nota: Dale vida con fondos y estilos" />
+  <img src="docs/screenshots/07-dibujo.jpg" width="24%" alt="Dibujo libre: Dibuja y escribe a mano alzada" />
+  <img src="docs/screenshots/08-habitos.jpg" width="24%" alt="Hábitos: Construye hábitos día a día" />
+</p>
+<p align="center" width="100%">
+  <img src="docs/screenshots/09-detalle-habito.jpg" width="24%" alt="Detalle de hábito: Visualiza tu constancia y rachas" />
+  <img src="docs/screenshots/10-recuerdos.jpg" width="24%" alt="Recuerdos y cápsulas: Revive tus recuerdos y cápsulas" />
+  <img src="docs/screenshots/11-perfil.jpg" width="24%" alt="Perfil: Tu espacio y tu progreso en un vistazo" />
+  <img src="docs/screenshots/12-privacidad.jpg" width="24%" alt="Privacidad: Cifrado, privado y a tu estilo" />
+</p>
 
 ## Características
 
