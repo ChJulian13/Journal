@@ -41,6 +41,19 @@ class Mvp3UseCasesTest {
     }
 
     @Test
+    fun `BackupToDriveWithSavedPassphraseUseCase validates token and delegates backup`() = runTest {
+        val repo = mockk<BackupRepository>()
+        val useCase = BackupToDriveWithSavedPassphraseUseCase(repo)
+
+        val missingToken = useCase(" ")
+        assertTrue(missingToken is Try.Failure)
+        assertTrue((missingToken as Try.Failure).error is AppError.Security)
+
+        coEvery { repo.backupToGoogleDriveWithSavedPassphrase("tok") } returns Try.Success(99L)
+        assertEquals(Try.Success(99L), useCase("tok"))
+    }
+
+    @Test
     fun `RestoreFromDriveUseCase validates token and passphrase bounds`() = runTest {
         val repo = mockk<BackupRepository>(relaxed = true)
         val useCase = RestoreFromDriveUseCase(repo)

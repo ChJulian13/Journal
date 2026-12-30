@@ -194,6 +194,7 @@ private fun SettingsCategoryContent(
                 sensitivePinError = state.sensitivePinError,
                 isVerifyingSensitivePin = state.isVerifyingSensitivePin,
                 onBackup = viewModel::backupToDrive,
+                onBackupWithSavedPassphrase = viewModel::backupToDriveWithSavedPassphrase,
                 onRestore = viewModel::restoreFromDrive,
                 onDeleteBackup = viewModel::deleteCloudBackup,
                 onVerifySensitivePin = viewModel::verifySensitivePin,

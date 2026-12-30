@@ -23,6 +23,7 @@ import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
+import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
 import com.chjulian.journal.domain.usecase.DeleteCloudBackupUseCase
 import com.chjulian.journal.domain.usecase.DeleteLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.DownloadLocalAiModelUseCase
@@ -92,6 +93,7 @@ class SettingsViewModel @Inject constructor(
     private val observeCloudBackupConfig: ObserveCloudBackupConfigUseCase,
     private val updateCloudBackupConfig: UpdateCloudBackupConfigUseCase,
     private val backupToDriveUseCase: BackupToDriveUseCase,
+    private val backupToDriveWithSavedPassphraseUseCase: BackupToDriveWithSavedPassphraseUseCase,
     private val restoreFromDriveUseCase: RestoreFromDriveUseCase,
     private val deleteCloudBackupUseCase: DeleteCloudBackupUseCase,
     private val verifyPin: VerifyPinUseCase,
@@ -415,6 +417,34 @@ class SettingsViewModel @Inject constructor(
                         it.copy(
                             cloudBackupState = CloudBackupState.Success(
                                 message = "Respaldo cifrado guardado en Google Drive.",
+                                timestampEpochMs = result.value,
+                            ),
+                        )
+                    }
+                }
+
+                is Try.Failure -> {
+                    _uiState.update {
+                        it.copy(cloudBackupState = CloudBackupState.Error(result.error.message))
+                    }
+                }
+            }
+        }
+    }
+
+    fun backupToDriveWithSavedPassphrase(accessToken: String) {
+        if (!featureFlags.cloudBackupEnabled) return
+        if (_uiState.value.cloudBackupState is CloudBackupState.Working) return
+        _uiState.update {
+            it.copy(cloudBackupState = CloudBackupState.Working("Protegiendo y subiendo copia a Google Drive..."))
+        }
+        viewModelScope.launch {
+            when (val result = backupToDriveWithSavedPassphraseUseCase(accessToken)) {
+                is Try.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            cloudBackupState = CloudBackupState.Success(
+                                message = "Copia de seguridad actualizada en Google Drive.",
                                 timestampEpochMs = result.value,
                             ),
                         )

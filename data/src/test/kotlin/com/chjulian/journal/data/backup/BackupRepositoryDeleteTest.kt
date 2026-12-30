@@ -18,6 +18,7 @@ import com.chjulian.journal.data.security.CloudBackupPassphraseStore
 import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.CloudBackupFrequency
 import com.chjulian.journal.domain.repository.WidgetSyncNotifier
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -159,4 +160,26 @@ class BackupRepositoryDeleteTest {
             preferencesDataStore.saveCloudBackupConfig(config.copy(hasSavedAutoPassphrase = false))
         }
     }
+
+    @Test
+    fun `backupToGoogleDriveWithSavedPassphrase returns Security error and clears stale flag when passphrase missing`() =
+        runTest(testDispatcher) {
+            every { passphraseStore.load() } returns null
+            val staleConfig = CloudBackupConfig(
+                connected = true,
+                frequency = CloudBackupFrequency.DAILY,
+                wifiOnly = true,
+                hasSavedAutoPassphrase = true,
+            )
+            coEvery { preferencesDataStore.getCloudBackupConfig() } returns staleConfig
+            val repository = createRepository()
+
+            val result = repository.backupToGoogleDriveWithSavedPassphrase("token-123")
+
+            assertTrue(result is Try.Failure)
+            assertTrue((result as Try.Failure).error is AppError.Security)
+            coVerify(exactly = 1) {
+                preferencesDataStore.saveCloudBackupConfig(staleConfig.copy(hasSavedAutoPassphrase = false))
+            }
+        }
 }

@@ -201,6 +201,28 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun backupToGoogleDriveWithSavedPassphrase(
+        accessToken: String,
+    ): Try<Long> {
+        val savedPassphrase = withContext(dispatcherProvider.io) { passphraseStore.load() }
+        if (savedPassphrase.isNullOrBlank()) {
+            withContext(dispatcherProvider.io) {
+                val current = preferencesDataStore.getCloudBackupConfig()
+                if (current.hasSavedAutoPassphrase) {
+                    preferencesDataStore.saveCloudBackupConfig(
+                        current.copy(hasSavedAutoPassphrase = false),
+                    )
+                }
+            }
+            return Try.Failure(
+                AppError.Security(
+                    "No se encontró tu contraseña guardada en este teléfono. Crea una nueva para continuar.",
+                ),
+            )
+        }
+        return backupToGoogleDrive(accessToken, savedPassphrase)
+    }
+
     override suspend fun restoreFromGoogleDrive(
         accessToken: String,
         passphrase: String,

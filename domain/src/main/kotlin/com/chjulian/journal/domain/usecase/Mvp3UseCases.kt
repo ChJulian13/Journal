@@ -65,6 +65,17 @@ class BackupToDriveUseCase @Inject constructor(
     }
 }
 
+class BackupToDriveWithSavedPassphraseUseCase @Inject constructor(
+    private val backupRepository: BackupRepository,
+) {
+    suspend operator fun invoke(accessToken: String): Try<Long> {
+        if (accessToken.isBlank()) {
+            return Try.Failure(AppError.Security("Conecta tu cuenta de Google para respaldar."))
+        }
+        return backupRepository.backupToGoogleDriveWithSavedPassphrase(accessToken)
+    }
+}
+
 class RestoreFromDriveUseCase @Inject constructor(
     private val backupRepository: BackupRepository,
 ) {

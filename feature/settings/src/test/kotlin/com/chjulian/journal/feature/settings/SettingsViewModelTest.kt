@@ -22,6 +22,7 @@ import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
+import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
 import com.chjulian.journal.domain.usecase.DeleteCloudBackupUseCase
 import com.chjulian.journal.domain.usecase.DeleteLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.DownloadLocalAiModelUseCase
@@ -89,6 +90,7 @@ class SettingsViewModelTest {
     private val observeCloudBackupConfig: ObserveCloudBackupConfigUseCase = mockk()
     private val updateCloudBackupConfig: UpdateCloudBackupConfigUseCase = mockk()
     private val backupToDriveUseCase: BackupToDriveUseCase = mockk()
+    private val backupToDriveWithSavedPassphraseUseCase: BackupToDriveWithSavedPassphraseUseCase = mockk()
     private val restoreFromDriveUseCase: RestoreFromDriveUseCase = mockk()
     private val deleteCloudBackupUseCase: DeleteCloudBackupUseCase = mockk()
     private val verifyPin: VerifyPinUseCase = mockk()
@@ -127,6 +129,7 @@ class SettingsViewModelTest {
         observeCloudBackupConfig = observeCloudBackupConfig,
         updateCloudBackupConfig = updateCloudBackupConfig,
         backupToDriveUseCase = backupToDriveUseCase,
+        backupToDriveWithSavedPassphraseUseCase = backupToDriveWithSavedPassphraseUseCase,
         restoreFromDriveUseCase = restoreFromDriveUseCase,
         deleteCloudBackupUseCase = deleteCloudBackupUseCase,
         verifyPin = verifyPin,
@@ -341,6 +344,7 @@ class SettingsViewModelTest {
         assertFalse(viewModel.uiState.value.cloudBackupEnabled)
 
         viewModel.backupToDrive("token-123", "secret-pass")
+        viewModel.backupToDriveWithSavedPassphrase("token-123")
         viewModel.restoreFromDrive("token-123", "secret-pass")
         viewModel.deleteCloudBackup("token-123")
         viewModel.setCloudBackupFrequency(CloudBackupFrequency.DAILY)
@@ -349,6 +353,7 @@ class SettingsViewModelTest {
 
         coVerify(exactly = 0) { observeCloudBackupConfig() }
         coVerify(exactly = 0) { backupToDriveUseCase(any(), any()) }
+        coVerify(exactly = 0) { backupToDriveWithSavedPassphraseUseCase(any()) }
         coVerify(exactly = 0) { restoreFromDriveUseCase(any(), any()) }
         coVerify(exactly = 0) { deleteCloudBackupUseCase(any()) }
         coVerify(exactly = 0) { updateCloudBackupConfig(any()) }
@@ -450,6 +455,38 @@ class SettingsViewModelTest {
         coVerify(exactly = 1) {
             updateCloudBackupConfig(match { it.frequency == CloudBackupFrequency.WEEKLY && !it.wifiOnly })
         }
+    }
+
+    @Test
+    fun `backupToDriveWithSavedPassphrase updates state on success and failure`() = runTest(testDispatcher) {
+        val timestamp = 1_760_000_000_000L
+        coEvery { backupToDriveWithSavedPassphraseUseCase("tok-ok") } returns Try.Success(timestamp)
+        coEvery { backupToDriveWithSavedPassphraseUseCase("tok-fail") } returns Try.Failure(
+            AppError.Security("No se encontró tu contraseña guardada."),
+        )
+
+        val viewModel = createViewModel()
+        runCurrent()
+
+        viewModel.backupToDriveWithSavedPassphrase("tok-ok")
+        advanceUntilIdle()
+
+        assertEquals(
+            CloudBackupState.Success(
+                message = "Copia de seguridad actualizada en Google Drive.",
+                timestampEpochMs = timestamp,
+            ),
+            viewModel.uiState.value.cloudBackupState,
+        )
+
+        viewModel.clearCloudBackupState()
+        viewModel.backupToDriveWithSavedPassphrase("tok-fail")
+        advanceUntilIdle()
+
+        assertEquals(
+            CloudBackupState.Error("No se encontró tu contraseña guardada."),
+            viewModel.uiState.value.cloudBackupState,
+        )
     }
 
     @Test

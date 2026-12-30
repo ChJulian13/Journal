@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -68,7 +69,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private enum class DriveAction { BACKUP, RESTORE, DELETE }
+private enum class DriveAction {
+    BACKUP_NEW_PASSPHRASE,
+    BACKUP_SAVED_PASSPHRASE,
+    RESTORE,
+    DELETE,
+}
+
+private enum class SensitiveCloudAction {
+    DELETE_BACKUP,
+    CHANGE_PASSPHRASE,
+}
 
 private val DriveDateFormatter: DateTimeFormatter =
     DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.forLanguageTag("es"))
@@ -82,6 +93,7 @@ fun CloudBackupSettingsSection(
     sensitivePinError: String?,
     isVerifyingSensitivePin: Boolean,
     onBackup: (accessToken: String, passphrase: String) -> Unit,
+    onBackupWithSavedPassphrase: (accessToken: String) -> Unit,
     onRestore: (accessToken: String, passphrase: String) -> Unit,
     onDeleteBackup: (accessToken: String) -> Unit,
     onVerifySensitivePin: (pin: String, onSuccess: () -> Unit) -> Unit,
@@ -97,6 +109,8 @@ fun CloudBackupSettingsSection(
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var showPinVerifyDialog by remember { mutableStateOf(false) }
     var showTypedConfirmDialog by remember { mutableStateOf(false) }
+    var pendingSensitiveAction by remember { mutableStateOf<SensitiveCloudAction?>(null) }
+    var isChangingBackupPassphrase by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<DriveAction?>(null) }
     var pendingPassphrase by remember { mutableStateOf("") }
     var lastUploadedPassphrase by remember { mutableStateOf<String?>(null) }
@@ -136,9 +150,13 @@ fun CloudBackupSettingsSection(
         pendingPassphrase = ""
         if (action == null) return
         when (action) {
-            DriveAction.BACKUP -> if (pass.isNotEmpty()) {
+            DriveAction.BACKUP_NEW_PASSPHRASE -> if (pass.isNotEmpty()) {
                 lastUploadedPassphrase = pass
                 onBackup(token, pass)
+            }
+            DriveAction.BACKUP_SAVED_PASSPHRASE -> {
+                lastUploadedPassphrase = null
+                onBackupWithSavedPassphrase(token)
             }
             DriveAction.RESTORE -> if (pass.isNotEmpty()) {
                 lastUploadedPassphrase = null
@@ -199,23 +217,98 @@ fun CloudBackupSettingsSection(
         }
     }
 
+    fun runSecurityVerification(action: SensitiveCloudAction) {
+        authError = null
+        val onVerified: () -> Unit = {
+            when (action) {
+                SensitiveCloudAction.DELETE_BACKUP -> startDriveFlow(DriveAction.DELETE, "")
+                SensitiveCloudAction.CHANGE_PASSPHRASE -> {
+                    isChangingBackupPassphrase = true
+                    dialogAction = DriveAction.BACKUP_NEW_PASSPHRASE
+                }
+            }
+        }
+        val subtitle = when (action) {
+            SensitiveCloudAction.DELETE_BACKUP -> "Verifica tu identidad para eliminar tu copia en la nube"
+            SensitiveCloudAction.CHANGE_PASSPHRASE -> "Verifica tu identidad para cambiar la contraseña de tu copia"
+        }
+        val deviceSubtitle = when (action) {
+            SensitiveCloudAction.DELETE_BACKUP -> "Usa el bloqueo de tu teléfono para eliminar tu copia en la nube"
+            SensitiveCloudAction.CHANGE_PASSPHRASE -> "Usa el bloqueo de tu teléfono para cambiar la contraseña de tu copia"
+        }
+        when (SensitiveActionAuthHelper.resolveAuthMethod(context, securityConfig)) {
+            SensitiveAuthMethod.APP_BIOMETRIC_WITH_PIN_FALLBACK -> {
+                SensitiveActionAuthHelper.authenticateWithAppBiometric(
+                    context = context,
+                    title = "Confirmar identidad",
+                    subtitle = subtitle,
+                    onSuccess = onVerified,
+                    onFallbackToPin = {
+                        onClearSensitivePinError()
+                        pendingSensitiveAction = action
+                        showPinVerifyDialog = true
+                    },
+                    onError = { authError = it },
+                )
+            }
+
+            SensitiveAuthMethod.APP_PIN_ONLY -> {
+                onClearSensitivePinError()
+                pendingSensitiveAction = action
+                showPinVerifyDialog = true
+            }
+
+            SensitiveAuthMethod.DEVICE_CREDENTIAL_OR_BIOMETRIC -> {
+                SensitiveActionAuthHelper.authenticateWithDeviceCredential(
+                    context = context,
+                    title = "Confirmar identidad",
+                    subtitle = deviceSubtitle,
+                    onSuccess = onVerified,
+                    onFallbackToTyped = {
+                        if (action == SensitiveCloudAction.DELETE_BACKUP) {
+                            showTypedConfirmDialog = true
+                        } else {
+                            onVerified()
+                        }
+                    },
+                    onError = { authError = it },
+                )
+            }
+
+            SensitiveAuthMethod.TYPED_CONFIRMATION -> {
+                if (action == SensitiveCloudAction.DELETE_BACKUP) {
+                    showTypedConfirmDialog = true
+                } else {
+                    onVerified()
+                }
+            }
+        }
+    }
+
     dialogAction?.let { action ->
         BackupPassphraseDialog(
-            mode = if (action == DriveAction.BACKUP) {
+            mode = if (action == DriveAction.BACKUP_NEW_PASSPHRASE) {
                 BackupPassphraseMode.CREATE
             } else {
                 BackupPassphraseMode.RESTORE
             },
-            description = if (action == DriveAction.BACKUP) {
-                "Elige una contraseña de seguridad para proteger tu copia privada en Google Drive. La necesitarás para recuperar tu diario."
-            } else {
-                "Ingresa la contraseña de seguridad que usaste al crear tu copia en Google Drive."
+            description = when {
+                action == DriveAction.BACKUP_NEW_PASSPHRASE && isChangingBackupPassphrase ->
+                    "Elige una nueva contraseña de seguridad. Se actualizará tu copia en Google Drive protegida con esta nueva contraseña."
+                action == DriveAction.BACKUP_NEW_PASSPHRASE ->
+                    "Elige una contraseña de seguridad para proteger tu copia privada en Google Drive. La necesitarás para recuperar tu diario."
+                else ->
+                    "Ingresa la contraseña de seguridad que usaste al crear tu copia en Google Drive."
             },
             onConfirm = { passphrase ->
                 dialogAction = null
+                isChangingBackupPassphrase = false
                 startDriveFlow(action, passphrase)
             },
-            onDismiss = { dialogAction = null },
+            onDismiss = {
+                dialogAction = null
+                isChangingBackupPassphrase = false
+            },
         )
     }
 
@@ -235,7 +328,8 @@ fun CloudBackupSettingsSection(
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     if (!config.hasSavedAutoPassphrase || !config.connected) {
-                        dialogAction = DriveAction.BACKUP
+                        isChangingBackupPassphrase = false
+                        dialogAction = DriveAction.BACKUP_NEW_PASSPHRASE
                     }
                 }
             },
@@ -251,59 +345,34 @@ fun CloudBackupSettingsSection(
             isDestructive = true,
             onConfirm = {
                 showDeleteConfirmDialog = false
-                authError = null
-                when (SensitiveActionAuthHelper.resolveAuthMethod(context, securityConfig)) {
-                    SensitiveAuthMethod.APP_BIOMETRIC_WITH_PIN_FALLBACK -> {
-                        SensitiveActionAuthHelper.authenticateWithAppBiometric(
-                            context = context,
-                            title = "Confirmar identidad",
-                            subtitle = "Verifica tu identidad para eliminar tu copia en la nube",
-                            onSuccess = { startDriveFlow(DriveAction.DELETE, "") },
-                            onFallbackToPin = {
-                                onClearSensitivePinError()
-                                showPinVerifyDialog = true
-                            },
-                            onError = { authError = it },
-                        )
-                    }
-
-                    SensitiveAuthMethod.APP_PIN_ONLY -> {
-                        onClearSensitivePinError()
-                        showPinVerifyDialog = true
-                    }
-
-                    SensitiveAuthMethod.DEVICE_CREDENTIAL_OR_BIOMETRIC -> {
-                        SensitiveActionAuthHelper.authenticateWithDeviceCredential(
-                            context = context,
-                            title = "Confirmar identidad",
-                            subtitle = "Usa el bloqueo de tu teléfono para eliminar tu copia en la nube",
-                            onSuccess = { startDriveFlow(DriveAction.DELETE, "") },
-                            onFallbackToTyped = { showTypedConfirmDialog = true },
-                            onError = { authError = it },
-                        )
-                    }
-
-                    SensitiveAuthMethod.TYPED_CONFIRMATION -> {
-                        showTypedConfirmDialog = true
-                    }
-                }
+                runSecurityVerification(SensitiveCloudAction.DELETE_BACKUP)
             },
             onDismiss = { showDeleteConfirmDialog = false },
         )
     }
 
     if (showPinVerifyDialog) {
+        val action = pendingSensitiveAction ?: SensitiveCloudAction.DELETE_BACKUP
         VerifySensitivePinDialog(
+            action = action,
             externalError = sensitivePinError,
             isVerifying = isVerifyingSensitivePin,
             onConfirm = { pin ->
                 onVerifySensitivePin(pin) {
                     showPinVerifyDialog = false
-                    startDriveFlow(DriveAction.DELETE, "")
+                    pendingSensitiveAction = null
+                    when (action) {
+                        SensitiveCloudAction.DELETE_BACKUP -> startDriveFlow(DriveAction.DELETE, "")
+                        SensitiveCloudAction.CHANGE_PASSPHRASE -> {
+                            isChangingBackupPassphrase = true
+                            dialogAction = DriveAction.BACKUP_NEW_PASSPHRASE
+                        }
+                    }
                 }
             },
             onDismiss = {
                 onClearSensitivePinError()
+                pendingSensitiveAction = null
                 showPinVerifyDialog = false
             },
         )
@@ -360,7 +429,14 @@ fun CloudBackupSettingsSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Button(
-                        onClick = { dialogAction = DriveAction.BACKUP },
+                        onClick = {
+                            if (config.hasSavedAutoPassphrase) {
+                                startDriveFlow(DriveAction.BACKUP_SAVED_PASSPHRASE, "")
+                            } else {
+                                isChangingBackupPassphrase = false
+                                dialogAction = DriveAction.BACKUP_NEW_PASSPHRASE
+                            }
+                        },
                         enabled = !isWorking,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
@@ -392,10 +468,11 @@ fun CloudBackupSettingsSection(
             }
         }
 
+        val settingsCount = if (config.hasSavedAutoPassphrase) 3 else 2
         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
             SegmentedListRow(
                 index = 0,
-                count = 2,
+                count = settingsCount,
                 leadingIcon = Icons.Rounded.Schedule,
                 title = "Copia de seguridad automática",
                 subtitle = config.frequency.label,
@@ -409,7 +486,7 @@ fun CloudBackupSettingsSection(
             )
             SettingsSegmentedSwitchRow(
                 index = 1,
-                count = 2,
+                count = settingsCount,
                 leadingIcon = Icons.Rounded.Wifi,
                 title = "Solo con Wi-Fi",
                 subtitle = if (config.wifiOnly) {
@@ -420,6 +497,26 @@ fun CloudBackupSettingsSection(
                 checked = config.wifiOnly,
                 onCheckedChange = onWifiOnlyChange,
             )
+            if (config.hasSavedAutoPassphrase) {
+                SegmentedListRow(
+                    index = 2,
+                    count = settingsCount,
+                    leadingIcon = Icons.Rounded.Key,
+                    title = "Cambiar contraseña de copia",
+                    subtitle = "Define una nueva contraseña para proteger tu copia",
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        if (!isWorking) {
+                            runSecurityVerification(SensitiveCloudAction.CHANGE_PASSPHRASE)
+                        }
+                    },
+                )
+            }
         }
 
         OutlinedButton(
@@ -515,12 +612,14 @@ private const val MAX_SENSITIVE_PIN_LENGTH = 6
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VerifySensitivePinDialog(
+    action: SensitiveCloudAction,
     externalError: String?,
     isVerifying: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var pin by remember { mutableStateOf("") }
+    val isDelete = action == SensitiveCloudAction.DELETE_BACKUP
 
     AlertDialog(
         onDismissRequest = { if (!isVerifying) onDismiss() },
@@ -535,7 +634,11 @@ private fun VerifySensitivePinDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Introduce tu PIN de Journal para confirmar que deseas eliminar tu copia en Google Drive.",
+                    text = if (isDelete) {
+                        "Introduce tu PIN de Journal para confirmar que deseas eliminar tu copia en Google Drive."
+                    } else {
+                        "Introduce tu PIN de Journal para cambiar la contraseña de tu copia en Google Drive."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -559,13 +662,17 @@ private fun VerifySensitivePinDialog(
             Button(
                 enabled = pin.length >= MIN_SENSITIVE_PIN_LENGTH && !isVerifying,
                 shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+                colors = if (isDelete) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
                 onClick = { onConfirm(pin) },
             ) {
-                Text(text = "Eliminar")
+                Text(text = if (isDelete) "Eliminar" else "Continuar")
             }
         },
         dismissButton = {

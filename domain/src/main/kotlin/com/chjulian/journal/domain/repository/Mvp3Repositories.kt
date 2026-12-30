@@ -14,6 +14,7 @@ interface BackupRepository {
     suspend fun updateCloudBackupConfig(config: CloudBackupConfig): Try<Unit>
     suspend fun importLocalZip(sourceUriString: String): Try<BackupImportSummary>
     suspend fun backupToGoogleDrive(accessToken: String, passphrase: String): Try<Long>
+    suspend fun backupToGoogleDriveWithSavedPassphrase(accessToken: String): Try<Long>
     suspend fun restoreFromGoogleDrive(accessToken: String, passphrase: String): Try<BackupImportSummary>
     suspend fun deleteFromGoogleDrive(accessToken: String): Try<Boolean>
 }
