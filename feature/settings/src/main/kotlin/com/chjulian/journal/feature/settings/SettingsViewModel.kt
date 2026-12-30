@@ -8,6 +8,8 @@ import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
+import com.chjulian.journal.domain.model.AppUpdatePreferences
+import com.chjulian.journal.domain.model.AppUpdateStatus
 import com.chjulian.journal.domain.model.AutoLockTimeout
 import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.CloudBackupFrequency
@@ -24,12 +26,16 @@ import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
 import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
+import com.chjulian.journal.domain.usecase.CheckForAppUpdatesUseCase
 import com.chjulian.journal.domain.usecase.DeleteCloudBackupUseCase
 import com.chjulian.journal.domain.usecase.DeleteLocalAiModelUseCase
+import com.chjulian.journal.domain.usecase.DownloadAppUpdateUseCase
 import com.chjulian.journal.domain.usecase.DownloadLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.ExportJournalUseCase
 import com.chjulian.journal.domain.usecase.ImportLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.ImportLocalZipUseCase
+import com.chjulian.journal.domain.usecase.ObserveAppUpdatePreferencesUseCase
+import com.chjulian.journal.domain.usecase.ObserveAppUpdateStatusUseCase
 import com.chjulian.journal.domain.usecase.ObserveCloudBackupConfigUseCase
 import com.chjulian.journal.domain.usecase.ObserveLocalAiStatusUseCase
 import com.chjulian.journal.domain.usecase.ObserveReminderConfigUseCase
@@ -37,6 +43,7 @@ import com.chjulian.journal.domain.usecase.ObserveSecurityConfigUseCase
 import com.chjulian.journal.domain.usecase.ObserveUserPreferencesUseCase
 import com.chjulian.journal.domain.usecase.RestoreFromDriveUseCase
 import com.chjulian.journal.domain.usecase.SaveReminderConfigUseCase
+import com.chjulian.journal.domain.usecase.SetAutoCheckUpdatesUseCase
 import com.chjulian.journal.domain.usecase.SetupPinUseCase
 import com.chjulian.journal.domain.usecase.UpdateAppearancePreferencesUseCase
 import com.chjulian.journal.domain.usecase.UpdateCloudBackupConfigUseCase
@@ -67,6 +74,9 @@ data class SettingsUiState(
     val cloudBackupConfig: CloudBackupConfig = CloudBackupConfig(),
     val cloudBackupState: CloudBackupState = CloudBackupState.Idle,
     val localAiStatus: LocalAiModelStatus = LocalAiModelStatus.NotInstalled,
+    val appVersionName: String = "1.0.0",
+    val appUpdateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
+    val appUpdatePreferences: AppUpdatePreferences = AppUpdatePreferences(),
     val showPinSetupDialog: Boolean = false,
     val pinError: String? = null,
     val sensitivePinError: String? = null,
@@ -101,16 +111,25 @@ class SettingsViewModel @Inject constructor(
     private val downloadLocalAiModel: DownloadLocalAiModelUseCase,
     private val importLocalAiModelUseCase: ImportLocalAiModelUseCase,
     private val deleteLocalAiModel: DeleteLocalAiModelUseCase,
+    private val observeAppUpdateStatus: ObserveAppUpdateStatusUseCase,
+    private val observeAppUpdatePreferences: ObserveAppUpdatePreferencesUseCase,
+    private val setAutoCheckUpdatesUseCase: SetAutoCheckUpdatesUseCase,
+    private val checkForAppUpdatesUseCase: CheckForAppUpdatesUseCase,
+    private val downloadAppUpdateUseCase: DownloadAppUpdateUseCase,
     private val featureFlags: JournalFeatureFlags,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        SettingsUiState(cloudBackupEnabled = featureFlags.cloudBackupEnabled),
+        SettingsUiState(
+            cloudBackupEnabled = featureFlags.cloudBackupEnabled,
+            appVersionName = featureFlags.appVersionName,
+        ),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private var exportJob: Job? = null
     private var aiDownloadJob: Job? = null
+    private var updateDownloadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -139,6 +158,19 @@ class SettingsViewModel @Inject constructor(
             observeLocalAiStatus().collect { status ->
                 _uiState.update { it.copy(localAiStatus = status) }
             }
+        }
+        viewModelScope.launch {
+            observeAppUpdateStatus().collect { status ->
+                _uiState.update { it.copy(appUpdateStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            observeAppUpdatePreferences().collect { prefs ->
+                _uiState.update { it.copy(appUpdatePreferences = prefs) }
+            }
+        }
+        viewModelScope.launch {
+            checkForAppUpdatesUseCase(force = false)
         }
     }
 
@@ -636,6 +668,44 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteLocalAiModel()) {
                 is Try.Success -> postMessage("Modelo offline eliminado.")
+                is Try.Failure -> postMessage(result.error.message)
+            }
+        }
+    }
+
+    fun checkForUpdates() {
+        if (_uiState.value.appUpdateStatus is AppUpdateStatus.Checking ||
+            _uiState.value.appUpdateStatus is AppUpdateStatus.Downloading
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            checkForAppUpdatesUseCase(force = true)
+        }
+    }
+
+    fun downloadAvailableUpdate() {
+        if (updateDownloadJob?.isActive == true) return
+        val release = when (val status = _uiState.value.appUpdateStatus) {
+            is AppUpdateStatus.UpdateAvailable -> status.release
+            is AppUpdateStatus.Error -> status.release
+            else -> null
+        } ?: return
+        updateDownloadJob = viewModelScope.launch {
+            downloadAppUpdateUseCase(release)
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        downloadAppUpdateUseCase.cancel()
+        updateDownloadJob?.cancel()
+        updateDownloadJob = null
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        viewModelScope.launch {
+            when (val result = setAutoCheckUpdatesUseCase(enabled)) {
+                is Try.Success -> Unit
                 is Try.Failure -> postMessage(result.error.message)
             }
         }

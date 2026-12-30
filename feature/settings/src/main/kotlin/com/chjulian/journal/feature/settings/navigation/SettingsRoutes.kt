@@ -14,6 +14,7 @@ enum class SettingsCategory {
     DATA_EXPORT,
     CLOUD_BACKUP,
     LOCAL_AI,
+    APP_UPDATES,
 }
 
 @Serializable

@@ -5,8 +5,11 @@ import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppReleaseInfo
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
+import com.chjulian.journal.domain.model.AppUpdatePreferences
+import com.chjulian.journal.domain.model.AppUpdateStatus
 import com.chjulian.journal.domain.model.BackupImportSummary
 import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.CloudBackupFrequency
@@ -23,12 +26,16 @@ import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
 import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
+import com.chjulian.journal.domain.usecase.CheckForAppUpdatesUseCase
 import com.chjulian.journal.domain.usecase.DeleteCloudBackupUseCase
 import com.chjulian.journal.domain.usecase.DeleteLocalAiModelUseCase
+import com.chjulian.journal.domain.usecase.DownloadAppUpdateUseCase
 import com.chjulian.journal.domain.usecase.DownloadLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.ExportJournalUseCase
 import com.chjulian.journal.domain.usecase.ImportLocalAiModelUseCase
 import com.chjulian.journal.domain.usecase.ImportLocalZipUseCase
+import com.chjulian.journal.domain.usecase.ObserveAppUpdatePreferencesUseCase
+import com.chjulian.journal.domain.usecase.ObserveAppUpdateStatusUseCase
 import com.chjulian.journal.domain.usecase.ObserveCloudBackupConfigUseCase
 import com.chjulian.journal.domain.usecase.ObserveLocalAiStatusUseCase
 import com.chjulian.journal.domain.usecase.ObserveReminderConfigUseCase
@@ -36,6 +43,7 @@ import com.chjulian.journal.domain.usecase.ObserveSecurityConfigUseCase
 import com.chjulian.journal.domain.usecase.ObserveUserPreferencesUseCase
 import com.chjulian.journal.domain.usecase.RestoreFromDriveUseCase
 import com.chjulian.journal.domain.usecase.SaveReminderConfigUseCase
+import com.chjulian.journal.domain.usecase.SetAutoCheckUpdatesUseCase
 import com.chjulian.journal.domain.usecase.SetupPinUseCase
 import com.chjulian.journal.domain.usecase.UpdateAppearancePreferencesUseCase
 import com.chjulian.journal.domain.usecase.UpdateCloudBackupConfigUseCase
@@ -75,6 +83,8 @@ class SettingsViewModelTest {
     private val reminderConfigFlow = MutableStateFlow(ReminderConfig())
     private val cloudBackupConfigFlow = MutableStateFlow(CloudBackupConfig())
     private val localAiStatusFlow = MutableStateFlow<LocalAiModelStatus>(LocalAiModelStatus.NotInstalled)
+    private val appUpdateStatusFlow = MutableStateFlow<AppUpdateStatus>(AppUpdateStatus.Idle)
+    private val appUpdatePreferencesFlow = MutableStateFlow(AppUpdatePreferences())
 
     private val observeUserPreferences: ObserveUserPreferencesUseCase = mockk()
     private val updateMediaLayout: UpdateMediaLayoutUseCase = mockk()
@@ -98,6 +108,11 @@ class SettingsViewModelTest {
     private val downloadLocalAiModel: DownloadLocalAiModelUseCase = mockk()
     private val importLocalAiModelUseCase: ImportLocalAiModelUseCase = mockk()
     private val deleteLocalAiModel: DeleteLocalAiModelUseCase = mockk()
+    private val observeAppUpdateStatus: ObserveAppUpdateStatusUseCase = mockk()
+    private val observeAppUpdatePreferences: ObserveAppUpdatePreferencesUseCase = mockk()
+    private val setAutoCheckUpdatesUseCase: SetAutoCheckUpdatesUseCase = mockk()
+    private val checkForAppUpdatesUseCase: CheckForAppUpdatesUseCase = mockk()
+    private val downloadAppUpdateUseCase: DownloadAppUpdateUseCase = mockk()
 
     @Before
     fun setUp() {
@@ -107,6 +122,9 @@ class SettingsViewModelTest {
         every { observeReminderConfig() } returns reminderConfigFlow
         every { observeCloudBackupConfig() } returns cloudBackupConfigFlow
         every { observeLocalAiStatus() } returns localAiStatusFlow
+        every { observeAppUpdateStatus() } returns appUpdateStatusFlow
+        every { observeAppUpdatePreferences() } returns appUpdatePreferencesFlow
+        coEvery { checkForAppUpdatesUseCase(any()) } returns Try.Success(AppUpdateStatus.Idle)
     }
 
     @After
@@ -137,6 +155,11 @@ class SettingsViewModelTest {
         downloadLocalAiModel = downloadLocalAiModel,
         importLocalAiModelUseCase = importLocalAiModelUseCase,
         deleteLocalAiModel = deleteLocalAiModel,
+        observeAppUpdateStatus = observeAppUpdateStatus,
+        observeAppUpdatePreferences = observeAppUpdatePreferences,
+        setAutoCheckUpdatesUseCase = setAutoCheckUpdatesUseCase,
+        checkForAppUpdatesUseCase = checkForAppUpdatesUseCase,
+        downloadAppUpdateUseCase = downloadAppUpdateUseCase,
         featureFlags = JournalFeatureFlags(cloudBackupEnabled = cloudBackupEnabled),
     )
 
@@ -517,4 +540,39 @@ class SettingsViewModelTest {
         coVerify(exactly = 1) { updateAppearancePreferences.setEntriesLayoutMode(EntriesLayoutMode.MASONRY) }
         coVerify(exactly = 1) { updateAppearancePreferences.setEntriesLayoutMode(EntriesLayoutMode.LIST) }
     }
+
+    @Test
+    fun `checkForUpdates downloadAvailableUpdate and setAutoCheckUpdates delegate to use cases`() =
+        runTest(testDispatcher) {
+            val release = AppReleaseInfo(
+                versionName = "1.1.0",
+                tagName = "v1.1.0",
+                releaseName = "Journal 1.1.0",
+                releaseNotes = "Mejoras",
+                publishedAtIso = "2026-12-30T00:00:00Z",
+                releasePageUrl = "https://github.com/ChJulian13/Journal/releases/tag/v1.1.0",
+                apkDownloadUrl = "https://github.com/ChJulian13/Journal/releases/download/v1.1.0/Journal-public-release.apk",
+                apkFileName = "Journal-public-release.apk",
+                apkSizeBytes = 10_000L,
+            )
+            coEvery { setAutoCheckUpdatesUseCase(false) } returns Try.Success(Unit)
+            coEvery { downloadAppUpdateUseCase(release) } returns Try.Success("/cache/updates/app.apk")
+
+            val viewModel = createViewModel()
+            runCurrent()
+
+            viewModel.checkForUpdates()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { checkForAppUpdatesUseCase(force = true) }
+
+            appUpdateStatusFlow.value = AppUpdateStatus.UpdateAvailable(release)
+            runCurrent()
+            viewModel.downloadAvailableUpdate()
+            advanceUntilIdle()
+            coVerify(exactly = 1) { downloadAppUpdateUseCase(release) }
+
+            viewModel.setAutoCheckUpdates(false)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { setAutoCheckUpdatesUseCase(false) }
+        }
 }

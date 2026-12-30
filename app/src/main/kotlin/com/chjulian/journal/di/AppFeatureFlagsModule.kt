@@ -16,5 +16,8 @@ object AppFeatureFlagsModule {
     @Singleton
     fun provideJournalFeatureFlags(): JournalFeatureFlags = JournalFeatureFlags(
         cloudBackupEnabled = BuildConfig.CLOUD_BACKUP_ENABLED,
+        appVersionName = BuildConfig.VERSION_NAME,
+        appVersionCode = BuildConfig.VERSION_CODE,
+        distributionFlavor = BuildConfig.FLAVOR,
     )
 }

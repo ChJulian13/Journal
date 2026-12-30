@@ -218,6 +218,16 @@ private fun SettingsCategoryContent(
             onImportLocalModel = viewModel::importLocalAiModel,
             onDeleteModel = viewModel::deleteAiModel,
         )
+
+        SettingsCategory.APP_UPDATES -> AppUpdatesSettingsSection(
+            currentVersionName = state.appVersionName,
+            status = state.appUpdateStatus,
+            preferences = state.appUpdatePreferences,
+            onCheckForUpdates = viewModel::checkForUpdates,
+            onDownloadUpdate = viewModel::downloadAvailableUpdate,
+            onCancelDownload = viewModel::cancelUpdateDownload,
+            onAutoCheckChange = viewModel::setAutoCheckUpdates,
+        )
     }
 }
 
@@ -244,4 +254,5 @@ internal fun SettingsCategory.displayTitle(): String = when (this) {
     SettingsCategory.DATA_EXPORT -> "Datos y archivos"
     SettingsCategory.CLOUD_BACKUP -> "Copia de seguridad"
     SettingsCategory.LOCAL_AI -> "Asistente de escritura"
+    SettingsCategory.APP_UPDATES -> "Actualizaciones"
 }

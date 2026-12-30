@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,7 @@ import com.chjulian.journal.designsystem.component.segmentedListItems
 import com.chjulian.journal.designsystem.component.topScrollProgress
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppUpdateStatus
 import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.EntriesLayoutMode
 import com.chjulian.journal.domain.model.LocalAiModelStatus
@@ -86,6 +88,12 @@ fun SettingsScreen(
         state.localAiStatus,
     ) {
         buildDataAndAiItems(state)
+    }
+    val appItems = remember(
+        state.appVersionName,
+        state.appUpdateStatus,
+    ) {
+        buildAppItems(state)
     }
 
     Scaffold(
@@ -160,6 +168,27 @@ fun SettingsScreen(
                     contentType = { _, _ -> "settings_menu_item" },
                     sectionTitle = "Copias y asistente",
                     sectionKey = "header_data_ai",
+                ) { index, count, item ->
+                    SettingsHubRow(
+                        index = index,
+                        count = count,
+                        item = item,
+                        selected = selectedCategory == item.category,
+                        showTrailingChevron = showTrailingChevron,
+                        onClick = { onOpenCategory(item.category) },
+                    )
+                }
+
+                item(key = "section_spacer_app", contentType = "settings_section_spacer") {
+                    Spacer(modifier = Modifier.height(SegmentedListDefaults.SectionSpacing))
+                }
+
+                segmentedListItems(
+                    items = appItems,
+                    key = { _, item -> item.category.name },
+                    contentType = { _, _ -> "settings_menu_item" },
+                    sectionTitle = "Aplicación",
+                    sectionKey = "header_app",
                 ) { index, count, item ->
                     SettingsHubRow(
                         index = index,
@@ -259,6 +288,23 @@ private fun buildDataAndAiItems(state: SettingsUiState): List<SettingsMenuItem> 
             icon = Icons.Rounded.Psychology,
         ),
     )
+}
+
+private fun buildAppItems(state: SettingsUiState): List<SettingsMenuItem> = listOf(
+    SettingsMenuItem(
+        category = SettingsCategory.APP_UPDATES,
+        title = "Actualizaciones",
+        subtitle = appUpdatesSubtitle(state.appVersionName, state.appUpdateStatus),
+        icon = Icons.Rounded.SystemUpdate,
+    ),
+)
+
+private fun appUpdatesSubtitle(currentVersionName: String, status: AppUpdateStatus): String = when (status) {
+    is AppUpdateStatus.UpdateAvailable -> "Nueva versión ${status.release.versionName} disponible"
+    is AppUpdateStatus.ReadyToInstall -> "Versión ${status.release.versionName} lista para instalar"
+    is AppUpdateStatus.Downloading -> "Descargando versión ${status.release.versionName}…"
+    AppUpdateStatus.Checking -> "Buscando actualizaciones…"
+    else -> "Versión $currentVersionName"
 }
 
 private fun appearanceSubtitle(preferences: UserPreferences): String = buildList {

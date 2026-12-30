@@ -40,6 +40,8 @@ import com.chjulian.journal.data.repository.ProfileRepositoryImpl
 import com.chjulian.journal.data.repository.SecurityRepositoryImpl
 import com.chjulian.journal.data.repository.TimeCapsuleRepositoryImpl
 import com.chjulian.journal.data.security.SqlCipherKeyManager
+import com.chjulian.journal.data.update.AppUpdateRepositoryImpl
+import com.chjulian.journal.domain.repository.AppUpdateRepository
 import com.chjulian.journal.domain.repository.BackupRepository
 import com.chjulian.journal.domain.repository.CollectionRepository
 import com.chjulian.journal.domain.repository.ExportRepository
@@ -244,4 +246,8 @@ abstract class DataBindingsModule {
     @Binds
     @Singleton
     abstract fun bindMusicRepository(impl: MusicRepositoryImpl): MusicRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppUpdateRepository(impl: AppUpdateRepositoryImpl): AppUpdateRepository
 }

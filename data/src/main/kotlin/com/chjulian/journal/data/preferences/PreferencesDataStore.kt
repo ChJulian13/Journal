@@ -15,6 +15,7 @@ import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
+import com.chjulian.journal.domain.model.AppUpdatePreferences
 import com.chjulian.journal.domain.model.AutoLockTimeout
 import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.CloudBackupFrequency
@@ -58,6 +59,10 @@ class PreferencesDataStore @Inject constructor(
 
     val cloudBackupConfigFlow: Flow<CloudBackupConfig> = dataStore.data.map { prefs ->
         prefs.toCloudBackupConfig()
+    }
+
+    val appUpdatePreferencesFlow: Flow<AppUpdatePreferences> = dataStore.data.map { prefs ->
+        prefs.toAppUpdatePreferences()
     }
 
     val localAiModelPathFlow: Flow<String?> = dataStore.data.map { prefs ->
@@ -265,6 +270,21 @@ class PreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun getAppUpdatePreferences(): AppUpdatePreferences =
+        dataStore.data.first().toAppUpdatePreferences()
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.AUTO_CHECK_UPDATES] = enabled
+        }
+    }
+
+    suspend fun saveLastUpdateCheckEpochMs(epochMs: Long) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LAST_UPDATE_CHECK_MS] = epochMs
+        }
+    }
+
     private fun Preferences.toSecurityConfig(): SecurityConfig {
         val hasPin = !this[Keys.PIN_HASH].isNullOrBlank() && !this[Keys.PIN_SALT].isNullOrBlank()
         val timeoutName = this[Keys.AUTO_LOCK_TIMEOUT]
@@ -329,6 +349,11 @@ class PreferencesDataStore @Inject constructor(
         }.getOrDefault(ReminderConfig())
     }
 
+    private fun Preferences.toAppUpdatePreferences(): AppUpdatePreferences = AppUpdatePreferences(
+        autoCheckEnabled = this[Keys.AUTO_CHECK_UPDATES] ?: true,
+        lastCheckEpochMs = this[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
+    )
+
     private fun Preferences.toCloudBackupConfig(): CloudBackupConfig {
         val frequencyName = this[Keys.CLOUD_BACKUP_FREQUENCY]
         val frequency = CloudBackupFrequency.entries.firstOrNull { it.name == frequencyName }
@@ -380,6 +405,9 @@ class PreferencesDataStore @Inject constructor(
 
         val LOCAL_AI_MODEL_PATH = stringPreferencesKey("local_ai_model_path")
         val LOCAL_AI_MODEL_OPTION = stringPreferencesKey("local_ai_model_option")
+
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
+        val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
     }
 
     companion object {
