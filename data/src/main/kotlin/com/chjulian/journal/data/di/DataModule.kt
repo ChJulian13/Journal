@@ -123,6 +123,7 @@ object DataProvidesModule {
                 JournalDatabase.MIGRATION_7_8,
                 JournalDatabase.MIGRATION_8_9,
                 JournalDatabase.MIGRATION_9_10,
+                JournalDatabase.MIGRATION_10_11,
             )
             .build()
     }

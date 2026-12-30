@@ -345,14 +345,14 @@ object HabitStreakCalculator {
             val completedDays = habitLogs.filter { it.isCompleted }.mapTo(hashSetOf()) { it.epochDay }
             val (currentStreak, bestStreak) = computeHabitStreaks(
                 completedEpochDays = completedDays,
-                scheduledDays = habit.scheduledDays,
+                scheduledDaysForDay = { habit.scheduledDaysForEpochDay(it) },
                 anchorEpochDay = selectedEpochDay,
             )
             HabitDailyItem(
                 habit = habit,
                 completedValue = selectedLog?.completedValue ?: 0,
                 isCompleted = selectedLog?.isCompleted ?: false,
-                isScheduledForDate = selectedDayOfWeek in habit.scheduledDays,
+                isScheduledForDate = selectedDayOfWeek in habit.scheduledDaysForEpochDay(selectedEpochDay),
                 currentStreakDays = currentStreak,
                 bestStreakDays = bestStreak,
                 hasLoggedForDate = selectedLog != null,
@@ -371,7 +371,7 @@ object HabitStreakCalculator {
             val day = weekStart.plusDays(offset)
             val epochDay = day.toEpochDay()
             val dow = day.dayOfWeek.value
-            val scheduledForDay = activeHabits.filter { dow in it.scheduledDays }
+            val scheduledForDay = activeHabits.filter { dow in it.scheduledDaysForEpochDay(epochDay) }
             val ratio = if (scheduledForDay.isEmpty()) {
                 0f
             } else {
@@ -401,7 +401,7 @@ object HabitStreakCalculator {
         val completedDays = logs.filter { it.isCompleted }.mapTo(hashSetOf()) { it.epochDay }
         val (currentStreak, bestStreak) = computeHabitStreaks(
             completedEpochDays = completedDays,
-            scheduledDays = habit.scheduledDays,
+            scheduledDaysForDay = { habit.scheduledDaysForEpochDay(it) },
             anchorEpochDay = todayEpochDay,
         )
         val target = habit.targetCount.coerceAtLeast(1)
@@ -414,7 +414,7 @@ object HabitStreakCalculator {
                 log.completedValue > target
             HabitDayStatus(
                 epochDay = day,
-                isScheduled = dow in habit.scheduledDays,
+                isScheduled = dow in habit.scheduledDaysForEpochDay(day),
                 isLogged = log != null,
                 isCompleted = log?.isCompleted ?: false,
                 isLimitExceeded = exceeded,
@@ -447,7 +447,24 @@ object HabitStreakCalculator {
         scheduledDays: Set<Int>,
         anchorEpochDay: Long,
     ): Pair<Int, Int> {
-        if (completedEpochDays.isEmpty() || scheduledDays.isEmpty()) return 0 to 0
+        if (scheduledDays.isEmpty()) return 0 to 0
+        return computeHabitStreaks(
+            completedEpochDays = completedEpochDays,
+            scheduledDaysForDay = { scheduledDays },
+            anchorEpochDay = anchorEpochDay,
+        )
+    }
+
+    /**
+     * Computes (currentStreak, bestStreak) using the effective schedule for each epoch day
+     * so editing a habit's scheduled days does not retroactively break past streaks.
+     */
+    fun computeHabitStreaks(
+        completedEpochDays: Set<Long>,
+        scheduledDaysForDay: (Long) -> Set<Int>,
+        anchorEpochDay: Long,
+    ): Pair<Int, Int> {
+        if (completedEpochDays.isEmpty()) return 0 to 0
 
         val minDay = completedEpochDays.minOrNull() ?: return 0 to 0
         val maxDay = maxOf(completedEpochDays.maxOrNull() ?: minDay, anchorEpochDay)
@@ -459,7 +476,7 @@ object HabitStreakCalculator {
             if (day in completedEpochDays) {
                 run++
                 if (run > best) best = run
-            } else if (dow in scheduledDays) {
+            } else if (dow in scheduledDaysForDay(day)) {
                 run = 0
             }
         }
@@ -472,7 +489,7 @@ object HabitStreakCalculator {
             if (cursor in completedEpochDays) {
                 current++
                 cursor--
-            } else if (dow in scheduledDays) {
+            } else if (dow in scheduledDaysForDay(cursor)) {
                 if (cursor == anchorEpochDay && !skippedAnchorIfPending) {
                     skippedAnchorIfPending = true
                     cursor--

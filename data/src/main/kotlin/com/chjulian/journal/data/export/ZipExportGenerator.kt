@@ -108,6 +108,7 @@ data class ExportManifestHabit(
     val targetCount: Int = 1,
     val unit: String = "",
     val scheduledDaysCsv: String = "1,2,3,4,5,6,7",
+    val scheduleHistory: String = "",
     val shapeToken: String = "CLOVER_4",
     val colorSeedArgb: Long = 0xFF82D5C7L,
     val iconKey: String = "CHECK_CIRCLE",

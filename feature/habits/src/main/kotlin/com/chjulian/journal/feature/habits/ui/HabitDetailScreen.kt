@@ -462,7 +462,7 @@ private fun HabitConsistencyCard(
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = "Cumplimiento",
+                    label = "Logrado",
                     value = "$ratePercent%",
                     modifier = Modifier.weight(1f),
                 )
@@ -517,7 +517,7 @@ private fun MetricTile(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(

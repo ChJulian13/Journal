@@ -29,8 +29,10 @@ import com.chjulian.journal.data.local.TimeCapsuleDao
 import com.chjulian.journal.data.local.TimeCapsuleEntity
 import com.chjulian.journal.data.local.UserProfileEntity
 import com.chjulian.journal.data.local.WeeklyGoalHistoryEntity
+import com.chjulian.journal.data.mapper.encodeScheduleHistory
 import com.chjulian.journal.data.mapper.encodeScheduledDaysCsv
 import com.chjulian.journal.data.mapper.normalizeTagName
+import com.chjulian.journal.data.mapper.parseScheduleHistory
 import com.chjulian.journal.data.mapper.parseScheduledDaysCsv
 import com.chjulian.journal.data.mapper.toDomain
 import com.chjulian.journal.data.mapper.toEntity
@@ -297,6 +299,7 @@ class ZipBackupImporter @Inject constructor(
                     targetCount = item.targetCount.coerceAtLeast(1),
                     unit = item.unit.trim(),
                     scheduledDaysCsv = encodeScheduledDaysCsv(parseScheduledDaysCsv(item.scheduledDaysCsv)),
+                    scheduleHistory = encodeScheduleHistory(parseScheduleHistory(item.scheduleHistory)),
                     shapeToken = safeShape.name,
                     colorSeedArgb = item.colorSeedArgb,
                     iconKey = safeIcon.name,

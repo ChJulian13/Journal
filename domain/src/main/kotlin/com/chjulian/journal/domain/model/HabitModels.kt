@@ -47,6 +47,12 @@ enum class HabitIconKey(val label: String) {
 }
 
 // Not annotated @Immutable / @Stable because scheduledDays is a Set.
+data class HabitSchedulePeriod(
+    val effectiveFromEpochDay: Long,
+    val scheduledDays: Set<Int>,
+)
+
+// Not annotated @Immutable / @Stable because scheduledDays is a Set and scheduleHistory is a List.
 data class Habit(
     val id: String,
     val name: String,
@@ -56,6 +62,7 @@ data class Habit(
     val targetCount: Int = 1,
     val unit: String = "",
     val scheduledDays: Set<Int> = ALL_WEEK_DAYS,
+    val scheduleHistory: List<HabitSchedulePeriod> = emptyList(),
     val shapeToken: ProfileAvatarShape = ProfileAvatarShape.CLOVER_4,
     val colorSeedArgb: Long = 0xFF82D5C7L,
     val iconKey: HabitIconKey = HabitIconKey.CHECK_CIRCLE,
@@ -65,6 +72,13 @@ data class Habit(
     val createdAtEpochMs: Long = 0L,
     val updatedAtEpochMs: Long = 0L,
 ) {
+    fun scheduledDaysForEpochDay(epochDay: Long): Set<Int> {
+        if (scheduleHistory.isEmpty()) return scheduledDays
+        val sorted = scheduleHistory.sortedBy { it.effectiveFromEpochDay }
+        val active = sorted.lastOrNull { it.effectiveFromEpochDay <= epochDay }
+        return active?.scheduledDays ?: sorted.first().scheduledDays
+    }
+
     companion object {
         val ALL_WEEK_DAYS: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7)
     }

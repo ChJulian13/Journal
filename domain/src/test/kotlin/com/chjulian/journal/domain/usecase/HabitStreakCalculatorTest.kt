@@ -6,6 +6,7 @@ import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitLog
+import com.chjulian.journal.domain.model.HabitSchedulePeriod
 import com.chjulian.journal.domain.model.HabitType
 import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.Mood
@@ -285,5 +286,46 @@ class HabitStreakCalculatorTest {
                 },
             )
         }
+    }
+
+    @Test
+    fun `changing scheduledDays later preserves past rest days and streak`() {
+        val mwf = setOf(
+            DayOfWeek.MONDAY.value,
+            DayOfWeek.WEDNESDAY.value,
+            DayOfWeek.FRIDAY.value,
+        )
+        val day1 = LocalDate.of(2026, 12, 7) // Monday
+        val changeDay = day1.plusDays(14) // Monday 2 weeks later
+        val habit = Habit(
+            id = "h-schedule",
+            name = "Lectura",
+            type = HabitType.QUANTITATIVE,
+            targetCount = 10,
+            unit = "hojas",
+            scheduledDays = Habit.ALL_WEEK_DAYS,
+            scheduleHistory = listOf(
+                HabitSchedulePeriod(day1.toEpochDay(), mwf),
+                HabitSchedulePeriod(changeDay.toEpochDay(), Habit.ALL_WEEK_DAYS),
+            ),
+        )
+        val completedDays = listOf(0L, 2L, 4L, 7L, 9L, 11L).map { offset ->
+            HabitLog("h-schedule", day1.plusDays(offset).toEpochDay(), 5, true, 1L)
+        }
+
+        val detail = HabitStreakCalculator.buildHabitDetail(
+            habit = habit,
+            logs = completedDays,
+            todayEpochDay = changeDay.toEpochDay(),
+        )
+
+        assertEquals(6, detail.currentStreakDays)
+        assertEquals(6, detail.bestStreakDays)
+        val pastTuesday = detail.recentDays.first { it.epochDay == day1.plusDays(1).toEpochDay() }
+        val pastSaturday = detail.recentDays.first { it.epochDay == day1.plusDays(5).toEpochDay() }
+        val todayStatus = detail.recentDays.first { it.epochDay == changeDay.toEpochDay() }
+        assertFalse(pastTuesday.isScheduled)
+        assertFalse(pastSaturday.isScheduled)
+        assertTrue(todayStatus.isScheduled)
     }
 }

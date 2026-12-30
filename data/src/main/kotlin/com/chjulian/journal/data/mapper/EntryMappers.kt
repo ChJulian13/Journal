@@ -28,6 +28,7 @@ import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitIconKey
 import com.chjulian.journal.domain.model.HabitLog
+import com.chjulian.journal.domain.model.HabitSchedulePeriod
 import com.chjulian.journal.domain.model.HabitType
 import com.chjulian.journal.domain.model.HealthSnapshot
 import com.chjulian.journal.domain.model.HealthSource
@@ -321,6 +322,45 @@ fun encodeScheduledDaysCsv(days: Set<Int>): String =
         .ifEmpty { Habit.ALL_WEEK_DAYS.sorted() }
         .joinToString(",")
 
+fun parseScheduleHistory(raw: String): List<HabitSchedulePeriod> {
+    if (raw.isBlank()) return emptyList()
+    val byDay = linkedMapOf<Long, Set<Int>>()
+    raw.split(';').forEach { segment ->
+        val trimmed = segment.trim()
+        if (trimmed.isEmpty()) return@forEach
+        val separatorIndex = trimmed.indexOf(':')
+        if (separatorIndex <= 0) return@forEach
+        val epochDay = trimmed.substring(0, separatorIndex).trim().toLongOrNull() ?: return@forEach
+        val days = trimmed.substring(separatorIndex + 1)
+            .split(',')
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 1..7 }
+            .toSet()
+        if (days.isNotEmpty()) {
+            byDay[epochDay] = days
+        }
+    }
+    return byDay.entries
+        .sortedBy { it.key }
+        .map { (day, days) -> HabitSchedulePeriod(effectiveFromEpochDay = day, scheduledDays = days) }
+}
+
+fun encodeScheduleHistory(periods: List<HabitSchedulePeriod>): String {
+    if (periods.isEmpty()) return ""
+    val byDay = linkedMapOf<Long, Set<Int>>()
+    periods.sortedBy { it.effectiveFromEpochDay }.forEach { period ->
+        val validDays = period.scheduledDays.filter { it in 1..7 }.toSet()
+        if (validDays.isNotEmpty()) {
+            byDay[period.effectiveFromEpochDay] = validDays
+        }
+    }
+    return byDay.entries
+        .sortedBy { it.key }
+        .joinToString(";") { (day, days) ->
+            "$day:${days.sorted().joinToString(",")}"
+        }
+}
+
 fun HabitActionPlanEntity.toDomain(): HabitActionPlan = HabitActionPlan(
     identityStatement = identityStatement,
     cuePlan = cuePlan,
@@ -356,6 +396,7 @@ fun HabitEntity.toDomain(actionPlan: HabitActionPlan = HabitActionPlan()): Habit
     targetCount = targetCount.coerceAtLeast(1),
     unit = unit,
     scheduledDays = parseScheduledDaysCsv(scheduledDaysCsv),
+    scheduleHistory = parseScheduleHistory(scheduleHistory),
     shapeToken = ProfileAvatarShape.entries.firstOrNull { it.name == shapeToken }
         ?: ProfileAvatarShape.CLOVER_4,
     colorSeedArgb = colorSeedArgb,
@@ -377,6 +418,7 @@ fun Habit.toEntity(): HabitEntity = HabitEntity(
     targetCount = targetCount.coerceAtLeast(1),
     unit = unit,
     scheduledDaysCsv = encodeScheduledDaysCsv(scheduledDays),
+    scheduleHistory = encodeScheduleHistory(scheduleHistory),
     shapeToken = shapeToken.name,
     colorSeedArgb = colorSeedArgb,
     iconKey = iconKey.name,

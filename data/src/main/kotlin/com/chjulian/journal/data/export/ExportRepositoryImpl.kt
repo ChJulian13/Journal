@@ -121,6 +121,7 @@ internal suspend fun buildMemoriesAndHabitsExportData(
             targetCount = entity.targetCount,
             unit = entity.unit,
             scheduledDaysCsv = entity.scheduledDaysCsv,
+            scheduleHistory = entity.scheduleHistory,
             shapeToken = entity.shapeToken,
             colorSeedArgb = entity.colorSeedArgb,
             iconKey = entity.iconKey,

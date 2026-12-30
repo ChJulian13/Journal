@@ -34,6 +34,10 @@ interface HabitDao {
     fun observeHabitById(id: String): Flow<HabitWithActionPlan?>
 
     @Transaction
+    @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
+    suspend fun getHabitById(id: String): HabitWithActionPlan?
+
+    @Transaction
     @Query("SELECT * FROM habits ORDER BY sortOrder ASC, createdAtEpochMs ASC")
     suspend fun getAllHabits(): List<HabitWithActionPlan>
 

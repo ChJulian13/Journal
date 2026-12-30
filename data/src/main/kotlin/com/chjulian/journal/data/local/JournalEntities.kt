@@ -272,6 +272,8 @@ data class HabitEntity(
     val targetCount: Int,
     val unit: String,
     val scheduledDaysCsv: String,
+    @ColumnInfo(defaultValue = "''")
+    val scheduleHistory: String = "",
     val shapeToken: String,
     val colorSeedArgb: Long,
     val iconKey: String,
