@@ -13,10 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveMoodSelector
 import com.chjulian.journal.designsystem.component.MoodChoice
 import com.chjulian.journal.domain.model.Mood
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun EditorMoodRow(
@@ -25,12 +28,13 @@ fun EditorMoodRow(
     onSelectMood: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val moodChoices = remember {
+    val context = LocalContext.current
+    val moodChoices = remember(context) {
         Mood.entries.map { mood ->
             MoodChoice(
                 level = mood.level,
                 emoji = mood.emoji,
-                label = mood.label,
+                label = context.getString(mood.labelRes()),
             )
         }
     }
@@ -47,7 +51,7 @@ fun EditorMoodRow(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             Text(
-                text = "¿Cómo te sientes hoy?",
+                text = stringResource(StringsR.string.editor_mood_prompt),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),

@@ -73,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -91,6 +92,7 @@ import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.domain.model.AvatarMode
 import com.chjulian.journal.domain.model.EntriesLayoutMode
 import com.chjulian.journal.domain.model.ProfileAvatarShape
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -125,7 +127,7 @@ internal fun WelcomeIntroStep(
         Spacer(modifier = Modifier.height(22.dp))
 
         Text(
-            text = "Bienvenido a\nJournal",
+            text = stringResource(StringsR.string.onboarding_welcome_title),
             style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -133,7 +135,7 @@ internal fun WelcomeIntroStep(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "Tu espacio privado para escribir, recordar y cultivar tus hábitos.",
+            text = stringResource(StringsR.string.onboarding_welcome_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -143,18 +145,18 @@ internal fun WelcomeIntroStep(
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             WelcomeFeatureRow(
                 icon = Icons.Rounded.Lock,
-                title = "Privado en tu dispositivo",
-                subtitle = "Tus notas y recuerdos se guardan solo aquí",
+                title = stringResource(StringsR.string.onboarding_welcome_feature_privacy_title),
+                subtitle = stringResource(StringsR.string.onboarding_welcome_feature_privacy_subtitle),
             )
             WelcomeFeatureRow(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "Multimedia, dibujos y música",
-                subtitle = "Combina texto, fotos, trazos y canciones",
+                title = stringResource(StringsR.string.onboarding_welcome_feature_media_title),
+                subtitle = stringResource(StringsR.string.onboarding_welcome_feature_media_subtitle),
             )
             WelcomeFeatureRow(
                 icon = Icons.Rounded.Insights,
-                title = "Recuerdos, hábitos y progreso",
-                subtitle = "Descubre patrones y mantiene tu ritmo diario",
+                title = stringResource(StringsR.string.onboarding_welcome_feature_progress_title),
+                subtitle = stringResource(StringsR.string.onboarding_welcome_feature_progress_subtitle),
             )
         }
 
@@ -177,7 +179,7 @@ internal fun WelcomeIntroStep(
             )
             Spacer(modifier = Modifier.size(8.dp))
             Text(
-                text = "¿Ya tienes un diario? Restaurar copia",
+                text = stringResource(StringsR.string.onboarding_welcome_restore_cta),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -256,18 +258,18 @@ internal fun IdentityProfileStep(
     ) {
         OnboardingStepEyebrow(
             icon = Icons.Rounded.Face,
-            label = "PASO 2 DE 5 · TU PERFIL",
+            label = stringResource(StringsR.string.onboarding_profile_eyebrow),
             shapeToken = ExpressiveShapeToken.COOKIE_9,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Hazlo tuyo",
+                text = stringResource(StringsR.string.onboarding_profile_title),
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Agrega tu nombre y elige la forma de tu avatar. Puedes cambiarlo cuando quieras.",
+                text = stringResource(StringsR.string.onboarding_profile_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -318,14 +320,22 @@ internal fun IdentityProfileStep(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text(text = if (hasPhoto) "Cambiar foto" else "Elegir foto")
+                    Text(
+                        text = stringResource(
+                            if (hasPhoto) {
+                                StringsR.string.onboarding_profile_change_photo
+                            } else {
+                                StringsR.string.onboarding_profile_choose_photo
+                            },
+                        ),
+                    )
                 }
                 if (hasPhoto) {
                     TextButton(
                         onClick = onClearPhoto,
                         enabled = !isImportingAvatar,
                     ) {
-                        Text(text = "Quitar")
+                        Text(text = stringResource(StringsR.string.onboarding_profile_remove_photo))
                     }
                 }
             }
@@ -336,14 +346,14 @@ internal fun IdentityProfileStep(
             onValueChange = onDisplayNameChange,
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
-            label = { Text(text = "¿Cómo te llamas?") },
-            placeholder = { Text(text = "Ej. Julián") },
+            label = { Text(text = stringResource(StringsR.string.onboarding_profile_name_label)) },
+            placeholder = { Text(text = stringResource(StringsR.string.onboarding_profile_name_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "Forma del avatar",
+                text = stringResource(StringsR.string.onboarding_profile_avatar_shape_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -356,6 +366,7 @@ internal fun IdentityProfileStep(
                     key = { it.name },
                 ) { shapeOption ->
                     val selected = shapeOption == avatarShape
+                    val shapeLabel = shapeOption.localizedLabel()
                     val containerColor by animateColorAsState(
                         targetValue = if (selected) {
                             MaterialTheme.colorScheme.primary
@@ -388,7 +399,7 @@ internal fun IdentityProfileStep(
                             .size(50.dp)
                             .clip(materialShape)
                             .clickable(role = Role.RadioButton) { onSelectShape(shapeOption) }
-                            .semantics { contentDescription = shapeOption.label },
+                            .semantics { contentDescription = shapeLabel },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             if (selected) {
@@ -436,18 +447,18 @@ internal fun AppearanceThemeStep(
     ) {
         OnboardingStepEyebrow(
             icon = Icons.Rounded.Palette,
-            label = "PASO 3 DE 5 · APARIENCIA",
+            label = stringResource(StringsR.string.onboarding_appearance_eyebrow),
             shapeToken = ExpressiveShapeToken.SUNNY,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Elige tu estilo",
+                text = stringResource(StringsR.string.onboarding_appearance_title),
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Los colores se aplican al instante en toda la aplicación.",
+                text = stringResource(StringsR.string.onboarding_appearance_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -477,8 +488,8 @@ internal fun AppearanceThemeStep(
                 index = 2,
                 count = 4,
                 leadingIcon = Icons.Rounded.Contrast,
-                title = "Tema negro",
-                subtitle = "Negro puro en modo oscuro",
+                title = stringResource(StringsR.string.settings_pure_black_title),
+                subtitle = stringResource(StringsR.string.settings_pure_black_short_subtitle),
                 checked = pureBlackDark,
                 onCheckedChange = onPureBlackDarkChange,
             )
@@ -499,9 +510,9 @@ private fun OnboardingLiveEntryPreview(
     entriesLayoutMode: EntriesLayoutMode,
 ) {
     val greeting = if (displayName.isNotBlank()) {
-        "Hola, ${displayName.trim()}"
+        stringResource(StringsR.string.onboarding_preview_greeting, displayName.trim())
     } else {
-        "Tu primera nota"
+        stringResource(StringsR.string.onboarding_preview_default_title)
     }
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
@@ -536,7 +547,7 @@ private fun OnboardingCardsPreview(greeting: String) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "HOY",
+                    text = stringResource(StringsR.string.onboarding_preview_today),
                     style = LocalJournalFonts.current.editorialDate,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -546,7 +557,7 @@ private fun OnboardingCardsPreview(greeting: String) {
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
                     Text(
-                        text = "Con calma",
+                        text = stringResource(StringsR.string.onboarding_preview_mood_chip),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
@@ -583,7 +594,7 @@ private fun OnboardingListPreview(greeting: String) {
     Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
         listOf(
             Triple("29", greeting, true),
-            Triple("28", "Resumen del día", false),
+            Triple("28", stringResource(StringsR.string.onboarding_preview_list_second), false),
         ).forEachIndexed { index, (day, title, showThumb) ->
             Surface(
                 shape = SegmentedListDefaults.itemShapes(index = index, count = 2).shape,
@@ -779,7 +790,7 @@ private fun OnboardingEntriesLayoutCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Vista de entradas",
+                    text = stringResource(StringsR.string.settings_entries_layout_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -804,7 +815,7 @@ private fun OnboardingEntriesLayoutCard(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = mode.label,
+                            text = mode.localizedLabel(),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -856,7 +867,7 @@ private fun OnboardingThemeModeCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Tema",
+                    text = stringResource(StringsR.string.settings_theme_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -881,7 +892,7 @@ private fun OnboardingThemeModeCard(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = mode.label,
+                            text = mode.localizedLabel(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -926,7 +937,7 @@ private fun OnboardingColorSwatchesCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Color",
+                    text = stringResource(StringsR.string.settings_color_label),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -963,7 +974,7 @@ private fun OnboardingColorSwatchesCard(
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = AppColorScheme.DYNAMIC.label,
+                                text = AppColorScheme.DYNAMIC.localizedLabel(),
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -994,6 +1005,7 @@ private fun OnboardingColorSwatchesCard(
                         checkedContentColor = swatchScheme.onPrimary,
                     )
 
+                    val schemeLabel = scheme.localizedLabel()
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = { if (it) onSchemeSelected(scheme) },
@@ -1008,7 +1020,7 @@ private fun OnboardingColorSwatchesCard(
                             .height(44.dp)
                             .widthIn(min = 44.dp)
                             .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
-                            .semantics { contentDescription = scheme.label },
+                            .semantics { contentDescription = schemeLabel },
                     ) {
                         if (isSelected) {
                             Icon(
@@ -1018,7 +1030,7 @@ private fun OnboardingColorSwatchesCard(
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = scheme.label,
+                                text = schemeLabel,
                                 maxLines = 1,
                                 softWrap = false,
                             )

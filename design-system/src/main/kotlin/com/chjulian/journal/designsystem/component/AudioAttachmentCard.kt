@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,6 +44,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -84,13 +86,13 @@ fun AudioAttachmentCard(
         when (fileStatus) {
             AudioFileStatus.CHECKING -> {
                 AudioPlaceholderRow(
-                    message = "Cargando audio…",
+                    message = stringResource(StringsR.string.ds_audio_loading),
                     onRemove = onRemove,
                 )
             }
             AudioFileStatus.MISSING -> {
                 AudioPlaceholderRow(
-                    message = "Audio no disponible",
+                    message = stringResource(StringsR.string.ds_audio_unavailable),
                     onRemove = onRemove,
                 )
             }
@@ -173,7 +175,7 @@ private fun AudioPlayerContent(
 
     if (hasPlaybackError) {
         AudioPlaceholderRow(
-            message = "Audio no disponible",
+            message = stringResource(StringsR.string.ds_audio_unavailable),
             onRemove = onRemove,
         )
         return
@@ -231,7 +233,9 @@ private fun AudioControlsRow(
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Pausar audio" else "Reproducir audio",
+                contentDescription = stringResource(
+                    if (isPlaying) StringsR.string.ds_audio_pause else StringsR.string.ds_audio_play,
+                ),
             )
         }
 
@@ -269,7 +273,7 @@ private fun AudioControlsRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Quitar audio",
+                    contentDescription = stringResource(StringsR.string.ds_audio_remove),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -309,7 +313,7 @@ private fun AudioPlaceholderRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Quitar audio",
+                    contentDescription = stringResource(StringsR.string.ds_audio_remove),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )

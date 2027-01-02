@@ -37,11 +37,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.launch
 
 internal enum class BackupPassphraseMode {
@@ -96,7 +98,13 @@ internal fun BackupPassphraseDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = if (isCreate) "Proteger copia" else "Desbloquear copia",
+                text = stringResource(
+                    if (isCreate) {
+                        StringsR.string.backup_passphrase_create_title
+                    } else {
+                        StringsR.string.backup_passphrase_restore_title
+                    },
+                ),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
@@ -113,7 +121,7 @@ internal fun BackupPassphraseDialog(
 
                 OutlinedSecureTextField(
                     state = passphraseState,
-                    label = { Text(text = "Contraseña de seguridad") },
+                    label = { Text(text = stringResource(StringsR.string.backup_passphrase_label)) },
                     textObfuscationMode = if (passphraseHidden) {
                         TextObfuscationMode.RevealLastTyped
                     } else {
@@ -129,19 +137,19 @@ internal fun BackupPassphraseDialog(
                         val helperText = if (isCreate) {
                             when {
                                 passphrase.isNotEmpty() && passphrase.length < minLength ->
-                                    "Mínimo $minLength caracteres."
+                                    stringResource(StringsR.string.backup_passphrase_min_length, minLength)
                                 passphrase.length >= 12 ->
-                                    "Contraseña segura (${passphrase.length}/$maxLength)"
+                                    stringResource(StringsR.string.backup_passphrase_strong, passphrase.length, maxLength)
                                 passphrase.length >= minLength ->
-                                    "Válida (${passphrase.length}/$maxLength). Más larga es más segura."
+                                    stringResource(StringsR.string.backup_passphrase_valid, passphrase.length, maxLength)
                                 else ->
-                                    "Entre $minLength y $maxLength caracteres (letras, números o símbolos)."
+                                    stringResource(StringsR.string.backup_passphrase_hint_create, minLength, maxLength)
                             }
                         } else {
                             if (passphrase.isNotEmpty() && passphrase.length < minLength) {
-                                "Mínimo $minLength caracteres."
+                                stringResource(StringsR.string.backup_passphrase_min_length, minLength)
                             } else {
-                                "Usa la contraseña que elegiste al crear tu copia."
+                                stringResource(StringsR.string.backup_passphrase_hint_restore)
                             }
                         }
                         Text(text = helperText)
@@ -154,11 +162,13 @@ internal fun BackupPassphraseDialog(
                                 } else {
                                     Icons.Rounded.VisibilityOff
                                 },
-                                contentDescription = if (passphraseHidden) {
-                                    "Mostrar contraseña"
-                                } else {
-                                    "Ocultar contraseña"
-                                },
+                                contentDescription = stringResource(
+                                    if (passphraseHidden) {
+                                        StringsR.string.backup_passphrase_show
+                                    } else {
+                                        StringsR.string.backup_passphrase_hide
+                                    },
+                                ),
                             )
                         }
                     },
@@ -172,7 +182,7 @@ internal fun BackupPassphraseDialog(
                 if (isCreate) {
                     OutlinedSecureTextField(
                         state = confirmState,
-                        label = { Text(text = "Confirmar contraseña") },
+                        label = { Text(text = stringResource(StringsR.string.backup_passphrase_confirm_label)) },
                         textObfuscationMode = if (confirmHidden) {
                             TextObfuscationMode.RevealLastTyped
                         } else {
@@ -185,7 +195,7 @@ internal fun BackupPassphraseDialog(
                         ),
                         isError = isConfirmationMismatch,
                         supportingText = if (isConfirmationMismatch) {
-                            { Text(text = "Las contraseñas no coinciden.") }
+                            { Text(text = stringResource(StringsR.string.backup_passphrase_mismatch)) }
                         } else {
                             null
                         },
@@ -197,11 +207,13 @@ internal fun BackupPassphraseDialog(
                                     } else {
                                         Icons.Rounded.VisibilityOff
                                     },
-                                    contentDescription = if (confirmHidden) {
-                                        "Mostrar contraseña"
-                                    } else {
-                                        "Ocultar contraseña"
-                                    },
+                                    contentDescription = stringResource(
+                                        if (confirmHidden) {
+                                            StringsR.string.backup_passphrase_show
+                                        } else {
+                                            StringsR.string.backup_passphrase_hide
+                                        },
+                                    ),
                                 )
                             }
                         },
@@ -211,7 +223,7 @@ internal fun BackupPassphraseDialog(
                     )
 
                     Text(
-                        text = "Al terminar la copia podrás guardarla en tu gestor de contraseñas.",
+                        text = stringResource(StringsR.string.backup_passphrase_save_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -220,7 +232,7 @@ internal fun BackupPassphraseDialog(
                         onClick = {
                             val activity = context.findActivity()
                             if (activity == null) {
-                                credentialHint = "No se pudo abrir el gestor de contraseñas."
+                                credentialHint = context.getString(StringsR.string.backup_credential_open_failed)
                                 return@OutlinedButton
                             }
                             isLoadingSaved = true
@@ -234,7 +246,7 @@ internal fun BackupPassphraseDialog(
                                         credentialHint = null
                                     }
                                     RetrieveCredentialResult.NotFound -> {
-                                        credentialHint = "No encontramos una contraseña guardada en tu gestor."
+                                        credentialHint = context.getString(StringsR.string.backup_passphrase_saved_not_found)
                                     }
                                     RetrieveCredentialResult.Cancelled -> Unit
                                     is RetrieveCredentialResult.Error -> {
@@ -254,7 +266,7 @@ internal fun BackupPassphraseDialog(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = "Usar contraseña guardada")
+                        Text(text = stringResource(StringsR.string.backup_passphrase_use_saved))
                     }
 
                     credentialHint?.let { hint ->
@@ -278,12 +290,12 @@ internal fun BackupPassphraseDialog(
                     onConfirm(value)
                 },
             ) {
-                Text(text = "Continuar")
+                Text(text = stringResource(StringsR.string.backup_continue))
             }
         },
         dismissButton = {
             TextButton(onClick = dismissAndClear) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         },
     )

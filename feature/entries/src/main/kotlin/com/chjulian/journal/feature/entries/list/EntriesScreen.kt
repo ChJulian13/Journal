@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.entries.list
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -62,6 +63,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
@@ -80,6 +82,7 @@ import com.chjulian.journal.designsystem.component.expressiveAvatarIconForKey
 import com.chjulian.journal.designsystem.component.ProgressiveTopBarScrim
 import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
+import com.chjulian.journal.designsystem.i18n.AppErrorMessageResolver
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.AvatarMode
 import com.chjulian.journal.domain.model.EntriesLayoutMode
@@ -87,6 +90,7 @@ import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.model.UserProfile
 import com.chjulian.journal.feature.entries.ui.resolveMediaFilePath
+import com.chjulian.journal.resources.R as StringsR
 
 const val ENTRIES_FAB_MENU_SCRIM_ALPHA = 0.32f
 
@@ -100,16 +104,16 @@ enum class EntryQuickAction {
 
 private data class QuickFabMenuItemSpec(
     val action: EntryQuickAction,
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 )
 
 private val QUICK_FAB_ITEMS = listOf(
-    QuickFabMenuItemSpec(EntryQuickAction.DRAWING, "Dibujo", Icons.Rounded.Draw),
-    QuickFabMenuItemSpec(EntryQuickAction.PHOTO, "Foto", Icons.Rounded.PhotoCamera),
-    QuickFabMenuItemSpec(EntryQuickAction.CHECKLIST, "Lista", Icons.Rounded.CheckBox),
-    QuickFabMenuItemSpec(EntryQuickAction.AUDIO, "Audio", Icons.Rounded.Mic),
-    QuickFabMenuItemSpec(EntryQuickAction.TEXT, "Texto", Icons.Rounded.EditNote),
+    QuickFabMenuItemSpec(EntryQuickAction.DRAWING, StringsR.string.entries_quick_drawing, Icons.Rounded.Draw),
+    QuickFabMenuItemSpec(EntryQuickAction.PHOTO, StringsR.string.entries_quick_photo, Icons.Rounded.PhotoCamera),
+    QuickFabMenuItemSpec(EntryQuickAction.CHECKLIST, StringsR.string.entries_quick_checklist, Icons.Rounded.CheckBox),
+    QuickFabMenuItemSpec(EntryQuickAction.AUDIO, StringsR.string.entries_quick_audio, Icons.Rounded.Mic),
+    QuickFabMenuItemSpec(EntryQuickAction.TEXT, StringsR.string.entries_quick_text, Icons.Rounded.EditNote),
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -211,13 +215,13 @@ fun EntriesScreen(
         }
     }
 
-    LaunchedEffect(viewModel, snackbarHostState) {
+    LaunchedEffect(viewModel, snackbarHostState, context) {
         viewModel.events.collect { event ->
             when (event) {
                 is EntriesEvent.ShowUndoTrash -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = "Deshacer",
+                        message = context.getString(event.messageRes),
+                        actionLabel = context.getString(StringsR.string.entries_action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -226,8 +230,11 @@ fun EntriesScreen(
                 }
 
                 is EntriesEvent.ShowError -> {
+                    val resolvedMessage = event.error?.let {
+                        AppErrorMessageResolver.resolve(context, it)
+                    } ?: event.message
                     snackbarHostState.showSnackbar(
-                        message = event.message,
+                        message = resolvedMessage,
                         duration = SnackbarDuration.Short,
                     )
                 }
@@ -277,7 +284,7 @@ fun EntriesScreen(
                         IconButton(onClick = onOpenSearch) {
                             Icon(
                                 imageVector = Icons.Rounded.Search,
-                                contentDescription = "Buscar en Journal",
+                                contentDescription = stringResource(StringsR.string.entries_search_cd),
                             )
                         }
                     },
@@ -343,6 +350,8 @@ fun EntriesScreen(
             }
         }
 
+        val closeCreateMenuLabel = stringResource(StringsR.string.entries_close_create_menu)
+        val createEntryLabel = stringResource(StringsR.string.entries_create_entry_cd)
         AnimatedVisibility(
             visible = isFabMenuExpanded,
             enter = fadeIn(motionScheme.defaultEffectsSpec()),
@@ -357,7 +366,7 @@ fun EntriesScreen(
                     .clickable(
                         interactionSource = scrimInteraction,
                         indication = null,
-                        onClickLabel = "Cerrar menú de creación",
+                        onClickLabel = closeCreateMenuLabel,
                         onClick = { setFabMenuExpanded(false) },
                     ),
             )
@@ -390,9 +399,9 @@ fun EntriesScreen(
                         ),
                         modifier = Modifier.semantics {
                             contentDescription = if (isFabMenuExpanded) {
-                                "Cerrar menú de creación"
+                                closeCreateMenuLabel
                             } else {
-                                "Crear entrada"
+                                createEntryLabel
                             }
                         },
                     ) {
@@ -425,7 +434,7 @@ fun EntriesScreen(
                             setFabMenuExpanded(false)
                             onCreateEntryWithAction(item.action)
                         },
-                        text = { Text(text = item.label) },
+                        text = { Text(text = stringResource(item.labelRes)) },
                         icon = {
                             Icon(
                                 imageVector = item.icon,
@@ -490,9 +499,10 @@ private fun ProfileAvatarButton(
         ProfileAvatarShape.CIRCLE -> ExpressiveShapeToken.CIRCLE
         ProfileAvatarShape.HEART -> ExpressiveShapeToken.HEART
     }
+    val profileDescription = stringResource(StringsR.string.entries_profile_cd)
     IconButton(
         onClick = onClick,
-        modifier = modifier.semantics { contentDescription = "Perfil" },
+        modifier = modifier.semantics { contentDescription = profileDescription },
     ) {
         ExpressiveAvatar(
             kind = avatarKind,

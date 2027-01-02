@@ -28,6 +28,7 @@ class ObserveProgressUseCase @Inject constructor(
         displayedMonth: YearMonth = YearMonth.now(),
         today: LocalDate = LocalDate.now(),
         zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault(),
     ): Flow<ProgressSnapshot> = journalRepository.observeActiveEntries().map { entries ->
         ProgressCalculator.compute(
             entries = entries,
@@ -35,16 +36,13 @@ class ObserveProgressUseCase @Inject constructor(
             displayedMonth = displayedMonth,
             today = today,
             zoneId = zoneId,
+            locale = locale,
         )
     }
 }
 
 object ProgressCalculator {
 
-    private val spanishLocale = Locale.forLanguageTag("es")
-    private val dayLabelFormatter = DateTimeFormatter.ofPattern("EEE", spanishLocale)
-    private val monthDayFormatter = DateTimeFormatter.ofPattern("d MMM", spanishLocale)
-    private val monthFormatter = DateTimeFormatter.ofPattern("MMM", spanishLocale)
     private val wordRegex = Regex("[\\p{L}]{3,}")
 
     private val stopWords = setOf(
@@ -73,6 +71,7 @@ object ProgressCalculator {
         displayedMonth: YearMonth = YearMonth.now(),
         today: LocalDate = LocalDate.now(),
         zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault(),
     ): ProgressSnapshot {
         val active = entries.filter { !it.isDraft && it.deletedAtEpochMs == null }
         if (active.isEmpty()) {
@@ -113,9 +112,9 @@ object ProgressCalculator {
         val moodDistribution = moodEntries.groupingBy { it }.eachCount()
 
         val calendarDays = buildCalendarDays(withDate, displayedMonth)
-        val trend = buildMoodTrend(periodPairs, period, periodStart, periodEnd)
-        val topics = extractFrequentTopics(periodEntries, limit = 10)
-        val correlations = computeTagMoodCorrelations(periodEntries, limit = 6)
+        val trend = buildMoodTrend(periodPairs, period, periodStart, periodEnd, locale)
+        val topics = extractFrequentTopics(periodEntries, limit = 10, locale = locale)
+        val correlations = computeTagMoodCorrelations(periodEntries, limit = 6, locale = locale)
 
         val healthList = periodEntries.mapNotNull { it.health }
         val stepsList = healthList.map { it.stepsCount }.filter { it > 0 }
@@ -207,7 +206,11 @@ object ProgressCalculator {
         period: ProgressPeriod,
         start: LocalDate,
         end: LocalDate,
+        locale: Locale,
     ): List<MoodTrendPoint> {
+        val monthFormatter = DateTimeFormatter.ofPattern("MMM", locale)
+        val dayLabelFormatter = DateTimeFormatter.ofPattern("EEE", locale)
+        val monthDayFormatter = DateTimeFormatter.ofPattern("d MMM", locale)
         return when (period) {
             ProgressPeriod.YEAR -> {
                 val byMonth = periodPairs.groupBy { YearMonth.from(it.second.toLocalDate()) }
@@ -253,10 +256,14 @@ object ProgressCalculator {
         }
     }
 
-    private fun extractFrequentTopics(entries: List<JournalEntry>, limit: Int): List<FrequentTopic> {
+    private fun extractFrequentTopics(
+        entries: List<JournalEntry>,
+        limit: Int,
+        locale: Locale,
+    ): List<FrequentTopic> {
         val counts = mutableMapOf<String, Int>()
         entries.forEach { entry ->
-            val combined = "${entry.title} ${entry.bodyMarkdown}".lowercase(spanishLocale)
+            val combined = "${entry.title} ${entry.bodyMarkdown}".lowercase(locale)
             wordRegex.findAll(combined)
                 .map { it.value }
                 .filter { it !in stopWords }
@@ -272,12 +279,13 @@ object ProgressCalculator {
     private fun computeTagMoodCorrelations(
         entries: List<JournalEntry>,
         limit: Int,
+        locale: Locale,
     ): List<TagMoodCorrelation> {
         val moodsByTag = mutableMapOf<String, MutableList<Int>>()
         entries.forEach { entry ->
             val moodLevel = entry.mood?.level ?: return@forEach
             entry.tags.forEach { tag ->
-                val key = tag.name.trim().lowercase(spanishLocale)
+                val key = tag.name.trim().lowercase(locale)
                 if (key.isNotBlank()) {
                     moodsByTag.getOrPut(key) { mutableListOf() }.add(moodLevel)
                 }

@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
@@ -42,6 +43,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import com.chjulian.journal.domain.model.HealthConnectAvailability
 import com.chjulian.journal.domain.model.HealthSnapshot
+import com.chjulian.journal.resources.R as StringsR
 
 private val REQUIRED_HEALTH_PERMISSIONS: Set<String> = setOf(
     HealthPermission.getReadPermission(StepsRecord::class),
@@ -100,7 +102,7 @@ fun HealthContextSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Contexto de salud",
+                text = stringResource(StringsR.string.editor_health_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -114,15 +116,15 @@ fun HealthContextSheet(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(
-                text = "Registro manual",
+                text = stringResource(StringsR.string.editor_health_manual_section),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             NumericHealthField(
                 value = stepsText,
                 onValueChange = { stepsText = it.filter(Char::isDigit).take(6) },
-                label = "Pasos",
-                placeholder = "Ej. 7500",
+                label = stringResource(StringsR.string.editor_health_steps_label),
+                placeholder = stringResource(StringsR.string.editor_health_steps_placeholder),
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -131,23 +133,23 @@ fun HealthContextSheet(
                 NumericHealthField(
                     value = sleepHoursText,
                     onValueChange = { sleepHoursText = it.filter(Char::isDigit).take(2) },
-                    label = "Horas sueño",
-                    placeholder = "Ej. 7",
+                    label = stringResource(StringsR.string.editor_health_sleep_hours_label),
+                    placeholder = stringResource(StringsR.string.editor_health_sleep_hours_placeholder),
                     modifier = Modifier.weight(1f),
                 )
                 NumericHealthField(
                     value = sleepMinutesText,
                     onValueChange = { sleepMinutesText = it.filter(Char::isDigit).take(2) },
-                    label = "Min sueño",
-                    placeholder = "Ej. 30",
+                    label = stringResource(StringsR.string.editor_health_sleep_minutes_label),
+                    placeholder = stringResource(StringsR.string.editor_health_sleep_minutes_placeholder),
                     modifier = Modifier.weight(1f),
                 )
             }
             NumericHealthField(
                 value = activeMinutesText,
                 onValueChange = { activeMinutesText = it.filter(Char::isDigit).take(4) },
-                label = "Minutos activos",
-                placeholder = "Ej. 45",
+                label = stringResource(StringsR.string.editor_health_active_minutes_label),
+                placeholder = stringResource(StringsR.string.editor_health_active_minutes_placeholder),
             )
             HealthActionsRow(
                 hasExistingHealth = initialHealth != null,
@@ -194,11 +196,11 @@ private fun HealthConnectImportSection(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Importar desde Health Connect")
+                    Text(stringResource(StringsR.string.editor_health_import_connect))
                 }
                 if (permissionDeniedHint) {
                     Text(
-                        text = "No se concedieron permisos de Health Connect. Puedes registrar tus datos manualmente abajo.",
+                        text = stringResource(StringsR.string.editor_health_permission_denied),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -208,7 +210,7 @@ private fun HealthConnectImportSection(
 
         HealthConnectAvailability.UPDATE_REQUIRED -> {
             Text(
-                text = "Actualiza Health Connect para importar tus datos automáticamente o regístralos manualmente abajo.",
+                text = stringResource(StringsR.string.editor_health_update_required),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -216,7 +218,7 @@ private fun HealthConnectImportSection(
 
         HealthConnectAvailability.NOT_SUPPORTED -> {
             Text(
-                text = "Health Connect no está disponible en este dispositivo. Puedes guardar tus datos manualmente abajo.",
+                text = stringResource(StringsR.string.editor_health_not_supported),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -265,13 +267,13 @@ private fun HealthActionsRow(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Quitar")
+                Text(stringResource(StringsR.string.editor_action_remove))
             }
         } else {
             Spacer(modifier = Modifier.width(1.dp))
         }
         Button(onClick = onSave) {
-            Text("Guardar")
+            Text(stringResource(StringsR.string.common_save))
         }
     }
 }

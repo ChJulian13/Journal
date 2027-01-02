@@ -41,11 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveTagChip
 import com.chjulian.journal.domain.model.PromptCategory
 import com.chjulian.journal.domain.model.WritingPrompt
+import com.chjulian.journal.resources.R as StringsR
 
 private val PromptCardShape = RoundedCornerShape(20.dp)
 
@@ -60,6 +63,7 @@ fun PromptInspirationSheet(
     onSelectPrompt: (WritingPrompt) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showTemplates by remember { mutableStateOf(false) }
 
@@ -88,7 +92,10 @@ fun PromptInspirationSheet(
                     onSelectCategory = onSelectCategory,
                 )
             }
-            val displayedItems = if (showTemplates) templates else suggestedPrompts
+            val rawItems = if (showTemplates) templates else suggestedPrompts
+            val displayedItems = remember(rawItems, context) {
+                rawItems.map { it.resolveLocalized(context) }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -133,7 +140,11 @@ private fun PromptSheetHeader(
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = if (showTemplates) "Plantillas" else "Inspiraciones",
+                text = if (showTemplates) {
+                    stringResource(StringsR.string.editor_prompts_title_templates)
+                } else {
+                    stringResource(StringsR.string.editor_prompts_title_prompts)
+                },
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -146,7 +157,7 @@ private fun PromptSheetHeader(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Actualizar")
+                Text(stringResource(StringsR.string.editor_prompts_refresh))
             }
         }
     }
@@ -176,7 +187,7 @@ private fun PromptModeToggle(
             colors = colors,
             modifier = Modifier.weight(1f),
         ) {
-            Text("Inspiraciones")
+            Text(stringResource(StringsR.string.editor_prompts_title_prompts))
         }
         ToggleButton(
             checked = showTemplates,
@@ -185,7 +196,7 @@ private fun PromptModeToggle(
             colors = colors,
             modifier = Modifier.weight(1f),
         ) {
-            Text("Plantillas")
+            Text(stringResource(StringsR.string.editor_prompts_title_templates))
         }
     }
 }
@@ -206,13 +217,13 @@ private fun PromptCategoryRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ExpressiveTagChip(
-            label = "Todas",
+            label = stringResource(StringsR.string.editor_prompts_filter_all),
             selected = selectedCategory == null,
             onClick = { onSelectCategory(null) },
         )
         categories.forEach { category ->
             ExpressiveTagChip(
-                label = "${category.emoji} ${category.label}",
+                label = "${category.emoji} ${stringResource(category.labelRes())}",
                 selected = selectedCategory == category,
                 onClick = { onSelectCategory(category) },
             )
@@ -251,7 +262,11 @@ private fun PromptSuggestionCard(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (prompt.isTemplate) "Insertar plantilla" else "Usar pregunta",
+                text = if (prompt.isTemplate) {
+                    stringResource(StringsR.string.editor_prompts_action_template)
+                } else {
+                    stringResource(StringsR.string.editor_prompts_action_prompt)
+                },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )

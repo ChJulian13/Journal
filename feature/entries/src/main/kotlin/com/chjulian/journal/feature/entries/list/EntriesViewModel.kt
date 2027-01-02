@@ -1,7 +1,9 @@
 package com.chjulian.journal.feature.entries.list
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.domain.model.EntriesLayoutMode
 import com.chjulian.journal.domain.model.EntryFilter
@@ -19,6 +21,7 @@ import com.chjulian.journal.domain.usecase.ObserveUserProfileUseCase
 import com.chjulian.journal.domain.usecase.RestoreEntryUseCase
 import com.chjulian.journal.domain.usecase.SearchEntriesUseCase
 import com.chjulian.journal.domain.usecase.ToggleFavoriteUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -51,8 +54,11 @@ data class EntriesUiState(
 )
 
 sealed interface EntriesEvent {
-    data class ShowUndoTrash(val entryId: String, val message: String) : EntriesEvent
-    data class ShowError(val message: String) : EntriesEvent
+    data class ShowUndoTrash(
+        val entryId: String,
+        @param:StringRes val messageRes: Int = StringsR.string.entries_moved_to_trash,
+    ) : EntriesEvent
+    data class ShowError(val message: String, val error: AppError? = null) : EntriesEvent
 }
 
 @HiltViewModel
@@ -180,7 +186,7 @@ class EntriesViewModel @Inject constructor(
         viewModelScope.launch {
             val result = toggleFavoriteUseCase(entryId, !currentlyFavorite)
             if (result is Try.Failure) {
-                _events.send(EntriesEvent.ShowError(result.error.message))
+                _events.send(EntriesEvent.ShowError(result.error.message, result.error))
             }
         }
     }
@@ -195,13 +201,13 @@ class EntriesViewModel @Inject constructor(
                     _events.send(
                         EntriesEvent.ShowUndoTrash(
                             entryId = entryId,
-                            message = "Entrada movida a la papelera",
+                            messageRes = StringsR.string.entries_moved_to_trash,
                         ),
                     )
                 }
 
                 is Try.Failure -> {
-                    _events.send(EntriesEvent.ShowError(result.error.message))
+                    _events.send(EntriesEvent.ShowError(result.error.message, result.error))
                 }
             }
         }
@@ -211,7 +217,7 @@ class EntriesViewModel @Inject constructor(
         viewModelScope.launch {
             val result = restoreEntryUseCase(entryId)
             if (result is Try.Failure) {
-                _events.send(EntriesEvent.ShowError(result.error.message))
+                _events.send(EntriesEvent.ShowError(result.error.message, result.error))
             }
         }
     }

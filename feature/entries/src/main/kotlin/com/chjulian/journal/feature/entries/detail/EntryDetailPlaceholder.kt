@@ -10,7 +10,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun EntryDetailPlaceholder(
@@ -28,8 +30,8 @@ fun EntryDetailPlaceholder(
         ) {
             ExpressiveEmptyState(
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
-                title = "Selecciona una entrada",
-                body = "Elige un recuerdo de la lista para leerlo completo o edítalo cuando lo necesites.",
+                title = stringResource(StringsR.string.entries_detail_placeholder_title),
+                body = stringResource(StringsR.string.entries_detail_placeholder_body),
             )
         }
     }

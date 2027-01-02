@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.domain.model.AppReleaseInfo
 import com.chjulian.journal.domain.model.AppUpdatePreferences
 import com.chjulian.journal.domain.model.AppUpdateStatus
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -83,9 +85,9 @@ fun AppUpdatesSettingsSection(
 
     if (showInstallPermissionDialog) {
         ExpressiveConfirmDialog(
-            title = "Permitir instalar actualizaciones",
-            message = "Para actualizar Journal desde la app, activa el permiso para instalar aplicaciones en la pantalla de ajustes de Android.",
-            confirmLabel = "Abrir ajustes",
+            title = stringResource(StringsR.string.update_permission_dialog_title),
+            message = stringResource(StringsR.string.update_permission_dialog_message),
+            confirmLabel = stringResource(StringsR.string.update_permission_dialog_confirm),
             onConfirm = {
                 showInstallPermissionDialog = false
                 AppUpdateInstallerHelper.openUnknownSourcesSettings(context)
@@ -102,7 +104,7 @@ fun AppUpdatesSettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSectionDescription(
-            text = "Comprueba si hay una nueva versión de Journal y descárgala directamente desde aquí.",
+            text = stringResource(StringsR.string.update_description),
         )
 
         Surface(
@@ -120,7 +122,7 @@ fun AppUpdatesSettingsSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Versión actual: $currentVersionName",
+                        text = stringResource(StringsR.string.update_current_version, currentVersionName),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -141,7 +143,7 @@ fun AppUpdatesSettingsSection(
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
-                                    text = "Al día",
+                                    text = stringResource(StringsR.string.update_up_to_date_badge),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                                 )
                             }
@@ -155,7 +157,7 @@ fun AppUpdatesSettingsSection(
                     -> {
                         if (status is AppUpdateStatus.UpToDate) {
                             Text(
-                                text = "Ya tienes la versión más reciente instalada.",
+                                text = stringResource(StringsR.string.update_up_to_date_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -171,7 +173,7 @@ fun AppUpdatesSettingsSection(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = "Buscar actualizaciones")
+                            Text(text = stringResource(StringsR.string.update_check_button))
                         }
                     }
 
@@ -185,7 +187,7 @@ fun AppUpdatesSettingsSection(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "Buscando actualizaciones…",
+                                text = stringResource(StringsR.string.update_checking),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -199,7 +201,7 @@ fun AppUpdatesSettingsSection(
                             onOpenReleasePage = {
                                 AppUpdateInstallerHelper.openReleasePage(context, status.release.releasePageUrl)
                             },
-                            primaryActionLabel = "Descargar actualización",
+                            primaryActionLabel = stringResource(StringsR.string.update_download_button),
                             onPrimaryAction = onDownloadUpdate,
                         )
                     }
@@ -219,12 +221,12 @@ fun AppUpdatesSettingsSection(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Descargando versión ${status.release.versionName}…",
+                                    text = stringResource(StringsR.string.update_downloading, status.release.versionName),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 TextButton(onClick = onCancelDownload) {
-                                    Text(text = "Cancelar")
+                                    Text(text = stringResource(StringsR.string.common_cancel))
                                 }
                             }
                             if (status.totalBytes > 0L) {
@@ -260,11 +262,11 @@ fun AppUpdatesSettingsSection(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = "Versión ${status.release.versionName} lista para instalar",
+                                    text = stringResource(StringsR.string.update_ready_title, status.release.versionName),
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                 )
                                 Text(
-                                    text = "Tus entradas, hábitos y configuraciones se conservarán.",
+                                    text = stringResource(StringsR.string.update_ready_body),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -287,7 +289,7 @@ fun AppUpdatesSettingsSection(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = "Instalar actualización")
+                            Text(text = stringResource(StringsR.string.update_install_button))
                         }
                     }
 
@@ -321,7 +323,7 @@ fun AppUpdatesSettingsSection(
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Text(text = "Reintentar")
+                                Text(text = stringResource(StringsR.string.common_retry))
                             }
                             status.release?.let { release ->
                                 OutlinedButton(
@@ -331,7 +333,7 @@ fun AppUpdatesSettingsSection(
                                     shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.weight(1f),
                                 ) {
-                                    Text(text = "Ver en GitHub")
+                                    Text(text = stringResource(StringsR.string.update_view_on_github))
                                 }
                             }
                         }
@@ -344,8 +346,8 @@ fun AppUpdatesSettingsSection(
             index = 0,
             count = 1,
             leadingIcon = Icons.Rounded.SystemUpdate,
-            title = "Comprobar automáticamente",
-            subtitle = "Revisa una vez al día si hay una versión nueva",
+            title = stringResource(StringsR.string.update_auto_check_title),
+            subtitle = stringResource(StringsR.string.update_auto_check_subtitle),
             checked = preferences.autoCheckEnabled,
             onCheckedChange = onAutoCheckChange,
         )
@@ -371,7 +373,7 @@ private fun UpdateReleaseDetails(
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
                 Text(
-                    text = "Nueva versión ${release.versionName}",
+                    text = stringResource(StringsR.string.update_new_version_badge, release.versionName),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
@@ -429,7 +431,7 @@ private fun UpdateReleaseDetails(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(text = "Ver en GitHub")
+                Text(text = stringResource(StringsR.string.update_view_on_github))
             }
         }
     }

@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,6 +48,7 @@ import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.ProgressPeriod
 import com.chjulian.journal.feature.progress.ProgressUiState
 import com.chjulian.journal.feature.progress.ProgressViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,7 +68,7 @@ fun ProgressScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Progreso",
+                        text = stringResource(StringsR.string.progress_title),
                         style = LocalJournalFonts.current.topBarBrand,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -138,7 +140,7 @@ private fun ProgressContent(
             state.isLoading -> {
                 item(key = "loading_state", contentType = "loading_state") {
                     ExpressiveLoadingState(
-                        message = "Calculando tu progreso…",
+                        message = stringResource(StringsR.string.progress_loading),
                         contained = true,
                         modifier = Modifier.padding(top = 64.dp),
                     )
@@ -149,9 +151,9 @@ private fun ProgressContent(
                 item(key = "empty_state", contentType = "empty_state") {
                     ExpressiveEmptyState(
                         icon = Icons.Rounded.Insights,
-                        title = "Aún no hay progreso",
-                        body = "Escribe tus primeras entradas para descubrir rachas, emociones y temas frecuentes.",
-                        actionLabel = "Crear entrada",
+                        title = stringResource(StringsR.string.progress_empty_title),
+                        body = stringResource(StringsR.string.progress_empty_body),
+                        actionLabel = stringResource(StringsR.string.progress_empty_action),
                         onAction = onCreateEntry,
                         modifier = Modifier.padding(top = 40.dp),
                     )
@@ -244,7 +246,7 @@ private fun PeriodSelectorRow(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = period.label,
+                    text = stringResource(period.labelRes()),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -252,4 +254,10 @@ private fun PeriodSelectorRow(
             }
         }
     }
+}
+
+private fun ProgressPeriod.labelRes(): Int = when (this) {
+    ProgressPeriod.WEEK -> StringsR.string.progress_period_week
+    ProgressPeriod.MONTH -> StringsR.string.progress_period_month
+    ProgressPeriod.YEAR -> StringsR.string.progress_period_year
 }

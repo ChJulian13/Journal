@@ -34,11 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 data class SongReferenceUi(
@@ -73,7 +75,7 @@ fun SongReferenceSection(
     } else {
         SegmentedList(
             items = songs,
-            title = "Música (${songs.size})",
+            title = stringResource(StringsR.string.ds_music_section_title, songs.size),
             modifier = modifier.fillMaxWidth(),
         ) { index, count, song ->
             SongListRow(
@@ -187,7 +189,7 @@ private fun SingleSongHeroCard(
                     IconButton(onClick = onRemove) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Quitar canción",
+                            contentDescription = stringResource(StringsR.string.ds_music_remove),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -197,7 +199,7 @@ private fun SingleSongHeroCard(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            text = "Abrir",
+                            text = stringResource(StringsR.string.ds_music_open),
                             style = MaterialTheme.typography.labelLarge,
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -246,14 +248,17 @@ private fun SongListRow(
                 IconButton(onClick = onOpen) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = "Abrir en ${song.providerLabel}",
+                        contentDescription = stringResource(
+                            StringsR.string.ds_music_open_in,
+                            song.providerLabel,
+                        ),
                     )
                 }
                 if (editable && onRemove != null) {
                     IconButton(onClick = onRemove) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Quitar canción",
+                            contentDescription = stringResource(StringsR.string.ds_music_remove),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

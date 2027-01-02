@@ -21,10 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.domain.model.ActivityHourBucket
 import com.chjulian.journal.domain.model.ProgressSnapshot
+import com.chjulian.journal.resources.R as StringsR
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -43,10 +48,14 @@ fun StreakHeroCard(
     snapshot: ProgressSnapshot,
     modifier: Modifier = Modifier,
 ) {
-    val spanishLocale = remember { Locale.forLanguageTag("es") }
-    val formattedWords = remember(snapshot.totalWords, spanishLocale) {
-        NumberFormat.getIntegerInstance(spanishLocale).format(snapshot.totalWords)
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
     }
+    val formattedWords = remember(snapshot.totalWords, locale) {
+        NumberFormat.getIntegerInstance(locale).format(snapshot.totalWords)
+    }
+    val mostActiveLabel = snapshot.mostActiveBucket?.let { stringResource(it.labelRes()) } ?: "—"
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -67,7 +76,7 @@ fun StreakHeroCard(
             StreakMetricsStrip(
                 totalEntries = snapshot.totalEntries,
                 formattedWords = formattedWords,
-                mostActiveLabel = snapshot.mostActiveBucket?.label ?: "—",
+                mostActiveLabel = mostActiveLabel,
             )
         }
     }
@@ -79,7 +88,7 @@ private fun StreakHeroHeader(
     longestStreakDays: Int,
 ) {
     val journalFonts = LocalJournalFonts.current
-    val dayWord = if (currentStreakDays == 1) "día" else "días"
+    val dayWord = pluralStringResource(StringsR.plurals.progress_day_word, currentStreakDays)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -106,7 +115,7 @@ private fun StreakHeroHeader(
             }
             Column {
                 Text(
-                    text = "Racha actual",
+                    text = stringResource(StringsR.string.progress_streak_current_label),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                 )
@@ -135,7 +144,6 @@ private fun StreakHeroHeader(
 
 @Composable
 private fun LongestStreakBadge(longestStreakDays: Int) {
-    val dayWord = if (longestStreakDays == 1) "día" else "días"
     Surface(
         shape = BestStreakShape,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
@@ -152,12 +160,16 @@ private fun LongestStreakBadge(longestStreakDays: Int) {
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = "Mejor racha",
+                text = stringResource(StringsR.string.progress_streak_best_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "$longestStreakDays $dayWord",
+                text = pluralStringResource(
+                    StringsR.plurals.progress_days_count,
+                    longestStreakDays,
+                    longestStreakDays,
+                ),
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -183,17 +195,17 @@ private fun StreakMetricsStrip(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             CompactMetricItem(
-                label = "Entradas",
+                label = stringResource(StringsR.string.progress_metric_entries),
                 value = totalEntries.toString(),
                 modifier = Modifier.weight(1f),
             )
             CompactMetricItem(
-                label = "Palabras",
+                label = stringResource(StringsR.string.progress_metric_words),
                 value = formattedWords,
                 modifier = Modifier.weight(1f),
             )
             CompactMetricItem(
-                label = "Más activo",
+                label = stringResource(StringsR.string.progress_metric_most_active),
                 value = mostActiveLabel,
                 modifier = Modifier.weight(1f),
             )
@@ -227,4 +239,11 @@ private fun CompactMetricItem(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+private fun ActivityHourBucket.labelRes(): Int = when (this) {
+    ActivityHourBucket.MORNING -> StringsR.string.progress_bucket_morning
+    ActivityHourBucket.AFTERNOON -> StringsR.string.progress_bucket_afternoon
+    ActivityHourBucket.EVENING -> StringsR.string.progress_bucket_evening
+    ActivityHourBucket.NIGHT -> StringsR.string.progress_bucket_night
 }

@@ -611,7 +611,7 @@ class EditorViewModelTest {
 
         assertFalse(viewModel.uiState.value.showAiSheet)
         assertEquals(
-            "> **Reflexión IA**\n> ¿Qué aprendiste hoy?",
+            "> **AI reflection**\n> ¿Qué aprendiste hoy?",
             viewModel.uiState.value.bodyMarkdown,
         )
 
@@ -621,7 +621,7 @@ class EditorViewModelTest {
 
         assertFalse(viewModel.uiState.value.showAiSheet)
         assertEquals(
-            "Nota original\n\n> **Reflexión IA**\n> Primera línea\n> Segunda línea",
+            "Nota original\n\n> **AI reflection**\n> Primera línea\n> Segunda línea",
             viewModel.uiState.value.bodyMarkdown,
         )
         assertTrue(viewModel.uiState.value.hasUnsavedChanges)

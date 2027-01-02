@@ -40,11 +40,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedList
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.StorageBreakdown
+import com.chjulian.journal.resources.R as StringsR
 
 private data class StorageCategoryUi(
     val id: String,
@@ -65,44 +68,90 @@ internal fun StorageBreakdownSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colorScheme = MaterialTheme.colorScheme
-    val categories = remember(storage, colorScheme) {
+    val imagesLabel = stringResource(StringsR.string.profile_storage_photos)
+    val imagesSubtitle = if (storage.imagesCount == 0) {
+        stringResource(StringsR.string.profile_storage_files_zero)
+    } else {
+        pluralStringResource(StringsR.plurals.profile_storage_files_count, storage.imagesCount, storage.imagesCount)
+    }
+    val videosLabel = stringResource(StringsR.string.profile_storage_videos)
+    val videosSubtitle = if (storage.videosCount == 0) {
+        stringResource(StringsR.string.profile_storage_files_zero)
+    } else {
+        pluralStringResource(StringsR.plurals.profile_storage_files_count, storage.videosCount, storage.videosCount)
+    }
+    val audioLabel = stringResource(StringsR.string.profile_storage_audio)
+    val audioSubtitle = if (storage.audioCount == 0) {
+        stringResource(StringsR.string.profile_storage_audio_zero)
+    } else {
+        pluralStringResource(StringsR.plurals.profile_storage_audio_count, storage.audioCount, storage.audioCount)
+    }
+    val drawingsLabel = stringResource(StringsR.string.profile_storage_drawings)
+    val drawingsSubtitle = if (storage.drawingsCount == 0) {
+        stringResource(StringsR.string.profile_storage_drawings_zero)
+    } else {
+        pluralStringResource(StringsR.plurals.profile_storage_drawings_count, storage.drawingsCount, storage.drawingsCount)
+    }
+    val profileLabel = stringResource(StringsR.string.profile_storage_profile)
+    val profileSubtitle = stringResource(
+        if (storage.profileBytes > 0L) {
+            StringsR.string.profile_storage_profile_has_photo
+        } else {
+            StringsR.string.profile_storage_profile_no_photo
+        },
+    )
+
+    val categories = remember(
+        storage,
+        colorScheme,
+        imagesLabel,
+        imagesSubtitle,
+        videosLabel,
+        videosSubtitle,
+        audioLabel,
+        audioSubtitle,
+        drawingsLabel,
+        drawingsSubtitle,
+        profileLabel,
+        profileSubtitle,
+    ) {
         listOf(
             StorageCategoryUi(
                 id = "images",
-                label = "Fotos",
-                subtitle = countLabel(storage.imagesCount, "archivo", "archivos"),
+                label = imagesLabel,
+                subtitle = imagesSubtitle,
                 bytes = storage.imagesBytes,
                 color = colorScheme.primary,
                 icon = Icons.Rounded.Photo,
             ),
             StorageCategoryUi(
                 id = "videos",
-                label = "Videos",
-                subtitle = countLabel(storage.videosCount, "archivo", "archivos"),
+                label = videosLabel,
+                subtitle = videosSubtitle,
                 bytes = storage.videosBytes,
                 color = colorScheme.secondary,
                 icon = Icons.Rounded.Videocam,
             ),
             StorageCategoryUi(
                 id = "audio",
-                label = "Audios",
-                subtitle = countLabel(storage.audioCount, "nota de voz", "notas de voz"),
+                label = audioLabel,
+                subtitle = audioSubtitle,
                 bytes = storage.audioBytes,
                 color = colorScheme.tertiary,
                 icon = Icons.Rounded.GraphicEq,
             ),
             StorageCategoryUi(
                 id = "drawings",
-                label = "Dibujos",
-                subtitle = countLabel(storage.drawingsCount, "trazo", "trazos"),
+                label = drawingsLabel,
+                subtitle = drawingsSubtitle,
                 bytes = storage.drawingsBytes,
                 color = colorScheme.primaryContainer,
                 icon = Icons.Rounded.Brush,
             ),
             StorageCategoryUi(
                 id = "profile",
-                label = "Perfil",
-                subtitle = if (storage.profileBytes > 0L) "Foto de perfil local" else "Sin foto local",
+                label = profileLabel,
+                subtitle = profileSubtitle,
                 bytes = storage.profileBytes,
                 color = colorScheme.outline,
                 icon = Icons.Rounded.Person,
@@ -130,7 +179,7 @@ internal fun StorageBreakdownSheet(
 
             SegmentedList(
                 items = categories,
-                title = "Desglose por tipo",
+                title = stringResource(StringsR.string.profile_storage_breakdown_title),
             ) { index, count, item ->
                 SegmentedListRow(
                     index = index,
@@ -181,7 +230,7 @@ internal fun StorageBreakdownSheet(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Papelera")
+                    Text(text = stringResource(StringsR.string.profile_trash_title))
                 }
                 Button(
                     onClick = {
@@ -196,7 +245,7 @@ internal fun StorageBreakdownSheet(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Exportar copia")
+                    Text(text = stringResource(StringsR.string.profile_storage_export_backup))
                 }
             }
         }
@@ -207,7 +256,7 @@ internal fun StorageBreakdownSheet(
 private fun StorageTotalHeader(totalBytes: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            text = "Almacenamiento local",
+            text = stringResource(StringsR.string.profile_storage_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -279,10 +328,4 @@ private fun StorageSegmentedBar(
             }
         }
     }
-}
-
-private fun countLabel(count: Int, singular: String, plural: String): String = when (count) {
-    0 -> "Sin $plural"
-    1 -> "1 $singular"
-    else -> "$count $plural"
 }

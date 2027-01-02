@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -59,8 +60,10 @@ import com.chjulian.journal.designsystem.component.ProgressiveTopBarScrim
 import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.feature.memories.MemoriesStatusMessage
 import com.chjulian.journal.feature.memories.MemoriesTab
 import com.chjulian.journal.feature.memories.MemoriesViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,7 +77,8 @@ fun MemoriesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val filesDir = LocalContext.current.filesDir
+    val context = LocalContext.current
+    val filesDir = context.filesDir
     val layoutDirection = LocalLayoutDirection.current
 
     val galleryListState = rememberLazyListState()
@@ -99,7 +103,11 @@ fun MemoriesScreen(
 
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
+        val resolved = when (message) {
+            is MemoriesStatusMessage.Resource -> context.getString(message.resId)
+            is MemoriesStatusMessage.Text -> message.value
+        }
+        snackbarHostState.showSnackbar(resolved)
         viewModel.clearStatusMessage()
     }
 
@@ -141,7 +149,7 @@ fun MemoriesScreen(
         ) {
             if (state.isLoading) {
                 ExpressiveLoadingState(
-                    message = "Cargando recuerdos…",
+                    message = stringResource(StringsR.string.memories_loading),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(top = topPadding),
@@ -255,11 +263,13 @@ fun MemoriesScreen(
                             } else {
                                 Icons.Rounded.Add
                             },
-                            contentDescription = if (isCollections) {
-                                "Nueva colección"
-                            } else {
-                                "Nueva cápsula"
-                            },
+                            contentDescription = stringResource(
+                                if (isCollections) {
+                                    StringsR.string.memories_collection_new
+                                } else {
+                                    StringsR.string.memories_capsule_new_cd
+                                },
+                            ),
                             modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                         )
                     }
@@ -325,7 +335,7 @@ private fun MemoriesTopBar() {
     TopAppBar(
         title = {
             Text(
-                text = "Recuerdos",
+                text = stringResource(StringsR.string.memories_title),
                 style = LocalJournalFonts.current.topBarBrand,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -377,7 +387,7 @@ private fun MemoriesTabBar(
                 modifier = Modifier.weight(weight),
             ) {
                 Text(
-                    text = tab.label,
+                    text = stringResource(tab.labelRes),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

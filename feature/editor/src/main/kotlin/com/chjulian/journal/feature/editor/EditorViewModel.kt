@@ -54,6 +54,7 @@ import com.chjulian.journal.domain.usecase.SearchSongsUseCase
 import com.chjulian.journal.domain.usecase.SetPreferredMusicProviderUseCase
 import com.chjulian.journal.domain.usecase.ToggleEntryCollectionUseCase
 import com.chjulian.journal.feature.editor.navigation.EditorQuickStartAction
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -132,6 +133,7 @@ data class EditorUiState(
     val promptRefreshSeed: Int = 0,
     val showUnsavedDialog: Boolean = false,
     val errorMessage: String? = null,
+    val errorMessageRes: Int? = null,
     val savedSuccessfully: Boolean = false,
 ) {
     val focusedBlockType: RichBlockType
@@ -714,13 +716,13 @@ class EditorViewModel @Inject constructor(
         }
     }
 
-    fun insertReflectionBlock(reflection: String) {
+    fun insertReflectionBlock(reflection: String, heading: String = DEFAULT_REFLECTION_HEADING) {
         val cleaned = reflection.trim()
         if (cleaned.isEmpty()) return
         val quotedBody = cleaned.lines().joinToString("\n") { line ->
             if (line.isBlank()) ">" else "> $line"
         }
-        val block = "> **Reflexión IA**\n$quotedBody"
+        val block = "> **$heading**\n$quotedBody"
         updateDraftableState {
             val nextBody = if (bodyMarkdown.isBlank()) {
                 block
@@ -855,7 +857,7 @@ class EditorViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoadingHealth = false,
-                                errorMessage = "No se encontraron datos de salud para hoy.",
+                                errorMessageRes = StringsR.string.editor_health_no_data,
                             )
                         }
                     }
@@ -1052,7 +1054,7 @@ class EditorViewModel @Inject constructor(
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(errorMessage = null, errorMessageRes = null) }
     }
 
     fun save() {
@@ -1497,5 +1499,6 @@ class EditorViewModel @Inject constructor(
     companion object {
         const val DRAFT_AUTO_SAVE_DELAY_MS = 3_000L
         const val SONG_SEARCH_DEBOUNCE_MS = 380L
+        private const val DEFAULT_REFLECTION_HEADING = "AI reflection"
     }
 }

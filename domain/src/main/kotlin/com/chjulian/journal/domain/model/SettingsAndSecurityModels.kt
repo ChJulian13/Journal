@@ -17,6 +17,26 @@ enum class AppThemeMode(val label: String) {
     DARK("Oscuro"),
 }
 
+enum class AppLanguage(val languageTag: String?, val nativeName: String) {
+    SYSTEM(null, ""),
+    ENGLISH("en", "English"),
+    SPANISH("es", "Español"),
+    PORTUGUESE("pt", "Português"),
+    FRENCH("fr", "Français"),
+    JAPANESE("ja", "日本語"),
+    ARABIC("ar", "العربية");
+
+    companion object {
+        fun fromTag(tag: String?): AppLanguage {
+            val normalized = tag?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return SYSTEM
+            return entries.firstOrNull { entry ->
+                val entryTag = entry.languageTag ?: return@firstOrNull false
+                normalized == entryTag || normalized.startsWith("$entryTag-") || normalized.startsWith("${entryTag}_")
+            } ?: SYSTEM
+        }
+    }
+}
+
 enum class AppStartDestination(val label: String) {
     HOME("Página principal"),
     NEW_ENTRY("Entrada en blanco"),
@@ -85,6 +105,7 @@ data class UserPreferences(
     val colorScheme: AppColorScheme = AppColorScheme.DYNAMIC,
     val pureBlackDark: Boolean = false,
     val appFontFamily: AppFontFamily = AppFontFamily.GOOGLE_SANS_FLEX,
+    val appLanguageTag: String? = null,
     val startDestination: AppStartDestination = AppStartDestination.HOME,
     val preferredMusicProvider: MusicProvider = MusicProvider.SPOTIFY,
     val saveCapturedPhotosToGallery: Boolean = true,

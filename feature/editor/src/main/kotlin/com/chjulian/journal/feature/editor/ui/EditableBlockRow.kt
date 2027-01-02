@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -50,6 +51,7 @@ import com.chjulian.journal.designsystem.component.InlineSpanVisualTransformatio
 import com.chjulian.journal.designsystem.theme.JournalFonts
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.feature.editor.BlockFocusRequest
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun EditableBlockRow(
@@ -322,10 +324,11 @@ private fun resolveBlockTextStyle(
     }
 }
 
+@Composable
 private fun defaultPlaceholderFor(type: RichBlockType): String? = when (type) {
     RichBlockType.PARAGRAPH -> null
-    RichBlockType.HEADING -> "Encabezado"
-    RichBlockType.BULLET -> "Elemento de lista"
-    RichBlockType.CHECKLIST -> "Tarea"
-    RichBlockType.QUOTE -> "Escribe una cita…"
+    RichBlockType.HEADING -> stringResource(StringsR.string.editor_block_placeholder_heading)
+    RichBlockType.BULLET -> stringResource(StringsR.string.editor_block_placeholder_bullet)
+    RichBlockType.CHECKLIST -> stringResource(StringsR.string.editor_block_placeholder_checklist)
+    RichBlockType.QUOTE -> stringResource(StringsR.string.editor_block_placeholder_quote)
 }

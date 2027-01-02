@@ -31,12 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveTagChip
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.Tag
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,7 +70,7 @@ fun EditorTagSheet(
                 .padding(bottom = 28.dp),
         ) {
             Text(
-                text = "Etiquetas",
+                text = stringResource(StringsR.string.editor_tags_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -81,7 +83,7 @@ fun EditorTagSheet(
             if (selectedTags.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "En esta entrada",
+                    text = stringResource(StringsR.string.editor_tags_in_entry),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -107,7 +109,7 @@ fun EditorTagSheet(
                 val chipLabelStyle = LocalJournalFonts.current.chipLabel
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Sugerencias",
+                    text = stringResource(StringsR.string.editor_tags_suggestions),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -163,7 +165,7 @@ private fun TagInputRow(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            placeholder = { Text("Nueva etiqueta") },
+            placeholder = { Text(stringResource(StringsR.string.editor_tags_new_placeholder)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Tag,
@@ -181,7 +183,7 @@ private fun TagInputRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = "Añadir etiqueta",
+                contentDescription = stringResource(StringsR.string.editor_tags_add_cd),
             )
         }
     }

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -28,16 +30,16 @@ fun UnsavedChangesDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Cambios sin guardar",
+                text = stringResource(StringsR.string.editor_unsaved_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Text(
                 text = if (isEditingExisting) {
-                    "¿Qué deseas hacer con los cambios de esta entrada antes de salir?"
+                    stringResource(StringsR.string.editor_unsaved_message_existing)
                 } else {
-                    "¿Quieres guardar tu entrada, conservarla como borrador o descartarla?"
+                    stringResource(StringsR.string.editor_unsaved_message_new)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -53,7 +55,7 @@ fun UnsavedChangesDialog(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Guardar")
+                    Text(stringResource(StringsR.string.common_save))
                 }
                 if (!isEditingExisting) {
                     FilledTonalButton(
@@ -61,7 +63,7 @@ fun UnsavedChangesDialog(
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Guardar borrador")
+                        Text(stringResource(StringsR.string.editor_unsaved_save_draft))
                     }
                 }
                 TextButton(
@@ -71,7 +73,7 @@ fun UnsavedChangesDialog(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Descartar")
+                    Text(stringResource(StringsR.string.editor_unsaved_discard))
                 }
             }
         },

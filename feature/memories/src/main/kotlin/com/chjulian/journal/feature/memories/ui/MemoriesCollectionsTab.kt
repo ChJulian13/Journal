@@ -32,12 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
 import com.chjulian.journal.designsystem.component.toMaterialShape
 import com.chjulian.journal.domain.model.JournalCollection
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 private val CollectionCardShape = RoundedCornerShape(24.dp)
@@ -102,9 +105,9 @@ internal fun MemoriesCollectionsTab(
             ) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.FolderSpecial,
-                    title = "Crea tu primera colección",
-                    body = "Organiza tus viajes, proyectos, ideas o momentos favoritos en cuadernos temáticos.",
-                    actionLabel = "Nueva colección",
+                    title = stringResource(StringsR.string.memories_collections_empty_title),
+                    body = stringResource(StringsR.string.memories_collections_empty_body),
+                    actionLabel = stringResource(StringsR.string.memories_collection_new),
                     onAction = onCreateCollection,
                 )
             }
@@ -114,7 +117,11 @@ internal fun MemoriesCollectionsTab(
                 contentType = "collections_header",
             ) {
                 Text(
-                    text = "${collections.size} ${if (collections.size == 1) "colección" else "colecciones"}",
+                    text = pluralStringResource(
+                        StringsR.plurals.memories_collections_count,
+                        collections.size,
+                        collections.size,
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
@@ -186,7 +193,7 @@ private fun CollectionCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = collection.iconKey.toImageVector(),
-                            contentDescription = collection.iconKey.label,
+                            contentDescription = stringResource(collection.iconKey.labelRes()),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -202,7 +209,7 @@ private fun CollectionCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Editar colección",
+                        contentDescription = stringResource(StringsR.string.memories_collection_edit),
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -240,7 +247,7 @@ private fun CollectionCard(
                     )
                 }
                 Text(
-                    text = formatEntryCount(collection.entryCount),
+                    text = formatEntryCountText(collection.entryCount),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 2.dp),

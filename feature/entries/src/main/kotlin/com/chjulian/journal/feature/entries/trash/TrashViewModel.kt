@@ -1,7 +1,9 @@
 package com.chjulian.journal.feature.entries.trash
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.domain.model.JournalEntry
@@ -9,6 +11,7 @@ import com.chjulian.journal.domain.usecase.DeleteEntryPermanentlyUseCase
 import com.chjulian.journal.domain.usecase.ObserveTrashEntriesUseCase
 import com.chjulian.journal.domain.usecase.RestoreEntryUseCase
 import com.chjulian.journal.feature.entries.ui.computeRemainingTrashDays
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -31,8 +34,8 @@ data class TrashUiState(
 )
 
 sealed interface TrashEvent {
-    data class ShowMessage(val message: String) : TrashEvent
-    data class ShowError(val message: String) : TrashEvent
+    data class ShowMessage(@param:StringRes val messageRes: Int) : TrashEvent
+    data class ShowError(val message: String, val error: AppError? = null) : TrashEvent
 }
 
 @HiltViewModel
@@ -70,8 +73,12 @@ class TrashViewModel @Inject constructor(
     fun restore(entryId: String) {
         viewModelScope.launch {
             when (val result = restoreEntryUseCase(entryId)) {
-                is Try.Success -> _events.send(TrashEvent.ShowMessage("Entrada restaurada"))
-                is Try.Failure -> _events.send(TrashEvent.ShowError(result.error.message))
+                is Try.Success -> _events.send(
+                    TrashEvent.ShowMessage(StringsR.string.entries_trash_restored),
+                )
+                is Try.Failure -> _events.send(
+                    TrashEvent.ShowError(result.error.message, result.error),
+                )
             }
         }
     }
@@ -80,10 +87,12 @@ class TrashViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteEntryPermanentlyUseCase(entryId)) {
                 is Try.Success -> _events.send(
-                    TrashEvent.ShowMessage("Entrada eliminada definitivamente"),
+                    TrashEvent.ShowMessage(StringsR.string.entries_trash_deleted_permanently),
                 )
 
-                is Try.Failure -> _events.send(TrashEvent.ShowError(result.error.message))
+                is Try.Failure -> _events.send(
+                    TrashEvent.ShowError(result.error.message, result.error),
+                )
             }
         }
     }

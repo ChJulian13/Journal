@@ -3,6 +3,7 @@ package com.chjulian.journal.feature.settings.ui
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
+import com.chjulian.journal.resources.R as StringsR
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
@@ -38,15 +39,15 @@ internal object DriveAuthorizationHelper {
                         onResult(DriveAuthOutcome.Authorized(token))
                     }
                     else -> {
-                        onResult(DriveAuthOutcome.Failed("No se obtuvo autorización para Google Drive."))
+                        onResult(DriveAuthOutcome.Failed(activity.getString(StringsR.string.backup_drive_auth_denied)))
                     }
                 }
             }
             .addOnFailureListener { error ->
                 val message = if (error is ApiException) {
-                    "No se pudo conectar con Google Drive (código ${error.statusCode})."
+                    activity.getString(StringsR.string.backup_drive_connect_failed_code, error.statusCode)
                 } else {
-                    "No se pudo conectar con Google Drive."
+                    activity.getString(StringsR.string.backup_drive_connect_failed)
                 }
                 onResult(DriveAuthOutcome.Failed(message))
             }
@@ -57,7 +58,7 @@ internal object DriveAuthorizationHelper {
         data: Intent?,
     ): DriveAuthOutcome {
         if (data == null) {
-            return DriveAuthOutcome.Failed("Autorización de Google Drive cancelada.")
+            return DriveAuthOutcome.Failed(activity.getString(StringsR.string.backup_drive_auth_cancelled))
         }
         return try {
             val result = Identity.getAuthorizationClient(activity)
@@ -66,10 +67,10 @@ internal object DriveAuthorizationHelper {
             if (!token.isNullOrBlank()) {
                 DriveAuthOutcome.Authorized(token)
             } else {
-                DriveAuthOutcome.Failed("No se recibió token de acceso para Google Drive.")
+                DriveAuthOutcome.Failed(activity.getString(StringsR.string.backup_drive_no_token))
             }
         } catch (error: ApiException) {
-            DriveAuthOutcome.Failed("Error al autorizar Google Drive (código ${error.statusCode}).")
+            DriveAuthOutcome.Failed(activity.getString(StringsR.string.backup_drive_auth_failed_code, error.statusCode))
         }
     }
 }

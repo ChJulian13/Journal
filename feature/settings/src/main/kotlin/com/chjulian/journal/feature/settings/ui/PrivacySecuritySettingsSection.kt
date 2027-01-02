@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveConfirmDialog
 import com.chjulian.journal.designsystem.component.ExpressiveTagChip
@@ -30,6 +31,7 @@ import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.domain.model.AutoLockTimeout
 import com.chjulian.journal.domain.model.SecurityConfig
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -52,9 +54,9 @@ fun PrivacySecuritySettingsSection(
 
     if (showDisableConfirm) {
         ExpressiveConfirmDialog(
-            title = "Desactivar bloqueo",
-            message = "Se eliminará tu PIN y cualquiera con acceso a tu dispositivo podrá abrir Journal.",
-            confirmLabel = "Desactivar",
+            title = stringResource(StringsR.string.settings_pin_disable_title),
+            message = stringResource(StringsR.string.settings_pin_disable_message),
+            confirmLabel = stringResource(StringsR.string.settings_pin_disable_confirm),
             isDestructive = true,
             onConfirm = {
                 showDisableConfirm = false
@@ -69,7 +71,7 @@ fun PrivacySecuritySettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsMasterSwitchBanner(
-            title = "Bloqueo con PIN",
+            title = stringResource(StringsR.string.settings_pin_lock_title),
             checked = config.appLockEnabled,
             onCheckedChange = { enabled ->
                 if (enabled) onRequestSetupPin() else showDisableConfirm = true
@@ -77,7 +79,7 @@ fun PrivacySecuritySettingsSection(
         )
 
         SettingsSectionDescription(
-            text = "Protege tus entradas con un código de acceso y evita que se muestren en capturas o al cambiar de aplicación.",
+            text = stringResource(StringsR.string.settings_security_description),
         )
 
         if (config.appLockEnabled) {
@@ -86,8 +88,8 @@ fun PrivacySecuritySettingsSection(
                 SegmentedListRow(
                     index = 0,
                     count = lockGroupCount,
-                    title = "Cambiar PIN",
-                    subtitle = "Actualiza el código de acceso de Journal",
+                    title = stringResource(StringsR.string.settings_pin_change_title),
+                    subtitle = stringResource(StringsR.string.settings_pin_change_subtitle),
                     leadingIcon = Icons.Rounded.Key,
                     trailingContent = {
                         Icon(
@@ -103,8 +105,8 @@ fun PrivacySecuritySettingsSection(
                         index = 1,
                         count = lockGroupCount,
                         leadingIcon = Icons.Rounded.Fingerprint,
-                        title = "Desbloqueo biométrico",
-                        subtitle = "Usa huella o rostro como alternativa al PIN",
+                        title = stringResource(StringsR.string.settings_biometric_title),
+                        subtitle = stringResource(StringsR.string.settings_biometric_subtitle),
                         checked = config.biometricEnabled,
                         onCheckedChange = onBiometricToggle,
                     )
@@ -121,7 +123,7 @@ fun PrivacySecuritySettingsSection(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Bloqueo automático",
+                        text = stringResource(StringsR.string.settings_auto_lock_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -131,7 +133,7 @@ fun PrivacySecuritySettingsSection(
                     ) {
                         AutoLockTimeout.entries.forEach { timeout ->
                             ExpressiveTagChip(
-                                label = timeout.label,
+                                label = timeout.localizedLabel(),
                                 selected = config.autoLockTimeout == timeout,
                                 onClick = { onAutoLockTimeoutChange(timeout) },
                             )
@@ -145,8 +147,8 @@ fun PrivacySecuritySettingsSection(
             index = 0,
             count = 1,
             leadingIcon = Icons.Rounded.ScreenshotMonitor,
-            title = "Privacidad en pantalla",
-            subtitle = "Bloquea capturas y oculta tus notas al cambiar de app",
+            title = stringResource(StringsR.string.settings_screen_privacy_title),
+            subtitle = stringResource(StringsR.string.settings_screen_privacy_subtitle),
             checked = config.flagSecureEnabled,
             onCheckedChange = onFlagSecureToggle,
         )

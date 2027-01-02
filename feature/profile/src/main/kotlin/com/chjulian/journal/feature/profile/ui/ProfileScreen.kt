@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,8 +57,10 @@ import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.UserGoal
+import com.chjulian.journal.feature.profile.ProfileStatusMessage
 import com.chjulian.journal.feature.profile.ProfileUiState
 import com.chjulian.journal.feature.profile.ProfileViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 private data class ProfileActionItem(
     val id: String,
@@ -81,14 +85,19 @@ fun ProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val filesDir = LocalContext.current.filesDir
+    val context = LocalContext.current
+    val filesDir = context.filesDir
     val avatarPhotoPath = remember(filesDir, state.overview.profile.avatarPhotoRelativePath) {
         resolveAvatarPhotoPath(filesDir, state.overview.profile.avatarPhotoRelativePath)
     }
 
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(message)
+        val resolved = when (message) {
+            is ProfileStatusMessage.Resource -> context.getString(message.resId)
+            is ProfileStatusMessage.Text -> message.value
+        }
+        snackbarHostState.showSnackbar(resolved)
         viewModel.clearStatusMessage()
     }
 
@@ -165,7 +174,7 @@ private fun ProfileTopBar(
     TopAppBar(
         title = {
             Text(
-                text = "Perfil",
+                text = stringResource(StringsR.string.profile_title),
                 style = LocalJournalFonts.current.topBarBrand,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -186,7 +195,7 @@ private fun ProfileTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Ajustes",
+                        contentDescription = stringResource(StringsR.string.profile_settings_cd),
                     )
                 }
             }
@@ -221,20 +230,47 @@ private fun ProfileContent(
         bottom = contentPadding.calculateBottomPadding() + 96.dp,
     )
 
-    val quickAccessItems = remember(state.overview.favoritesCount, state.overview.draftsCount) {
+    val favoritesTitle = stringResource(StringsR.string.profile_favorites_title)
+    val favoritesSubtitle = stringResource(StringsR.string.profile_favorites_subtitle)
+    val draftsTitle = stringResource(StringsR.string.profile_drafts_title)
+    val draftsSubtitle = stringResource(StringsR.string.profile_drafts_subtitle)
+    val storageTitle = stringResource(StringsR.string.profile_storage_title)
+    val storageSubtitle = stringResource(
+        StringsR.string.profile_storage_subtitle,
+        formatBytes(state.storageBreakdown.totalBytes),
+    )
+    val trashTitle = stringResource(StringsR.string.profile_trash_title)
+    val trashSubtitle = if (state.overview.trashCount == 0) {
+        stringResource(StringsR.string.profile_trash_empty)
+    } else {
+        pluralStringResource(
+            StringsR.plurals.profile_trash_count,
+            state.overview.trashCount,
+            state.overview.trashCount,
+        )
+    }
+
+    val quickAccessItems = remember(
+        state.overview.favoritesCount,
+        state.overview.draftsCount,
+        favoritesTitle,
+        favoritesSubtitle,
+        draftsTitle,
+        draftsSubtitle,
+    ) {
         listOf(
             ProfileActionItem(
                 id = "favorites",
-                title = "Favoritos",
-                subtitle = "Entradas que guardaste con cariño",
+                title = favoritesTitle,
+                subtitle = favoritesSubtitle,
                 icon = Icons.Rounded.Favorite,
                 badgeCount = state.overview.favoritesCount,
                 onClick = onOpenFavorites,
             ),
             ProfileActionItem(
                 id = "drafts",
-                title = "Borradores pendientes",
-                subtitle = "Retoma ideas sin terminar",
+                title = draftsTitle,
+                subtitle = draftsSubtitle,
                 icon = Icons.Rounded.EditNote,
                 badgeCount = state.overview.draftsCount,
                 onClick = onOpenDrafts,
@@ -243,25 +279,24 @@ private fun ProfileContent(
     }
 
     val statusItems = remember(
-        state.storageBreakdown.totalBytes,
+        storageTitle,
+        storageSubtitle,
+        trashTitle,
+        trashSubtitle,
         state.overview.trashCount,
     ) {
         listOf(
             ProfileActionItem(
                 id = "storage",
-                title = "Almacenamiento local",
-                subtitle = "${formatBytes(state.storageBreakdown.totalBytes)} en este dispositivo",
+                title = storageTitle,
+                subtitle = storageSubtitle,
                 icon = Icons.Rounded.Storage,
                 onClick = onOpenStorageSheet,
             ),
             ProfileActionItem(
                 id = "trash",
-                title = "Papelera",
-                subtitle = when (state.overview.trashCount) {
-                    0 -> "Papelera vacía"
-                    1 -> "1 entrada en la papelera"
-                    else -> "${state.overview.trashCount} entradas en la papelera"
-                },
+                title = trashTitle,
+                subtitle = trashSubtitle,
                 icon = Icons.Rounded.DeleteOutline,
                 badgeCount = state.overview.trashCount.takeIf { it > 0 },
                 onClick = onOpenTrash,
@@ -280,7 +315,7 @@ private fun ProfileContent(
         if (state.isLoading) {
             item(key = "profile_loading", contentType = "loading_state") {
                 ExpressiveLoadingState(
-                    message = "Cargando tu perfil…",
+                    message = stringResource(StringsR.string.profile_loading),
                     contained = true,
                     modifier = Modifier.padding(top = 64.dp),
                 )
@@ -327,7 +362,7 @@ private fun ProfileContent(
             item(key = "quick_access_section", contentType = "segmented_section") {
                 SegmentedList(
                     items = quickAccessItems,
-                    title = "Accesos rápidos",
+                    title = stringResource(StringsR.string.profile_section_quick_access),
                 ) { index, count, item ->
                     ProfileActionRow(
                         index = index,
@@ -340,7 +375,7 @@ private fun ProfileContent(
             item(key = "status_storage_section", contentType = "segmented_section") {
                 SegmentedList(
                     items = statusItems,
-                    title = "Estado y almacenamiento",
+                    title = stringResource(StringsR.string.profile_section_status_storage),
                 ) { index, count, item ->
                     ProfileActionRow(
                         index = index,

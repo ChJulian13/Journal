@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -23,11 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.theme.JournalFonts
 import com.chjulian.journal.domain.model.OnThisDayMemory
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
+import com.chjulian.journal.resources.R as StringsR
 
 private val OnThisDayCardShape = RoundedCornerShape(24.dp)
 private val MemoryRowShape = RoundedCornerShape(16.dp)
@@ -63,7 +65,7 @@ fun OnThisDayCard(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Un día como hoy",
+                    text = stringResource(StringsR.string.entries_on_this_day_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -91,9 +93,16 @@ private fun OnThisDayMemoryRow(
     journalFonts: JournalFonts,
     onClick: () -> Unit,
 ) {
-    val previewText = remember(memory.entry.title, memory.entry.bodyMarkdown) {
+    val fallbackPreview = stringResource(StringsR.string.entries_on_this_day_fallback_preview)
+    val previewText = remember(memory.entry.title, memory.entry.bodyMarkdown, fallbackPreview) {
         memory.entry.title.ifBlank { stripMarkdown(memory.entry.bodyMarkdown) }
-            .ifBlank { "Recuerdo guardado" }
+            .ifBlank { fallbackPreview }
+    }
+    val localizedLabel = when (memory.label) {
+        "Hace 1 mes" -> stringResource(StringsR.string.entries_on_this_day_1_month)
+        "Hace 6 meses" -> stringResource(StringsR.string.entries_on_this_day_6_months)
+        "Hace 1 año" -> stringResource(StringsR.string.entries_on_this_day_1_year)
+        else -> memory.label
     }
     val moodEmoji = memory.entry.mood?.emoji
 
@@ -118,7 +127,7 @@ private fun OnThisDayMemoryRow(
                     onClick = onClick,
                     label = {
                         Text(
-                            text = memory.label,
+                            text = localizedLabel,
                             style = journalFonts.chipLabel,
                             maxLines = 1,
                         )
@@ -145,8 +154,8 @@ private fun OnThisDayMemoryRow(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
-            contentDescription = "Abrir recuerdo",
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = stringResource(StringsR.string.entries_on_this_day_open_cd),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
         )

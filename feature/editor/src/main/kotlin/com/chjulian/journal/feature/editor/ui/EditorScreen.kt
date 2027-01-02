@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.chjulian.journal.resources.R as StringsR
 import com.chjulian.journal.core.richtext.InlineStyle
 import com.chjulian.journal.designsystem.component.AudioAttachmentCard
 import com.chjulian.journal.designsystem.component.ContextBadgesRow
@@ -98,6 +100,7 @@ fun EditorScreen(
     viewModel: EditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val baseColorScheme = MaterialTheme.colorScheme
     val snackbarHostState = remember { SnackbarHostState() }
     var previewMediaState by remember { mutableStateOf<Pair<List<MediaItemUi>, Int>?>(null) }
@@ -129,8 +132,9 @@ fun EditorScreen(
         if (state.savedSuccessfully) onNavigateBack()
     }
 
-    LaunchedEffect(state.errorMessage) {
-        val message = state.errorMessage ?: return@LaunchedEffect
+    LaunchedEffect(state.errorMessage, state.errorMessageRes) {
+        val message = state.errorMessageRes?.let { context.getString(it) } ?: state.errorMessage
+            ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         viewModel.clearError()
     }
@@ -199,7 +203,7 @@ fun EditorScreen(
             ) {
                 if (state.isLoading) {
                     ExpressiveLoadingState(
-                        message = "Cargando entrada…",
+                        message = stringResource(StringsR.string.editor_loading_entry),
                         contained = true,
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -384,10 +388,11 @@ private fun EditorOverlaySheets(
         )
     }
     if (state.showAiSheet && aiSheetContent != null) {
+        val aiReflectionHeading = stringResource(StringsR.string.editor_ai_reflection_heading)
         aiSheetContent(
             entryText,
             viewModel::applyAutoFormattedBody,
-            viewModel::insertReflectionBlock,
+            { reflection -> viewModel.insertReflectionBlock(reflection, aiReflectionHeading) },
             viewModel::dismissAiSheet,
         )
     }
@@ -616,7 +621,7 @@ private fun VisualMediaSection(
     }
     if (drawingItems.isNotEmpty()) {
         Text(
-            text = "Dibujos",
+            text = stringResource(StringsR.string.editor_drawings_section),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

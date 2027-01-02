@@ -40,12 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveConfirmDialog
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
 import com.chjulian.journal.designsystem.component.SegmentedListSectionHeader
 import com.chjulian.journal.domain.model.TimeCapsule
+import com.chjulian.journal.resources.R as StringsR
 
 private val CapsuleCardShape = RoundedCornerShape(24.dp)
 
@@ -95,9 +97,9 @@ internal fun MemoriesCapsulesTab(
             ) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.HourglassTop,
-                    title = "Escribe a tu yo del futuro",
-                    body = "Sella una carta con una fecha de apertura. Permanecerá oculta hasta que llegue el día.",
-                    actionLabel = "Sellar primera cápsula",
+                    title = stringResource(StringsR.string.memories_capsules_empty_title),
+                    body = stringResource(StringsR.string.memories_capsules_empty_body),
+                    actionLabel = stringResource(StringsR.string.memories_capsules_empty_action),
                     onAction = onSealNewCapsule,
                 )
             }
@@ -107,7 +109,9 @@ internal fun MemoriesCapsulesTab(
                     key = "header_ready_capsules",
                     contentType = "capsule_section_header",
                 ) {
-                    SegmentedListSectionHeader(title = "Listas para abrir")
+                    SegmentedListSectionHeader(
+                        title = stringResource(StringsR.string.memories_capsules_section_ready),
+                    )
                 }
                 items(
                     items = readyCapsules,
@@ -128,7 +132,7 @@ internal fun MemoriesCapsulesTab(
                     contentType = "capsule_section_header",
                 ) {
                     SegmentedListSectionHeader(
-                        title = "Selladas",
+                        title = stringResource(StringsR.string.memories_capsules_section_sealed),
                         modifier = Modifier.padding(top = if (readyCapsules.isNotEmpty()) 6.dp else 0.dp),
                     )
                 }
@@ -151,7 +155,7 @@ internal fun MemoriesCapsulesTab(
                     contentType = "capsule_section_header",
                 ) {
                     SegmentedListSectionHeader(
-                        title = "Abiertas",
+                        title = stringResource(StringsR.string.memories_capsules_section_opened),
                         modifier = Modifier.padding(
                             top = if (readyCapsules.isNotEmpty() || sealedCapsules.isNotEmpty()) 6.dp else 0.dp,
                         ),
@@ -176,9 +180,9 @@ internal fun MemoriesCapsulesTab(
 
     pendingDeleteCapsule?.let { capsule ->
         ExpressiveConfirmDialog(
-            title = "Eliminar cápsula",
-            message = "¿Seguro que deseas eliminar \"${capsule.title}\"? Esta acción no se puede deshacer.",
-            confirmLabel = "Eliminar",
+            title = stringResource(StringsR.string.memories_capsule_delete_title),
+            message = stringResource(StringsR.string.memories_capsule_delete_message, capsule.title),
+            confirmLabel = stringResource(StringsR.string.common_delete),
             isDestructive = true,
             onConfirm = {
                 pendingDeleteCapsule = null
@@ -222,7 +226,7 @@ private fun ReadyCapsuleCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.LockOpen,
-                            contentDescription = "Lista para abrir",
+                            contentDescription = stringResource(StringsR.string.memories_capsule_ready_cd),
                             modifier = Modifier.size(22.dp),
                         )
                     }
@@ -236,7 +240,10 @@ private fun ReadyCapsuleCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "Lista para abrir · Sellada el ${formatShortDate(capsule.createdAtEpochMs)}",
+                        text = stringResource(
+                            StringsR.string.memories_capsule_ready_subtitle,
+                            formatShortDate(capsule.createdAtEpochMs),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     )
@@ -245,7 +252,7 @@ private fun ReadyCapsuleCard(
                 IconButton(onClick = onRequestDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Eliminar cápsula",
+                        contentDescription = stringResource(StringsR.string.memories_capsule_delete_title),
                     )
                 }
             }
@@ -266,7 +273,7 @@ private fun ReadyCapsuleCard(
                         .padding(end = 8.dp)
                         .size(18.dp),
                 )
-                Text("Abrir cápsula")
+                Text(stringResource(StringsR.string.memories_capsule_open_button))
             }
         }
     }
@@ -300,7 +307,7 @@ private fun SealedCapsuleCard(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
-                        contentDescription = "Cápsula sellada",
+                        contentDescription = stringResource(StringsR.string.memories_capsule_sealed_cd),
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -318,7 +325,7 @@ private fun SealedCapsuleCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = formatCapsuleCountdown(
+                    text = formatCapsuleCountdownText(
                         unlockAtEpochMs = capsule.unlockAtEpochMs,
                         nowEpochMs = nowEpochMs,
                     ),
@@ -336,7 +343,10 @@ private fun SealedCapsuleCard(
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Apertura: ${formatShortDate(capsule.unlockAtEpochMs)}",
+                        text = stringResource(
+                            StringsR.string.memories_capsule_unlock_short,
+                            formatShortDate(capsule.unlockAtEpochMs),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -346,7 +356,7 @@ private fun SealedCapsuleCard(
             IconButton(onClick = onRequestDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Eliminar cápsula sellada",
+                    contentDescription = stringResource(StringsR.string.memories_capsule_delete_sealed_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -388,7 +398,7 @@ private fun OpenedCapsuleCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.AutoStories,
-                            contentDescription = "Cápsula abierta",
+                            contentDescription = stringResource(StringsR.string.memories_capsule_opened_cd),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -404,7 +414,10 @@ private fun OpenedCapsuleCard(
                     )
                     val openedDate = capsule.openedAtEpochMs ?: capsule.unlockAtEpochMs
                     Text(
-                        text = "Abierta el ${formatShortDate(openedDate)}",
+                        text = stringResource(
+                            StringsR.string.memories_capsule_opened_on,
+                            formatShortDate(openedDate),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -413,7 +426,7 @@ private fun OpenedCapsuleCard(
                 IconButton(onClick = onRequestDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Eliminar cápsula",
+                        contentDescription = stringResource(StringsR.string.memories_capsule_delete_title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -429,7 +442,7 @@ private fun OpenedCapsuleCard(
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Leer carta", maxLines = 1)
+                    Text(stringResource(StringsR.string.memories_capsule_read_letter), maxLines = 1)
                 }
 
                 val convertedEntryId = capsule.convertedEntryId
@@ -439,7 +452,7 @@ private fun OpenedCapsuleCard(
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Ver entrada", maxLines = 1)
+                        Text(stringResource(StringsR.string.memories_view_entry), maxLines = 1)
                     }
                 } else {
                     TextButton(
@@ -447,7 +460,11 @@ private fun OpenedCapsuleCard(
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Convertir en entrada", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(StringsR.string.memories_capsule_convert_short),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }

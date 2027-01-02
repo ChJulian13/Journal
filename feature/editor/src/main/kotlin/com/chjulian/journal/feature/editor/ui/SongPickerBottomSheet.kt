@@ -52,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
@@ -63,11 +65,12 @@ import com.chjulian.journal.domain.model.ResolvedSongDraft
 import com.chjulian.journal.domain.model.SongReference
 import com.chjulian.journal.domain.model.SongSearchCandidate
 import com.chjulian.journal.domain.usecase.MusicUrlBuilder
+import com.chjulian.journal.resources.R as StringsR
 
-private enum class SongPickerMode(val label: String) {
-    SEARCH("Buscar"),
-    LINK("Enlace"),
-    MANUAL("Manual"),
+private enum class SongPickerMode(val labelRes: Int) {
+    SEARCH(StringsR.string.editor_song_mode_search),
+    LINK(StringsR.string.editor_song_mode_link),
+    MANUAL(StringsR.string.editor_song_mode_manual),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -113,12 +116,17 @@ fun SongPickerBottomSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Agregar canción",
+                        text = stringResource(StringsR.string.editor_add_song),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "$currentSongCount de ${SongReference.MAX_PER_ENTRY} canciones en esta entrada",
+                        text = pluralStringResource(
+                            StringsR.plurals.editor_song_count_in_entry,
+                            SongReference.MAX_PER_ENTRY,
+                            currentSongCount,
+                            SongReference.MAX_PER_ENTRY,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -129,7 +137,7 @@ fun SongPickerBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Cerrar",
+                        contentDescription = stringResource(StringsR.string.common_close),
                     )
                 }
             }
@@ -161,7 +169,7 @@ fun SongPickerBottomSheet(
                                 modifier = Modifier.size(18.dp),
                             )
                         },
-                        label = { Text(option.label) },
+                        label = { Text(stringResource(option.labelRes)) },
                     )
                 }
             }
@@ -276,8 +284,8 @@ private fun SongSearchTabContent(
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChanged,
-            label = { Text("Canción o artista") },
-            placeholder = { Text("Ej. Daft Punk Instant Crush") },
+            label = { Text(stringResource(StringsR.string.editor_song_search_label)) },
+            placeholder = { Text(stringResource(StringsR.string.editor_song_search_placeholder)) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Search,
@@ -300,7 +308,7 @@ private fun SongSearchTabContent(
         when {
             query.trim().length < 2 -> {
                 Text(
-                    text = "Busca con Deezer y la vincularemos a ${provider.label}.",
+                    text = stringResource(StringsR.string.editor_song_search_hint, provider.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -309,7 +317,7 @@ private fun SongSearchTabContent(
 
             isSearching && results.isEmpty() -> {
                 Text(
-                    text = "Buscando canciones…",
+                    text = stringResource(StringsR.string.editor_song_searching),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -318,7 +326,7 @@ private fun SongSearchTabContent(
 
             results.isEmpty() -> {
                 Text(
-                    text = "No se encontraron resultados. Prueba con «Enlace» o «Manual».",
+                    text = stringResource(StringsR.string.editor_song_search_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
@@ -363,7 +371,7 @@ private fun SongSearchTabContent(
                             trailingContent = {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Agregar canción",
+                                    contentDescription = stringResource(StringsR.string.editor_add_song),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             },
@@ -404,7 +412,7 @@ private fun SongLinkTabContent(
                 rawUrl = it
                 if (resolvedDraft != null) onClearDraft()
             },
-            label = { Text("Enlace de Spotify o YouTube Music") },
+            label = { Text(stringResource(StringsR.string.editor_song_link_label)) },
             placeholder = { Text("https://open.spotify.com/track/...") },
             singleLine = true,
             enabled = !isResolving && !isAttaching,
@@ -434,7 +442,7 @@ private fun SongLinkTabContent(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Pegar")
+                Text(stringResource(StringsR.string.editor_song_paste))
             }
 
             Button(
@@ -449,7 +457,7 @@ private fun SongLinkTabContent(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text("Obtener datos")
+                    Text(stringResource(StringsR.string.editor_song_fetch_details))
                 }
             }
         }
@@ -466,28 +474,31 @@ private fun SongLinkTabContent(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Vista previa editable (${resolvedDraft.provider.label})",
+                        text = stringResource(
+                            StringsR.string.editor_song_preview_heading,
+                            resolvedDraft.provider.label,
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     OutlinedTextField(
                         value = draftTitle,
                         onValueChange = { draftTitle = it },
-                        label = { Text("Título") },
+                        label = { Text(stringResource(StringsR.string.editor_song_field_title)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = draftArtist,
                         onValueChange = { draftArtist = it },
-                        label = { Text("Artista") },
+                        label = { Text(stringResource(StringsR.string.editor_song_field_artist)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = draftAlbum,
                         onValueChange = { draftAlbum = it },
-                        label = { Text("Álbum (opcional)") },
+                        label = { Text(stringResource(StringsR.string.editor_song_field_album_optional)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -511,13 +522,16 @@ private fun SongLinkTabContent(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Adjuntar canción")
+                        Text(stringResource(StringsR.string.editor_song_attach))
                     }
                 }
             }
         } else {
             Text(
-                text = "Se detectará automáticamente la plataforma del enlace (${selectedProvider.label} por defecto).",
+                text = stringResource(
+                    StringsR.string.editor_song_link_detect_hint,
+                    selectedProvider.label,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -545,7 +559,7 @@ private fun SongManualTabContent(
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Título de la canción") },
+            label = { Text(stringResource(StringsR.string.editor_song_manual_title)) },
             singleLine = true,
             enabled = !isAttaching,
             modifier = Modifier.fillMaxWidth(),
@@ -553,7 +567,7 @@ private fun SongManualTabContent(
         OutlinedTextField(
             value = artist,
             onValueChange = { artist = it },
-            label = { Text("Artista") },
+            label = { Text(stringResource(StringsR.string.editor_song_field_artist)) },
             singleLine = true,
             enabled = !isAttaching,
             modifier = Modifier.fillMaxWidth(),
@@ -561,7 +575,7 @@ private fun SongManualTabContent(
         OutlinedTextField(
             value = album,
             onValueChange = { album = it },
-            label = { Text("Álbum (opcional)") },
+            label = { Text(stringResource(StringsR.string.editor_song_field_album_optional)) },
             singleLine = true,
             enabled = !isAttaching,
             modifier = Modifier.fillMaxWidth(),
@@ -569,8 +583,15 @@ private fun SongManualTabContent(
         OutlinedTextField(
             value = link,
             onValueChange = { link = it },
-            label = { Text("Enlace HTTPS (opcional)") },
-            placeholder = { Text("Si lo dejas vacío se abrirá búsqueda en ${selectedProvider.shortLabel}") },
+            label = { Text(stringResource(StringsR.string.editor_song_manual_link_label)) },
+            placeholder = {
+                Text(
+                    stringResource(
+                        StringsR.string.editor_song_manual_link_placeholder,
+                        selectedProvider.shortLabel,
+                    ),
+                )
+            },
             singleLine = true,
             enabled = !isAttaching,
             modifier = Modifier.fillMaxWidth(),
@@ -597,7 +618,7 @@ private fun SongManualTabContent(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Guardar en ${selectedProvider.shortLabel}")
+            Text(stringResource(StringsR.string.editor_song_manual_save, selectedProvider.shortLabel))
         }
     }
 }

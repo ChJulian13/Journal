@@ -14,10 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.ReminderSlot
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun ReminderSettingsSection(
@@ -49,7 +51,7 @@ fun ReminderSettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSectionDescription(
-            text = "Recibe recordatorios en tu teléfono para mantener tu hábito diario de escritura.",
+            text = stringResource(StringsR.string.reminder_settings_description),
         )
 
         if (permissionState.isPermanentlyDenied) {
@@ -88,8 +90,8 @@ fun ReminderSettingsSection(
             index = 0,
             count = 1,
             leadingIcon = Icons.Rounded.EditOff,
-            title = "Omitir si ya escribí hoy",
-            subtitle = "No enviará avisos si ya guardaste una entrada hoy",
+            title = stringResource(StringsR.string.reminder_skip_if_written_title),
+            subtitle = stringResource(StringsR.string.reminder_skip_if_written_subtitle),
             checked = config.skipIfWrittenToday,
             onCheckedChange = onSkipIfWrittenChange,
         )

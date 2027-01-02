@@ -25,10 +25,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveSectionCard
 import com.chjulian.journal.designsystem.theme.JournalTheme
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.resources.R as StringsR
 
 /**
  * Required by Health Connect to explain how health data is used locally on device.
@@ -59,28 +61,28 @@ private fun HealthRationaleScreen(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
-                text = "Tu salud, solo en tu diario",
+                text = stringResource(StringsR.string.app_health_rationale_title),
                 style = LocalJournalFonts.current.topBarBrand,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             ExpressiveSectionCard(
-                title = "Datos de lectura opcional",
-                subtitle = "Pasos, sueño y minutos activos",
+                title = stringResource(StringsR.string.app_health_rationale_read_title),
+                subtitle = stringResource(StringsR.string.app_health_rationale_read_subtitle),
                 icon = Icons.Rounded.Favorite,
             ) {
                 Text(
-                    text = "Journal lee únicamente el resumen diario de pasos, sesiones de sueño y entrenamientos cuando decides adjuntarlo a una entrada o revisar tus promedios en Progreso.",
+                    text = stringResource(StringsR.string.app_health_rationale_read_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             ExpressiveSectionCard(
-                title = "Privacidad local",
-                subtitle = "Sin servidores ni anuncios",
+                title = stringResource(StringsR.string.app_health_rationale_privacy_title),
+                subtitle = stringResource(StringsR.string.app_health_rationale_privacy_subtitle),
                 icon = Icons.Rounded.Lock,
             ) {
                 Text(
-                    text = "Los datos se guardan cifrados dentro de tu teléfono junto con tu entrada. Nunca salen del dispositivo, no se venden ni se comparten con terceros.",
+                    text = stringResource(StringsR.string.app_health_rationale_privacy_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -90,7 +92,7 @@ private fun HealthRationaleScreen(onClose: () -> Unit) {
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Entendido")
+                Text(stringResource(StringsR.string.app_health_rationale_acknowledge))
             }
         }
     }

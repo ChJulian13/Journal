@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chjulian.journal.resources.R as StringsR
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -164,10 +167,10 @@ fun MapLibreMultiPinView(
         }
     }
 
-    val accessibilityLabel = when (pins.size) {
-        0 -> "Mapa de recuerdos sin ubicaciones"
-        1 -> "Mapa de recuerdos con 1 ubicación"
-        else -> "Mapa de recuerdos con ${pins.size} ubicaciones"
+    val accessibilityLabel = if (pins.isEmpty()) {
+        stringResource(StringsR.string.ds_map_memories_empty)
+    } else {
+        pluralStringResource(StringsR.plurals.ds_map_memories_count, pins.size, pins.size)
     }
 
     Box(
@@ -430,7 +433,7 @@ private fun MultiPinMapOfflineBanner(
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = "Sin conexión al mapa — coordenadas guardadas",
+                text = stringResource(StringsR.string.ds_map_offline_banner),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,

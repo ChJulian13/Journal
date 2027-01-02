@@ -33,8 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 private val CarouselItemSpacing = 8.dp
@@ -199,7 +201,13 @@ private fun MediaThumbnailCard(
     ) {
         AsyncImage(
             model = modelFile,
-            contentDescription = if (item.isVideo) "Miniatura de video" else "Foto adjunta",
+            contentDescription = stringResource(
+                if (item.isVideo) {
+                    StringsR.string.ds_media_video_thumbnail
+                } else {
+                    StringsR.string.ds_media_photo_attached
+                },
+            ),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
@@ -215,7 +223,7 @@ private fun MediaThumbnailCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = "Reproducir video",
+                    contentDescription = stringResource(StringsR.string.ds_media_play_video),
                     tint = MaterialTheme.colorScheme.surfaceContainerLowest,
                     modifier = Modifier.size(28.dp),
                 )
@@ -236,7 +244,7 @@ private fun MediaThumbnailCard(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Quitar archivo",
+                    contentDescription = stringResource(StringsR.string.ds_media_remove_file),
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -261,7 +269,13 @@ fun ExpressiveMediaThumbnail(
     ) {
         AsyncImage(
             model = modelFile,
-            contentDescription = contentDescription ?: if (item.isVideo) "Miniatura de video" else "Foto adjunta",
+            contentDescription = contentDescription ?: stringResource(
+                if (item.isVideo) {
+                    StringsR.string.ds_media_video_thumbnail
+                } else {
+                    StringsR.string.ds_media_photo_attached
+                },
+            ),
             contentScale = contentScale,
             modifier = Modifier.fillMaxSize(),
         )

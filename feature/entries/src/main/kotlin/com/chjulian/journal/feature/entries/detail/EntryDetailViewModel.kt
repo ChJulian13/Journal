@@ -2,6 +2,7 @@ package com.chjulian.journal.feature.entries.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.richtext.RichBlockType
 import com.chjulian.journal.core.richtext.RichMarkdownCodec
@@ -44,7 +45,7 @@ data class EntryDetailUiState(
 
 sealed interface EntryDetailEvent {
     data object MovedToTrash : EntryDetailEvent
-    data class ShowError(val message: String) : EntryDetailEvent
+    data class ShowError(val message: String, val error: AppError? = null) : EntryDetailEvent
 }
 
 @HiltViewModel
@@ -113,7 +114,7 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = toggleEntryCollectionUseCase(currentEntryId, collectionId)
             if (result is Try.Failure) {
-                _events.send(EntryDetailEvent.ShowError(result.error.message))
+                _events.send(EntryDetailEvent.ShowError(result.error.message, result.error))
             }
         }
     }
@@ -123,7 +124,7 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = toggleFavoriteUseCase(current.id, !current.isFavorite)
             if (result is Try.Failure) {
-                _events.send(EntryDetailEvent.ShowError(result.error.message))
+                _events.send(EntryDetailEvent.ShowError(result.error.message, result.error))
             }
         }
     }
@@ -139,7 +140,7 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val result = saveEntryUseCase(current.copy(bodyMarkdown = updatedMarkdown))
             if (result is Try.Failure) {
-                _events.send(EntryDetailEvent.ShowError(result.error.message))
+                _events.send(EntryDetailEvent.ShowError(result.error.message, result.error))
             }
         }
     }
@@ -149,7 +150,9 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = moveToTrashUseCase(current.id)) {
                 is Try.Success -> _events.send(EntryDetailEvent.MovedToTrash)
-                is Try.Failure -> _events.send(EntryDetailEvent.ShowError(result.error.message))
+                is Try.Failure -> _events.send(
+                    EntryDetailEvent.ShowError(result.error.message, result.error),
+                )
             }
         }
     }

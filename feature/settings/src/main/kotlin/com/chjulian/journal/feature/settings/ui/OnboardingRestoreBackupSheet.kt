@@ -39,10 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.domain.model.BackupImportSummary
+import com.chjulian.journal.resources.R as StringsR
 
 private val IMPORT_BACKUP_MIME_TYPES = arrayOf("application/zip", "application/octet-stream")
 
@@ -75,7 +78,7 @@ internal fun OnboardingRestoreBackupSheet(
         val activity = context.findActivity()
         if (result.resultCode != Activity.RESULT_OK || activity == null) {
             pendingPassphrase = ""
-            authError = "Autorización de Google Drive cancelada."
+            authError = context.getString(StringsR.string.backup_drive_auth_cancelled)
             return@rememberLauncherForActivityResult
         }
         when (val outcome = DriveAuthorizationHelper.handleAuthorizationResult(activity, result.data)) {
@@ -108,7 +111,7 @@ internal fun OnboardingRestoreBackupSheet(
     fun startDriveRestore(passphrase: String) {
         val activity = context.findActivity()
         if (activity == null) {
-            authError = "No se pudo iniciar la autorización de Google Drive."
+            authError = context.getString(StringsR.string.backup_drive_auth_start_failed)
             return
         }
         authError = null
@@ -137,7 +140,7 @@ internal fun OnboardingRestoreBackupSheet(
     if (cloudBackupEnabled && showPassphraseDialog) {
         BackupPassphraseDialog(
             mode = BackupPassphraseMode.RESTORE,
-            description = "Ingresa la contraseña de seguridad que usaste al crear tu copia en Google Drive.",
+            description = stringResource(StringsR.string.backup_passphrase_desc_restore),
             onConfirm = { passphrase ->
                 showPassphraseDialog = false
                 startDriveRestore(passphrase)
@@ -159,12 +162,12 @@ internal fun OnboardingRestoreBackupSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Restaurar copia",
+                    text = stringResource(StringsR.string.onboarding_restore_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Recupera tus entradas, hábitos, recuerdos y archivos de una copia anterior.",
+                    text = stringResource(StringsR.string.onboarding_restore_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -182,7 +185,7 @@ internal fun OnboardingRestoreBackupSheet(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = progressMessage ?: "Restaurando tu diario…",
+                                text = progressMessage ?: stringResource(StringsR.string.onboarding_restore_progress_default),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -212,12 +215,16 @@ internal fun OnboardingRestoreBackupSheet(
                                     contentDescription = null,
                                 )
                                 Text(
-                                    text = "Copia restaurada",
+                                    text = stringResource(StringsR.string.onboarding_restore_success_title),
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                             }
                             Text(
-                                text = "$restoredEntries entradas y ${successSummary.mediaCount} archivos recuperados.",
+                                text = stringResource(
+                                    StringsR.string.onboarding_restore_success_summary,
+                                    pluralStringResource(StringsR.plurals.settings_count_entries, restoredEntries, restoredEntries),
+                                    pluralStringResource(StringsR.plurals.settings_count_media, successSummary.mediaCount, successSummary.mediaCount),
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -228,13 +235,13 @@ internal fun OnboardingRestoreBackupSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text(text = "Seguir configurando")
+                            Text(text = stringResource(StringsR.string.onboarding_restore_keep_setup))
                         }
                         Button(
                             shapes = ButtonDefaults.shapes(),
                             onClick = onEnterJournal,
                         ) {
-                            Text(text = "Entrar a mi diario")
+                            Text(text = stringResource(StringsR.string.onboarding_restore_enter_journal))
                         }
                     }
                 }
@@ -269,7 +276,7 @@ internal fun OnboardingRestoreBackupSheet(
                                 },
                             ) {
                                 Text(
-                                    text = "OK",
+                                    text = stringResource(StringsR.string.common_ok),
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                 )
                             }
@@ -282,8 +289,8 @@ internal fun OnboardingRestoreBackupSheet(
                             SegmentedListRow(
                                 index = 0,
                                 count = rowCount,
-                                title = "Desde Google Drive",
-                                subtitle = "Conecta tu cuenta de Google e ingresa tu contraseña de seguridad",
+                                title = stringResource(StringsR.string.onboarding_restore_drive_title),
+                                subtitle = stringResource(StringsR.string.onboarding_restore_drive_subtitle),
                                 leadingIcon = Icons.Rounded.CloudDownload,
                                 trailingContent = {
                                     Icon(
@@ -297,8 +304,8 @@ internal fun OnboardingRestoreBackupSheet(
                         SegmentedListRow(
                             index = if (cloudBackupEnabled) 1 else 0,
                             count = rowCount,
-                            title = "Desde este teléfono",
-                            subtitle = "Elige un archivo de copia guardado en tu dispositivo",
+                            title = stringResource(StringsR.string.onboarding_restore_local_title),
+                            subtitle = stringResource(StringsR.string.onboarding_restore_local_subtitle),
                             leadingIcon = Icons.Rounded.FileOpen,
                             trailingContent = {
                                 Icon(

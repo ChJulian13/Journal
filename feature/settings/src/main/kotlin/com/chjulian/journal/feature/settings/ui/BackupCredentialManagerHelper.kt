@@ -14,6 +14,7 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
+import com.chjulian.journal.resources.R as StringsR
 
 internal sealed interface SaveCredentialResult {
     data object Saved : SaveCredentialResult
@@ -80,9 +81,9 @@ internal object BackupCredentialManagerHelper {
         } catch (_: NoCredentialException) {
             RetrieveCredentialResult.NotFound
         } catch (_: GetCredentialUnsupportedException) {
-            RetrieveCredentialResult.Error("No hay un gestor de contraseñas disponible en este teléfono.")
+            RetrieveCredentialResult.Error(activity.getString(StringsR.string.backup_credential_unavailable))
         } catch (_: GetCredentialException) {
-            RetrieveCredentialResult.Error("No se pudo abrir el gestor de contraseñas.")
+            RetrieveCredentialResult.Error(activity.getString(StringsR.string.backup_credential_open_failed))
         }
     }
 }

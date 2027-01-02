@@ -18,12 +18,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveMilestoneBadge
 import com.chjulian.journal.designsystem.component.SegmentedListSectionHeader
 import com.chjulian.journal.domain.model.ProfileMilestone
+import com.chjulian.journal.resources.R as StringsR
 
 private val MilestoneCardShape = RoundedCornerShape(24.dp)
 
@@ -44,9 +46,13 @@ internal fun ProfileMilestonesStrip(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SegmentedListSectionHeader(title = "Hitos y logros")
+            SegmentedListSectionHeader(title = stringResource(StringsR.string.profile_milestones_title))
             Text(
-                text = "$unlockedCount / ${milestones.size} desbloqueados",
+                text = stringResource(
+                    StringsR.string.profile_milestones_unlocked_summary,
+                    unlockedCount,
+                    milestones.size,
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 4.dp),
@@ -73,9 +79,13 @@ internal fun ProfileMilestonesStrip(
 private fun MilestoneCard(milestone: ProfileMilestone) {
     val (shapeToken, icon) = remember(milestone.type) { milestone.type.toBadgeVisual() }
     val statusText = if (milestone.unlocked) {
-        "Completado"
+        stringResource(StringsR.string.profile_milestone_completed)
     } else {
-        "${milestone.progressCurrent} / ${milestone.progressTarget}"
+        stringResource(
+            StringsR.string.profile_counter,
+            milestone.progressCurrent,
+            milestone.progressTarget,
+        )
     }
 
     Surface(
@@ -105,7 +115,7 @@ private fun MilestoneCard(milestone: ProfileMilestone) {
             )
 
             Text(
-                text = milestone.title,
+                text = stringResource(milestone.type.titleRes()),
                 style = MaterialTheme.typography.titleSmall,
                 color = if (milestone.unlocked) {
                     MaterialTheme.colorScheme.onSurface
@@ -118,7 +128,7 @@ private fun MilestoneCard(milestone: ProfileMilestone) {
             )
 
             Text(
-                text = milestone.description,
+                text = stringResource(milestone.type.descriptionRes()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

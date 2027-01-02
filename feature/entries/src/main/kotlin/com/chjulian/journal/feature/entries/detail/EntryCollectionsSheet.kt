@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +51,7 @@ import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.CollectionIconKey
 import com.chjulian.journal.domain.model.JournalCollection
 import com.chjulian.journal.domain.model.ProfileAvatarShape
+import com.chjulian.journal.resources.R as StringsR
 
 private val DarkCollectionContentColor = Color(0xFF1A1C22)
 
@@ -114,7 +117,7 @@ internal fun EntryCollectionsRow(
             },
             label = {
                 Text(
-                    text = "Colecciones",
+                    text = stringResource(StringsR.string.entries_collections_title),
                     style = chipLabelStyle,
                     maxLines = 1,
                 )
@@ -153,12 +156,12 @@ internal fun EntryCollectionsSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Colecciones",
+                    text = stringResource(StringsR.string.entries_collections_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Organiza esta entrada en tus colecciones.",
+                    text = stringResource(StringsR.string.entries_collections_sheet_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -230,13 +233,13 @@ private fun EmptyCollectionsMessage() {
             modifier = Modifier.size(36.dp),
         )
         Text(
-            text = "Aún no tienes colecciones",
+            text = stringResource(StringsR.string.entries_collections_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Crea tu primera colección desde Recuerdos para agrupar tus entradas.",
+            text = stringResource(StringsR.string.entries_collections_empty_body),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -245,10 +248,11 @@ private fun EmptyCollectionsMessage() {
     }
 }
 
-private fun formatCollectionEntryCount(count: Int): String = when (count) {
-    0 -> "Sin entradas"
-    1 -> "1 entrada"
-    else -> "$count entradas"
+@Composable
+private fun formatCollectionEntryCount(count: Int): String = if (count == 0) {
+    stringResource(StringsR.string.entries_collections_count_empty)
+} else {
+    pluralStringResource(StringsR.plurals.entries_collections_count, count, count)
 }
 
 private fun collectionContentColorFor(containerColor: Color): Color =

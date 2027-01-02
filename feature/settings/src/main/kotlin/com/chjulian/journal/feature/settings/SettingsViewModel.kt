@@ -6,6 +6,7 @@ import com.chjulian.journal.core.config.JournalFeatureFlags
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.domain.model.AppUpdatePreferences
@@ -24,6 +25,7 @@ import com.chjulian.journal.domain.model.PinVerificationResult
 import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
+import com.chjulian.journal.domain.repository.WidgetSyncNotifier
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
 import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
 import com.chjulian.journal.domain.usecase.CheckForAppUpdatesUseCase
@@ -51,6 +53,8 @@ import com.chjulian.journal.domain.usecase.UpdateMediaLayoutUseCase
 import com.chjulian.journal.domain.usecase.UpdateSaveCapturedPhotosToGalleryUseCase
 import com.chjulian.journal.domain.usecase.UpdateSecurityConfigUseCase
 import com.chjulian.journal.domain.usecase.VerifyPinUseCase
+import com.chjulian.journal.feature.settings.ui.SettingsText
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,15 +77,16 @@ data class SettingsUiState(
     val cloudBackupEnabled: Boolean = false,
     val cloudBackupConfig: CloudBackupConfig = CloudBackupConfig(),
     val cloudBackupState: CloudBackupState = CloudBackupState.Idle,
+    val cloudBackupMessage: SettingsText? = null,
     val localAiStatus: LocalAiModelStatus = LocalAiModelStatus.NotInstalled,
     val appVersionName: String = "1.0.0",
     val appUpdateStatus: AppUpdateStatus = AppUpdateStatus.Idle,
     val appUpdatePreferences: AppUpdatePreferences = AppUpdatePreferences(),
     val showPinSetupDialog: Boolean = false,
     val pinError: String? = null,
-    val sensitivePinError: String? = null,
+    val sensitivePinError: SettingsText? = null,
     val isVerifyingSensitivePin: Boolean = false,
-    val statusMessage: String? = null,
+    val statusMessage: SettingsText? = null,
 ) {
     val isExporting: Boolean
         get() = exportProgress is ExportProgress.Preparing || exportProgress is ExportProgress.InProgress
@@ -116,6 +121,7 @@ class SettingsViewModel @Inject constructor(
     private val setAutoCheckUpdatesUseCase: SetAutoCheckUpdatesUseCase,
     private val checkForAppUpdatesUseCase: CheckForAppUpdatesUseCase,
     private val downloadAppUpdateUseCase: DownloadAppUpdateUseCase,
+    private val widgetSyncNotifier: WidgetSyncNotifier,
     private val featureFlags: JournalFeatureFlags,
 ) : ViewModel() {
 
@@ -281,6 +287,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAppLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            when (val result = updateAppearancePreferences.setAppLanguage(language)) {
+                is Try.Success -> runCatching { widgetSyncNotifier.notifyEntriesChanged() }
+                is Try.Failure -> postMessage(result.error.message)
+            }
+        }
+    }
+
     fun setStartDestination(destination: AppStartDestination) {
         viewModelScope.launch {
             when (val result = updateAppearancePreferences.setStartDestination(destination)) {
@@ -306,7 +321,7 @@ class SettingsViewModel @Inject constructor(
                         it.copy(
                             showPinSetupDialog = false,
                             pinError = null,
-                            statusMessage = "Bloqueo con PIN configurado.",
+                            statusMessage = SettingsText.Resource(StringsR.string.settings_pin_configured),
                         )
                     }
                 }
@@ -321,7 +336,7 @@ class SettingsViewModel @Inject constructor(
     fun disableAppLock() {
         viewModelScope.launch {
             when (val result = updateSecurityConfig.disableAndClearPin()) {
-                is Try.Success -> postMessage("Bloqueo de aplicación desactivado.")
+                is Try.Success -> postMessage(SettingsText.Resource(StringsR.string.settings_app_lock_disabled))
                 is Try.Failure -> postMessage(result.error.message)
             }
         }
@@ -378,7 +393,7 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             exportProgress = ExportProgress.Failed(
-                                error.message ?: "No se pudo completar la exportación.",
+                                error.message.orEmpty(),
                             ),
                         )
                     }
@@ -397,7 +412,7 @@ class SettingsViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     exportProgress = null,
-                    statusMessage = "Exportación cancelada.",
+                    statusMessage = SettingsText.Resource(StringsR.string.settings_export_cancelled),
                 )
             }
         }
@@ -419,7 +434,11 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isImportingZip = false,
-                            statusMessage = "Importación lista: ${s.importedCount} nuevas, ${s.updatedCount} actualizadas, ${s.mediaCount} archivos.",
+                            statusMessage = SettingsText.ImportSummary(
+                                importedCount = s.importedCount,
+                                updatedCount = s.updatedCount,
+                                mediaCount = s.mediaCount,
+                            ),
                         )
                     }
                 }
@@ -428,7 +447,7 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isImportingZip = false,
-                            statusMessage = result.error.message,
+                            statusMessage = SettingsText.Raw(result.error.message),
                         )
                     }
                 }
@@ -440,7 +459,10 @@ class SettingsViewModel @Inject constructor(
         if (!featureFlags.cloudBackupEnabled) return
         if (_uiState.value.cloudBackupState is CloudBackupState.Working) return
         _uiState.update {
-            it.copy(cloudBackupState = CloudBackupState.Working("Cifrando y subiendo respaldo a Google Drive..."))
+            it.copy(
+                cloudBackupState = CloudBackupState.Working(""),
+                cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_working_encrypt_upload),
+            )
         }
         viewModelScope.launch {
             when (val result = backupToDriveUseCase(accessToken, passphrase)) {
@@ -448,16 +470,20 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             cloudBackupState = CloudBackupState.Success(
-                                message = "Respaldo cifrado guardado en Google Drive.",
+                                message = "",
                                 timestampEpochMs = result.value,
                             ),
+                            cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_success_saved),
                         )
                     }
                 }
 
                 is Try.Failure -> {
                     _uiState.update {
-                        it.copy(cloudBackupState = CloudBackupState.Error(result.error.message))
+                        it.copy(
+                            cloudBackupState = CloudBackupState.Error(result.error.message),
+                            cloudBackupMessage = null,
+                        )
                     }
                 }
             }
@@ -468,7 +494,10 @@ class SettingsViewModel @Inject constructor(
         if (!featureFlags.cloudBackupEnabled) return
         if (_uiState.value.cloudBackupState is CloudBackupState.Working) return
         _uiState.update {
-            it.copy(cloudBackupState = CloudBackupState.Working("Protegiendo y subiendo copia a Google Drive..."))
+            it.copy(
+                cloudBackupState = CloudBackupState.Working(""),
+                cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_working_protect_upload),
+            )
         }
         viewModelScope.launch {
             when (val result = backupToDriveWithSavedPassphraseUseCase(accessToken)) {
@@ -476,16 +505,20 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             cloudBackupState = CloudBackupState.Success(
-                                message = "Copia de seguridad actualizada en Google Drive.",
+                                message = "",
                                 timestampEpochMs = result.value,
                             ),
+                            cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_success_updated),
                         )
                     }
                 }
 
                 is Try.Failure -> {
                     _uiState.update {
-                        it.copy(cloudBackupState = CloudBackupState.Error(result.error.message))
+                        it.copy(
+                            cloudBackupState = CloudBackupState.Error(result.error.message),
+                            cloudBackupMessage = null,
+                        )
                     }
                 }
             }
@@ -496,7 +529,10 @@ class SettingsViewModel @Inject constructor(
         if (!featureFlags.cloudBackupEnabled) return
         if (_uiState.value.cloudBackupState is CloudBackupState.Working) return
         _uiState.update {
-            it.copy(cloudBackupState = CloudBackupState.Working("Descargando y descifrando respaldo..."))
+            it.copy(
+                cloudBackupState = CloudBackupState.Working(""),
+                cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_working_download_decrypt),
+            )
         }
         viewModelScope.launch {
             when (val result = restoreFromDriveUseCase(accessToken, passphrase)) {
@@ -505,8 +541,13 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             cloudBackupState = CloudBackupState.Success(
-                                message = "Restauración lista: ${s.importedCount} nuevas, ${s.updatedCount} actualizadas, ${s.mediaCount} archivos.",
+                                message = "",
                                 timestampEpochMs = System.currentTimeMillis(),
+                            ),
+                            cloudBackupMessage = SettingsText.RestoreSummary(
+                                importedCount = s.importedCount,
+                                updatedCount = s.updatedCount,
+                                mediaCount = s.mediaCount,
                             ),
                         )
                     }
@@ -514,7 +555,10 @@ class SettingsViewModel @Inject constructor(
 
                 is Try.Failure -> {
                     _uiState.update {
-                        it.copy(cloudBackupState = CloudBackupState.Error(result.error.message))
+                        it.copy(
+                            cloudBackupState = CloudBackupState.Error(result.error.message),
+                            cloudBackupMessage = null,
+                        )
                     }
                 }
             }
@@ -525,29 +569,36 @@ class SettingsViewModel @Inject constructor(
         if (!featureFlags.cloudBackupEnabled) return
         if (_uiState.value.cloudBackupState is CloudBackupState.Working) return
         _uiState.update {
-            it.copy(cloudBackupState = CloudBackupState.Working("Eliminando copia en Google Drive..."))
+            it.copy(
+                cloudBackupState = CloudBackupState.Working(""),
+                cloudBackupMessage = SettingsText.Resource(StringsR.string.backup_working_deleting),
+            )
         }
         viewModelScope.launch {
             when (val result = deleteCloudBackupUseCase(accessToken)) {
                 is Try.Success -> {
-                    val message = if (result.value) {
-                        "Copia de seguridad eliminada de Google Drive."
+                    val messageRes = if (result.value) {
+                        StringsR.string.backup_success_deleted
                     } else {
-                        "No se encontró ninguna copia en Google Drive. Se reinició el estado en este dispositivo."
+                        StringsR.string.backup_success_deleted_not_found
                     }
                     _uiState.update {
                         it.copy(
                             cloudBackupState = CloudBackupState.Success(
-                                message = message,
+                                message = "",
                                 timestampEpochMs = System.currentTimeMillis(),
                             ),
+                            cloudBackupMessage = SettingsText.Resource(messageRes),
                         )
                     }
                 }
 
                 is Try.Failure -> {
                     _uiState.update {
-                        it.copy(cloudBackupState = CloudBackupState.Error(result.error.message))
+                        it.copy(
+                            cloudBackupState = CloudBackupState.Error(result.error.message),
+                            cloudBackupMessage = null,
+                        )
                     }
                 }
             }
@@ -573,7 +624,9 @@ class SettingsViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isVerifyingSensitivePin = false,
-                                sensitivePinError = "PIN incorrecto. Te quedan ${outcome.remainingAttemptsBeforeLockout} intentos.",
+                                sensitivePinError = SettingsText.PinInvalidAttempts(
+                                    outcome.remainingAttemptsBeforeLockout,
+                                ),
                             )
                         }
                     }
@@ -583,7 +636,7 @@ class SettingsViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isVerifyingSensitivePin = false,
-                                sensitivePinError = "Demasiados intentos. Espera $seconds s e inténtalo de nuevo.",
+                                sensitivePinError = SettingsText.PinLockedOut(seconds),
                             )
                         }
                     }
@@ -593,7 +646,7 @@ class SettingsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isVerifyingSensitivePin = false,
-                            sensitivePinError = result.error.message,
+                            sensitivePinError = SettingsText.Raw(result.error.message),
                         )
                     }
                 }
@@ -634,7 +687,12 @@ class SettingsViewModel @Inject constructor(
 
     fun clearCloudBackupState() {
         if (_uiState.value.cloudBackupState !is CloudBackupState.Working) {
-            _uiState.update { it.copy(cloudBackupState = CloudBackupState.Idle) }
+            _uiState.update {
+                it.copy(
+                    cloudBackupState = CloudBackupState.Idle,
+                    cloudBackupMessage = null,
+                )
+            }
         }
     }
 
@@ -652,13 +710,13 @@ class SettingsViewModel @Inject constructor(
         downloadLocalAiModel.cancel()
         aiDownloadJob?.cancel()
         aiDownloadJob = null
-        postMessage("Descarga cancelada.")
+        postMessage(SettingsText.Resource(StringsR.string.settings_ai_download_cancelled))
     }
 
     fun importLocalAiModel(uriString: String) {
         viewModelScope.launch {
             when (val result = importLocalAiModelUseCase(uriString)) {
-                is Try.Success -> postMessage("Modelo local cargado correctamente.")
+                is Try.Success -> postMessage(SettingsText.Resource(StringsR.string.settings_ai_import_success))
                 is Try.Failure -> postMessage(result.error.message)
             }
         }
@@ -667,7 +725,7 @@ class SettingsViewModel @Inject constructor(
     fun deleteAiModel() {
         viewModelScope.launch {
             when (val result = deleteLocalAiModel()) {
-                is Try.Success -> postMessage("Modelo offline eliminado.")
+                is Try.Success -> postMessage(SettingsText.Resource(StringsR.string.settings_ai_deleted))
                 is Try.Failure -> postMessage(result.error.message)
             }
         }
@@ -716,6 +774,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun postMessage(message: String) {
+        _uiState.update { it.copy(statusMessage = SettingsText.Raw(message)) }
+    }
+
+    private fun postMessage(message: SettingsText) {
         _uiState.update { it.copy(statusMessage = message) }
     }
 }

@@ -80,7 +80,7 @@ class SecurityViewModelTest {
 
         assertTrue(viewModel.uiState.value.unlocked)
         assertFalse(sessionManager.isLocked.value)
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.error)
         coVerify(exactly = 1) { verifyPin("123456") }
     }
 
@@ -99,7 +99,7 @@ class SecurityViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("", state.enteredPin)
         assertFalse(state.unlocked)
-        assertTrue(state.errorMessage.orEmpty().contains("3"))
+        assertEquals(LockError.InvalidPin(3), state.error)
         assertTrue(sessionManager.isLocked.value)
     }
 
@@ -128,7 +128,7 @@ class SecurityViewModelTest {
         advanceTimeBy(2_500L)
         runCurrent()
         assertFalse(viewModel.uiState.value.isLockedOut)
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.error)
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.domain.model.AppReleaseInfo
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
@@ -24,6 +25,7 @@ import com.chjulian.journal.domain.model.PinVerificationResult
 import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.model.UserPreferences
+import com.chjulian.journal.domain.repository.WidgetSyncNotifier
 import com.chjulian.journal.domain.usecase.BackupToDriveUseCase
 import com.chjulian.journal.domain.usecase.BackupToDriveWithSavedPassphraseUseCase
 import com.chjulian.journal.domain.usecase.CheckForAppUpdatesUseCase
@@ -51,6 +53,8 @@ import com.chjulian.journal.domain.usecase.UpdateMediaLayoutUseCase
 import com.chjulian.journal.domain.usecase.UpdateSaveCapturedPhotosToGalleryUseCase
 import com.chjulian.journal.domain.usecase.UpdateSecurityConfigUseCase
 import com.chjulian.journal.domain.usecase.VerifyPinUseCase
+import com.chjulian.journal.feature.settings.ui.SettingsText
+import com.chjulian.journal.resources.R as StringsR
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -113,6 +117,7 @@ class SettingsViewModelTest {
     private val setAutoCheckUpdatesUseCase: SetAutoCheckUpdatesUseCase = mockk()
     private val checkForAppUpdatesUseCase: CheckForAppUpdatesUseCase = mockk()
     private val downloadAppUpdateUseCase: DownloadAppUpdateUseCase = mockk()
+    private val widgetSyncNotifier: WidgetSyncNotifier = mockk(relaxed = true)
 
     @Before
     fun setUp() {
@@ -160,6 +165,7 @@ class SettingsViewModelTest {
         setAutoCheckUpdatesUseCase = setAutoCheckUpdatesUseCase,
         checkForAppUpdatesUseCase = checkForAppUpdatesUseCase,
         downloadAppUpdateUseCase = downloadAppUpdateUseCase,
+        widgetSyncNotifier = widgetSyncNotifier,
         featureFlags = JournalFeatureFlags(cloudBackupEnabled = cloudBackupEnabled),
     )
 
@@ -191,6 +197,19 @@ class SettingsViewModelTest {
         coVerify(exactly = 1) { updateAppearancePreferences.setThemeMode(AppThemeMode.DARK) }
         coVerify(exactly = 1) { updateAppearancePreferences.setColorScheme(AppColorScheme.ROSE) }
         coVerify(exactly = 1) { updateAppearancePreferences.setPureBlackDark(true) }
+    }
+
+    @Test
+    fun `updates app language and notifies widget sync`() = runTest(testDispatcher) {
+        coEvery { updateAppearancePreferences.setAppLanguage(AppLanguage.JAPANESE) } returns Try.Success(Unit)
+        val viewModel = createViewModel()
+        runCurrent()
+
+        viewModel.setAppLanguage(AppLanguage.JAPANESE)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { updateAppearancePreferences.setAppLanguage(AppLanguage.JAPANESE) }
+        coVerify(exactly = 1) { widgetSyncNotifier.notifyEntriesChanged() }
     }
 
     @Test
@@ -261,7 +280,10 @@ class SettingsViewModelTest {
 
         assertNull(viewModel.uiState.value.exportProgress)
         assertFalse(viewModel.uiState.value.isExporting)
-        assertEquals("Exportación cancelada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            SettingsText.Resource(StringsR.string.settings_export_cancelled),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test
@@ -318,7 +340,7 @@ class SettingsViewModelTest {
 
         assertFalse(viewModel.uiState.value.isImportingZip)
         assertEquals(
-            "Importación lista: 5 nuevas, 2 actualizadas, 3 archivos.",
+            SettingsText.ImportSummary(importedCount = 5, updatedCount = 2, mediaCount = 3),
             viewModel.uiState.value.statusMessage,
         )
         coVerify(exactly = 1) { importLocalZip("content://backup/journal.zip") }
@@ -337,10 +359,14 @@ class SettingsViewModelTest {
 
         assertEquals(
             CloudBackupState.Success(
-                message = "Respaldo cifrado guardado en Google Drive.",
+                message = "",
                 timestampEpochMs = timestamp,
             ),
             viewModel.uiState.value.cloudBackupState,
+        )
+        assertEquals(
+            SettingsText.Resource(StringsR.string.backup_success_saved),
+            viewModel.uiState.value.cloudBackupMessage,
         )
         coVerify(exactly = 1) { backupToDriveUseCase("token-123", "secret-pass") }
     }
@@ -355,7 +381,10 @@ class SettingsViewModelTest {
         viewModel.deleteAiModel()
         advanceUntilIdle()
 
-        assertEquals("Modelo offline eliminado.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            SettingsText.Resource(StringsR.string.settings_ai_deleted),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) { deleteLocalAiModel() }
     }
 
@@ -395,8 +424,8 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.value.cloudBackupState
         assertTrue(state is CloudBackupState.Success)
         assertEquals(
-            "Copia de seguridad eliminada de Google Drive.",
-            (state as CloudBackupState.Success).message,
+            SettingsText.Resource(StringsR.string.backup_success_deleted),
+            viewModel.uiState.value.cloudBackupMessage,
         )
         coVerify(exactly = 1) { deleteCloudBackupUseCase("token-123") }
     }
@@ -413,8 +442,8 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.value.cloudBackupState
         assertTrue(state is CloudBackupState.Success)
         assertEquals(
-            "No se encontró ninguna copia en Google Drive. Se reinició el estado en este dispositivo.",
-            (state as CloudBackupState.Success).message,
+            SettingsText.Resource(StringsR.string.backup_success_deleted_not_found),
+            viewModel.uiState.value.cloudBackupMessage,
         )
     }
 
@@ -448,7 +477,10 @@ class SettingsViewModelTest {
 
         assertFalse(succeeded)
         assertFalse(viewModel.uiState.value.isVerifyingSensitivePin)
-        assertEquals("PIN incorrecto. Te quedan 4 intentos.", viewModel.uiState.value.sensitivePinError)
+        assertEquals(
+            SettingsText.PinInvalidAttempts(4),
+            viewModel.uiState.value.sensitivePinError,
+        )
 
         viewModel.verifySensitivePin("1234") { succeeded = true }
         advanceUntilIdle()
@@ -496,10 +528,14 @@ class SettingsViewModelTest {
 
         assertEquals(
             CloudBackupState.Success(
-                message = "Copia de seguridad actualizada en Google Drive.",
+                message = "",
                 timestampEpochMs = timestamp,
             ),
             viewModel.uiState.value.cloudBackupState,
+        )
+        assertEquals(
+            SettingsText.Resource(StringsR.string.backup_success_updated),
+            viewModel.uiState.value.cloudBackupMessage,
         )
 
         viewModel.clearCloudBackupState()

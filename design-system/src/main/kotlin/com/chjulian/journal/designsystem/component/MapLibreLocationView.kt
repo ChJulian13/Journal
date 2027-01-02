@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +39,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chjulian.journal.resources.R as StringsR
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -139,16 +141,18 @@ fun MapLibreLocationView(
         }
     }
 
+    val mapAccessibilityLabel = if (placeName.isNotBlank()) {
+        stringResource(StringsR.string.ds_map_location_named, placeName)
+    } else {
+        stringResource(StringsR.string.ds_map_location)
+    }
+
     Box(
         modifier = modifier
             .clip(MapContainerShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .semantics {
-                contentDescription = if (placeName.isNotBlank()) {
-                    "Mapa de ubicación: $placeName"
-                } else {
-                    "Mapa de ubicación"
-                }
+                contentDescription = mapAccessibilityLabel
             },
     ) {
         AndroidView(
@@ -316,7 +320,7 @@ private fun MapOfflineBanner(
                 modifier = Modifier.size(16.dp),
             )
             Text(
-                text = "Sin conexión al mapa — coordenadas guardadas",
+                text = stringResource(StringsR.string.ds_map_offline_banner),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,

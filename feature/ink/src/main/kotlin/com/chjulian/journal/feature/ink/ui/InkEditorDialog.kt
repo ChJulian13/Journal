@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -53,6 +54,7 @@ import com.chjulian.journal.domain.model.InkDrawing
 import com.chjulian.journal.feature.ink.InkCanvasViewModel
 import com.chjulian.journal.feature.ink.InkPalette
 import com.chjulian.journal.feature.ink.InkTool
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun InkEditorDialog(
@@ -108,7 +110,7 @@ fun InkEditorDialog(
                     .navigationBarsPadding(),
             ) {
                 InkEditorTopBar(
-                    activeToolLabel = uiState.activeTool.label,
+                    activeToolLabel = stringResource(uiState.activeTool.labelRes),
                     isSaving = uiState.isSaving,
                     canSave = uiState.strokes.isNotEmpty() && !uiState.isSaving,
                     onClose = onDismiss,
@@ -121,9 +123,9 @@ fun InkEditorDialog(
                     },
                 )
 
-                AnimatedVisibility(visible = uiState.errorMessage != null) {
+                AnimatedVisibility(visible = uiState.errorMessageRes != null) {
                     InkErrorBanner(
-                        message = uiState.errorMessage.orEmpty(),
+                        message = uiState.errorMessageRes?.let { stringResource(it) }.orEmpty(),
                         onDismiss = viewModel::dismissError,
                     )
                 }
@@ -160,7 +162,7 @@ fun InkEditorDialog(
                             modifier = Modifier.align(Alignment.Center),
                         ) {
                             Text(
-                                text = "Dibuja aquí con el dedo o lápiz",
+                                text = stringResource(StringsR.string.ink_canvas_placeholder),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color(InkPalette.defaultColorArgb).copy(alpha = 0.35f),
                                 textAlign = TextAlign.Center,
@@ -193,9 +195,9 @@ fun InkEditorDialog(
 
     if (showClearConfirm) {
         ExpressiveConfirmDialog(
-            title = "¿Limpiar lienzo?",
-            message = "Se quitarán todos los trazos actuales. Puedes deshacerlo después.",
-            confirmLabel = "Limpiar",
+            title = stringResource(StringsR.string.ink_clear_dialog_title),
+            message = stringResource(StringsR.string.ink_clear_dialog_message),
+            confirmLabel = stringResource(StringsR.string.ink_action_clear),
             isDestructive = true,
             onConfirm = {
                 showClearConfirm = false
@@ -229,11 +231,11 @@ private fun InkEditorTopBar(
             IconButton(onClick = onClose, enabled = !isSaving) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Cerrar dibujo",
+                    contentDescription = stringResource(StringsR.string.ink_close_cd),
                 )
             }
             Text(
-                text = "Dibujo",
+                text = stringResource(StringsR.string.ink_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -262,7 +264,7 @@ private fun InkEditorTopBar(
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
             } else {
-                Text(text = "Guardar")
+                Text(text = stringResource(StringsR.string.common_save))
             }
         }
     }
@@ -293,7 +295,7 @@ private fun InkErrorBanner(
             )
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = "OK",
+                    text = stringResource(StringsR.string.common_ok),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }

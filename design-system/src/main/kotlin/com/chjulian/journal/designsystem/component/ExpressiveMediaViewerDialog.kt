@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -58,6 +59,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import coil3.compose.AsyncImage
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 /**
@@ -182,7 +184,7 @@ private fun MediaViewerTopOverlay(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = "Cerrar visor",
+                contentDescription = stringResource(StringsR.string.ds_media_viewer_close),
             )
         }
 
@@ -257,7 +259,7 @@ private fun ZoomableImagePage(
     ) {
         AsyncImage(
             model = imageFile,
-            contentDescription = "Vista previa de imagen",
+            contentDescription = stringResource(StringsR.string.ds_media_viewer_image_preview),
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
@@ -338,7 +340,13 @@ private fun FullscreenVideoPage(
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (isPlaying) "Pausar video" else "Reproducir video",
+                contentDescription = stringResource(
+                    if (isPlaying) {
+                        StringsR.string.ds_media_pause_video
+                    } else {
+                        StringsR.string.ds_media_play_video
+                    },
+                ),
                 modifier = Modifier.size(36.dp),
             )
         }

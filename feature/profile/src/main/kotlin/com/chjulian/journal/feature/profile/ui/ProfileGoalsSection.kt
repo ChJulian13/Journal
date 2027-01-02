@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,17 +46,12 @@ import com.chjulian.journal.designsystem.component.ExpressiveShapeToken
 import com.chjulian.journal.designsystem.component.toMaterialShape
 import com.chjulian.journal.domain.model.UserGoal
 import com.chjulian.journal.domain.model.WeeklyGoalRecord
+import com.chjulian.journal.resources.R as StringsR
+import java.time.DayOfWeek
+import java.time.format.TextStyle as JavaTextStyle
+import java.util.Locale
 
 private val SectionCardShape = RoundedCornerShape(28.dp)
-private val WeekdayLabels: List<Pair<Int, String>> = listOf(
-    1 to "L",
-    2 to "M",
-    3 to "X",
-    4 to "J",
-    5 to "V",
-    6 to "S",
-    7 to "D",
-)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -141,12 +138,17 @@ private fun WeeklyGoalHeader(
             )
             Column {
                 Text(
-                    text = "Meta semanal",
+                    text = stringResource(StringsR.string.profile_weekly_goal_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "$daysWritten de $targetDays días esta semana",
+                    text = pluralStringResource(
+                        StringsR.plurals.profile_weekly_goal_progress,
+                        targetDays,
+                        daysWritten,
+                        targetDays,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -170,7 +172,7 @@ private fun WeeklyGoalHeader(
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Cumplida",
+                        text = stringResource(StringsR.string.profile_weekly_goal_met),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -183,13 +185,19 @@ private fun WeeklyGoalHeader(
 private fun WeekdayPillsRow(writtenWeekdays: Set<Int>) {
     val activeShape = ExpressiveShapeToken.SUNNY.toMaterialShape()
     val inactiveShape = ExpressiveShapeToken.CIRCLE.toMaterialShape()
+    val locale = Locale.getDefault()
+    val weekdayLabels = remember(locale) {
+        (1..7).map { dayValue ->
+            dayValue to DayOfWeek.of(dayValue).getDisplayName(JavaTextStyle.NARROW, locale)
+        }
+    }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WeekdayLabels.forEach { (dayValue, label) ->
+        weekdayLabels.forEach { (dayValue, label) ->
             val written = dayValue in writtenWeekdays
             Surface(
                 shape = if (written) activeShape else inactiveShape,
@@ -233,7 +241,7 @@ private fun WeeklyTargetSelector(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Días por semana",
+            text = stringResource(StringsR.string.profile_weekly_goal_days_per_week),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -291,13 +299,18 @@ private fun WeeklyHistoryStrip(weeklyHistory: List<WeeklyGoalRecord>) {
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = "Historial semanal",
+                    text = stringResource(StringsR.string.profile_weekly_history_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Text(
-                text = "$metCount de ${recentWeeks.size} semanas cumplidas",
+                text = pluralStringResource(
+                    StringsR.plurals.profile_weekly_history_summary,
+                    recentWeeks.size,
+                    metCount,
+                    recentWeeks.size,
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -305,13 +318,14 @@ private fun WeeklyHistoryStrip(weeklyHistory: List<WeeklyGoalRecord>) {
             )
         }
 
+        val locale = Locale.getDefault()
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             recentWeeks.forEach { record ->
-                val shortLabel = remember(record.weekStartEpochDay) {
-                    formatWeekShortLabel(record.weekStartEpochDay)
+                val shortLabel = remember(record.weekStartEpochDay, locale) {
+                    formatWeekShortLabel(record.weekStartEpochDay, locale)
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -336,7 +350,7 @@ private fun WeeklyHistoryStrip(weeklyHistory: List<WeeklyGoalRecord>) {
                             if (record.metGoal) {
                                 Icon(
                                     imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Cumplida",
+                                    contentDescription = stringResource(StringsR.string.profile_weekly_goal_met),
                                     modifier = Modifier.size(14.dp),
                                 )
                             } else {
@@ -391,12 +405,12 @@ internal fun WritingGoalsCard(
                 )
                 Column {
                     Text(
-                        text = "Objetivos de escritura",
+                        text = stringResource(StringsR.string.profile_writing_goals_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Elige los enfoques que te inspiran a escribir",
+                        text = stringResource(StringsR.string.profile_writing_goals_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -415,7 +429,7 @@ internal fun WritingGoalsCard(
                         onClick = { onToggleGoal(goal) },
                         label = {
                             Text(
-                                text = "${goal.emoji} ${goal.label}",
+                                text = "${goal.emoji} ${stringResource(goal.labelRes())}",
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                             )
@@ -443,7 +457,7 @@ internal fun WritingGoalsCard(
             if (selectedGoals.isEmpty()) {
                 Spacer(modifier = Modifier.height(0.dp))
                 Text(
-                    text = "Toca uno o varios objetivos para destacar tu propósito.",
+                    text = stringResource(StringsR.string.profile_writing_goals_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,20 +1,22 @@
 package com.chjulian.journal.feature.ink
 
+import androidx.annotation.StringRes
 import androidx.ink.brush.Brush
 import androidx.ink.brush.BrushFamily
 import androidx.ink.brush.StockBrushes
+import com.chjulian.journal.resources.R as StringsR
 import kotlin.math.roundToInt
 
-enum class InkTool(val label: String) {
-    PRESSURE_PEN("Pluma"),
-    MARKER("Rotulador"),
-    HIGHLIGHTER("Subrayador"),
-    DASHED_LINE("Punteado"),
-    ERASER("Borrador"),
+enum class InkTool(@param:StringRes val labelRes: Int) {
+    PRESSURE_PEN(StringsR.string.ink_tool_pressure_pen),
+    MARKER(StringsR.string.ink_tool_marker),
+    HIGHLIGHTER(StringsR.string.ink_tool_highlighter),
+    DASHED_LINE(StringsR.string.ink_tool_dashed_line),
+    ERASER(StringsR.string.ink_tool_eraser),
 }
 
 data class InkColorOption(
-    val label: String,
+    @param:StringRes val labelRes: Int,
     val argb: Int,
 ) {
     val colorLong: Long
@@ -23,16 +25,20 @@ data class InkColorOption(
 
 object InkPalette {
     val colors: List<InkColorOption> = listOf(
-        InkColorOption(label = "Tinta", argb = 0xFF1F1B18.toInt()),
-        InkColorOption(label = "Salvia", argb = 0xFF4F6D5A.toInt()),
-        InkColorOption(label = "Terracota", argb = 0xFFB45B43.toInt()),
-        InkColorOption(label = "Océano", argb = 0xFF2B547E.toInt()),
-        InkColorOption(label = "Ciruela", argb = 0xFF6B3E5E.toInt()),
-        InkColorOption(label = "Ocre", argb = 0xFFA8782B.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_ink, argb = 0xFF1F1B18.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_sage, argb = 0xFF4F6D5A.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_terracotta, argb = 0xFFB45B43.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_ocean, argb = 0xFF2B547E.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_plum, argb = 0xFF6B3E5E.toInt()),
+        InkColorOption(labelRes = StringsR.string.ink_color_ochre, argb = 0xFFA8782B.toInt()),
     )
 
     val brushSizes: List<Float> = listOf(4f, 8f, 14f)
-    val sizeLabels: List<String> = listOf("Fino", "Medio", "Grueso")
+    val sizeLabelRes: List<Int> = listOf(
+        StringsR.string.ink_size_fine,
+        StringsR.string.ink_size_medium,
+        StringsR.string.ink_size_thick,
+    )
 
     val defaultColorArgb: Int = colors.first().argb
     val defaultColorLong: Long = argbToColorLong(defaultColorArgb)

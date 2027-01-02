@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
@@ -42,6 +43,7 @@ import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.EntriesLayoutMode
 import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.Mood
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -74,6 +76,8 @@ fun EntriesFeedList(
     val editContentColor = MaterialTheme.colorScheme.onPrimaryContainer
     val deleteContainerColor = MaterialTheme.colorScheme.errorContainer
     val deleteContentColor = MaterialTheme.colorScheme.onErrorContainer
+    val editLabel = stringResource(StringsR.string.entries_action_edit)
+    val deleteLabel = stringResource(StringsR.string.common_delete)
     var revealedEntryId by remember { mutableStateOf<String?>(null) }
     val resolvedPadding = PaddingValues(
         start = contentPadding.calculateStartPadding(layoutDirection) + 16.dp,
@@ -142,7 +146,7 @@ fun EntriesFeedList(
                         span = StaggeredGridItemSpan.FullLine,
                     ) {
                         ExpressiveLoadingState(
-                            message = "Cargando tus entradas…",
+                            message = stringResource(StringsR.string.entries_feed_loading),
                             contained = true,
                             modifier = Modifier.padding(top = 48.dp),
                         )
@@ -238,7 +242,7 @@ fun EntriesFeedList(
             uiState.isLoading -> {
                 item(key = "loading_state", contentType = "loading_state") {
                     ExpressiveLoadingState(
-                        message = "Cargando tus entradas…",
+                        message = stringResource(StringsR.string.entries_feed_loading),
                         contained = true,
                         modifier = Modifier.padding(top = 48.dp),
                     )
@@ -265,14 +269,14 @@ fun EntriesFeedList(
                     val rowShape = SegmentedListDefaults.itemShapes(index = index, count = totalCount).shape
                     SwipeActionsContainer(
                         startAction = SwipeActionSpec(
-                            label = "Editar",
+                            label = editLabel,
                             icon = Icons.Rounded.Edit,
                             containerColor = editContainerColor,
                             contentColor = editContentColor,
                             onClick = { onEditEntry(entry.id) },
                         ),
                         endAction = SwipeActionSpec(
-                            label = "Eliminar",
+                            label = deleteLabel,
                             icon = Icons.Rounded.DeleteOutline,
                             containerColor = deleteContainerColor,
                             contentColor = deleteContentColor,
@@ -322,14 +326,14 @@ fun EntriesFeedList(
                 ) { entry ->
                     SwipeActionsContainer(
                         startAction = SwipeActionSpec(
-                            label = "Editar",
+                            label = editLabel,
                             icon = Icons.Rounded.Edit,
                             containerColor = editContainerColor,
                             contentColor = editContentColor,
                             onClick = { onEditEntry(entry.id) },
                         ),
                         endAction = SwipeActionSpec(
-                            label = "Eliminar",
+                            label = deleteLabel,
                             icon = Icons.Rounded.DeleteOutline,
                             containerColor = deleteContainerColor,
                             contentColor = deleteContentColor,
@@ -380,18 +384,18 @@ private fun EntriesEmptyItem(
     if (hasActiveFilters) {
         ExpressiveEmptyState(
             icon = Icons.Rounded.SearchOff,
-            title = "Sin coincidencias",
-            body = "No encontramos entradas que coincidan con tu búsqueda o filtros actuales.",
-            actionLabel = "Limpiar filtros",
+            title = stringResource(StringsR.string.entries_empty_filtered_title),
+            body = stringResource(StringsR.string.entries_empty_filtered_body),
+            actionLabel = stringResource(StringsR.string.entries_action_clear_filters),
             onAction = onClearFilters,
             modifier = Modifier.padding(top = 24.dp),
         )
     } else {
         ExpressiveEmptyState(
             icon = Icons.Rounded.AutoStories,
-            title = "Tu diario empieza hoy",
-            body = "Escribe tus pensamientos, recuerdos y emociones en un espacio completamente privado.",
-            actionLabel = "Crear primera entrada",
+            title = stringResource(StringsR.string.entries_empty_initial_title),
+            body = stringResource(StringsR.string.entries_empty_initial_body),
+            actionLabel = stringResource(StringsR.string.entries_empty_initial_action),
             onAction = onCreateEntry,
             modifier = Modifier.padding(top = 24.dp),
         )

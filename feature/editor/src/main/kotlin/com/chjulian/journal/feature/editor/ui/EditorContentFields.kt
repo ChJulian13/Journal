@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import com.chjulian.journal.core.richtext.RichBlock
 import com.chjulian.journal.core.richtext.RichBlockType
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.feature.editor.BlockFocusRequest
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun EditorContentFields(
@@ -70,7 +72,7 @@ fun EditorContentFields(
             decorationBox = { innerTextField ->
                 if (title.isEmpty()) {
                     Text(
-                        text = TITLE_PLACEHOLDER,
+                        text = stringResource(StringsR.string.editor_title_placeholder),
                         style = fonts.entryTitle,
                         color = placeholderColor,
                         textAlign = titleAlign,
@@ -102,7 +104,7 @@ fun EditorContentFields(
                         block = block,
                         pendingFocusRequest = pendingFocusRequest,
                         placeholder = if (showEmptyHint && index == 0) {
-                            EMPTY_EDITOR_PLACEHOLDER
+                            stringResource(StringsR.string.editor_body_placeholder)
                         } else {
                             null
                         },
@@ -121,6 +123,3 @@ fun EditorContentFields(
         }
     }
 }
-
-private const val TITLE_PLACEHOLDER = "Ingresa un título"
-private const val EMPTY_EDITOR_PLACEHOLDER = "¿Qué tienes en mente?"

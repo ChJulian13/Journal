@@ -34,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.domain.model.JournalEntry
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -161,8 +163,8 @@ fun MasonryRadialActionsOverlay(
 
     val actions = listOf(
         RadialActionSpec(
-            label = "Editar",
-            contentDescription = "Editar entrada",
+            label = stringResource(StringsR.string.entries_action_edit),
+            contentDescription = stringResource(StringsR.string.entries_action_edit_entry),
             icon = Icons.Rounded.Edit,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -172,8 +174,20 @@ fun MasonryRadialActionsOverlay(
             },
         ),
         RadialActionSpec(
-            label = if (entry.isFavorite) "Quitar" else "Favorito",
-            contentDescription = if (entry.isFavorite) "Quitar de favoritos" else "Marcar como favorita",
+            label = stringResource(
+                if (entry.isFavorite) {
+                    StringsR.string.entries_radial_unfavorite_short
+                } else {
+                    StringsR.string.entries_radial_favorite_short
+                },
+            ),
+            contentDescription = stringResource(
+                if (entry.isFavorite) {
+                    StringsR.string.entries_action_unfavorite
+                } else {
+                    StringsR.string.entries_action_favorite
+                },
+            ),
             icon = if (entry.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             containerColor = if (entry.isFavorite) {
                 MaterialTheme.colorScheme.primary
@@ -191,8 +205,8 @@ fun MasonryRadialActionsOverlay(
             },
         ),
         RadialActionSpec(
-            label = "Eliminar",
-            contentDescription = "Mover entrada a la papelera",
+            label = stringResource(StringsR.string.common_delete),
+            contentDescription = stringResource(StringsR.string.entries_radial_delete_cd),
             icon = Icons.Rounded.DeleteOutline,
             containerColor = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -207,6 +221,7 @@ fun MasonryRadialActionsOverlay(
         val containerWidthPx = constraints.maxWidth
         val containerHeightPx = constraints.maxHeight
         val dismissInteraction = remember { MutableInteractionSource() }
+        val dismissLabel = stringResource(StringsR.string.entries_radial_dismiss_label)
 
         Box(
             modifier = Modifier
@@ -216,7 +231,7 @@ fun MasonryRadialActionsOverlay(
                 .clickable(
                     interactionSource = dismissInteraction,
                     indication = null,
-                    onClickLabel = "Cerrar acciones rápidas",
+                    onClickLabel = dismissLabel,
                     onClick = onDismiss,
                 ),
         )

@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.progress.ui
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,6 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +40,7 @@ import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.FrequentTopic
 import com.chjulian.journal.domain.model.Mood
 import com.chjulian.journal.domain.model.TagMoodCorrelation
+import com.chjulian.journal.resources.R as StringsR
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -55,13 +61,13 @@ fun FrequentTopicsCard(
 
     ExpressiveSectionCard(
         modifier = modifier,
-        title = "Temas y contexto",
-        subtitle = "Palabras clave, etiquetas y promedios de salud",
+        title = stringResource(StringsR.string.progress_topics_title),
+        subtitle = stringResource(StringsR.string.progress_topics_subtitle),
         icon = Icons.Rounded.Tag,
     ) {
         if (topics.isEmpty() && correlations.isEmpty() && !hasHealth) {
             Text(
-                text = "Escribe un poco más o añade etiquetas y datos de salud para descubrir patrones.",
+                text = stringResource(StringsR.string.progress_topics_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -90,7 +96,7 @@ private fun TopicChipsSection(topics: List<FrequentTopic>) {
     val chipStyle = LocalJournalFonts.current.chipLabel
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Palabras frecuentes",
+            text = stringResource(StringsR.string.progress_topics_frequent_words),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -122,17 +128,24 @@ private fun TopicChipsSection(topics: List<FrequentTopic>) {
 
 @Composable
 private fun TagMoodCorrelationsSection(correlations: List<TagMoodCorrelation>) {
-    val spanishLocale = remember { Locale.forLanguageTag("es") }
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Correlación etiqueta y ánimo",
+            text = stringResource(StringsR.string.progress_topics_tag_mood),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         correlations.forEach { correlation ->
             val mood = Mood.fromLevel(correlation.averageMood.roundToInt().coerceIn(1, 5))
-            val scoreText = String.format(spanishLocale, "%.1f", correlation.averageMood)
-            val entryWord = if (correlation.entryCount == 1) "entrada" else "entradas"
+            val scoreText = String.format(locale, "%.1f", correlation.averageMood)
+            val entryCountLabel = pluralStringResource(
+                StringsR.plurals.progress_entries_count,
+                correlation.entryCount,
+                correlation.entryCount,
+            )
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,7 +168,7 @@ private fun TagMoodCorrelationsSection(correlations: List<TagMoodCorrelation>) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "${correlation.entryCount} $entryWord",
+                            text = entryCountLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -169,7 +182,10 @@ private fun TagMoodCorrelationsSection(correlations: List<TagMoodCorrelation>) {
                             ) {
                                 Text(text = mood?.emoji ?: "😐", fontSize = 14.sp)
                                 Text(
-                                    text = "$scoreText/5",
+                                    text = stringResource(
+                                        StringsR.string.progress_topics_score_out_of_five,
+                                        scoreText,
+                                    ),
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontFeatureSettings = "tnum",
                                     ),
@@ -195,10 +211,14 @@ private fun HealthAveragesSection(
     averageSleepMinutes: Int?,
     averageActiveMinutes: Int?,
 ) {
-    val spanishLocale = remember { Locale.forLanguageTag("es") }
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
+    }
+    val resources = LocalContext.current.resources
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Promedios de salud",
+            text = stringResource(StringsR.string.progress_topics_health_averages),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -207,24 +227,32 @@ private fun HealthAveragesSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (averageSteps != null) {
-                val formatted = remember(averageSteps, spanishLocale) {
-                    NumberFormat.getIntegerInstance(spanishLocale).format(averageSteps)
+                val formatted = remember(averageSteps, locale) {
+                    NumberFormat.getIntegerInstance(locale).format(averageSteps)
                 }
                 HealthAveragePill(
                     icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                    label = "$formatted pasos",
+                    label = pluralStringResource(
+                        StringsR.plurals.progress_health_steps,
+                        averageSteps,
+                        formatted,
+                    ),
                 )
             }
             if (averageSleepMinutes != null) {
                 HealthAveragePill(
                     icon = Icons.Rounded.Bedtime,
-                    label = formatSleepDuration(averageSleepMinutes),
+                    label = formatSleepDuration(resources, averageSleepMinutes),
                 )
             }
             if (averageActiveMinutes != null) {
                 HealthAveragePill(
                     icon = Icons.Rounded.Bolt,
-                    label = "$averageActiveMinutes min activos",
+                    label = pluralStringResource(
+                        StringsR.plurals.progress_health_active_minutes,
+                        averageActiveMinutes,
+                        averageActiveMinutes,
+                    ),
                 )
             }
         }
@@ -260,8 +288,12 @@ private fun HealthAveragePill(
     )
 }
 
-private fun formatSleepDuration(totalMinutes: Int): String {
+private fun formatSleepDuration(resources: Resources, totalMinutes: Int): String {
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
-    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+    return if (hours > 0) {
+        resources.getString(StringsR.string.progress_health_sleep_hm, hours, minutes)
+    } else {
+        resources.getString(StringsR.string.progress_health_sleep_m, minutes)
+    }
 }

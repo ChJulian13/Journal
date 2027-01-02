@@ -1,5 +1,7 @@
 package com.chjulian.journal.feature.memories.ui
 
+import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CameraAlt
@@ -14,13 +16,17 @@ import androidx.compose.material.icons.rounded.SentimentSatisfied
 import androidx.compose.material.icons.rounded.SentimentVeryDissatisfied
 import androidx.compose.material.icons.rounded.SentimentVerySatisfied
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.chjulian.journal.designsystem.component.ExpressiveShapeToken
 import com.chjulian.journal.domain.model.CollectionIconKey
 import com.chjulian.journal.domain.model.Mood
 import com.chjulian.journal.domain.model.ProfileAvatarShape
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -30,23 +36,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val SpanishLocale: Locale = Locale.forLanguageTag("es")
-private val MonthYearFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("MMMM yyyy", SpanishLocale)
-private val ShortDateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM yyyy", SpanishLocale)
-private val DayMonthFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM", SpanishLocale)
-
 internal val CuratedCollectionColors: List<Long> = listOf(
-    0xFFB0C6FFL, // Azul lavanda
-    0xFFFFB2BDL, // Rosa suave
-    0xFFD7BBFCL, // Lila
-    0xFF86D1EAL, // Cielo
-    0xFF82D5C7L, // Menta
-    0xFF9CD59FL, // Salvia
-    0xFFE8C16CL, // Ámbar
-    0xFFFFB68DL, // Durazno
+    0xFFB0C6FFL, // Lavender blue
+    0xFFFFB2BDL, // Soft rose
+    0xFFD7BBFCL, // Lilac
+    0xFF86D1EAL, // Sky
+    0xFF82D5C7L, // Mint
+    0xFF9CD59FL, // Sage
+    0xFFE8C16CL, // Amber
+    0xFFFFB68DL, // Peach
 )
 
 internal fun CollectionIconKey.toImageVector(): ImageVector = when (this) {
@@ -60,6 +58,18 @@ internal fun CollectionIconKey.toImageVector(): ImageVector = when (this) {
     CollectionIconKey.STAR -> Icons.Rounded.Star
 }
 
+@StringRes
+internal fun CollectionIconKey.labelRes(): Int = when (this) {
+    CollectionIconKey.BOOK -> StringsR.string.memories_collection_icon_book
+    CollectionIconKey.FLIGHT -> StringsR.string.memories_collection_icon_flight
+    CollectionIconKey.FAVORITE -> StringsR.string.memories_collection_icon_favorite
+    CollectionIconKey.LIGHTBULB -> StringsR.string.memories_collection_icon_lightbulb
+    CollectionIconKey.NATURE -> StringsR.string.memories_collection_icon_nature
+    CollectionIconKey.HOME -> StringsR.string.memories_collection_icon_home
+    CollectionIconKey.CAMERA -> StringsR.string.memories_collection_icon_camera
+    CollectionIconKey.STAR -> StringsR.string.memories_collection_icon_star
+}
+
 internal fun ProfileAvatarShape.toExpressiveShapeToken(): ExpressiveShapeToken = when (this) {
     ProfileAvatarShape.COOKIE_9 -> ExpressiveShapeToken.COOKIE_9
     ProfileAvatarShape.CLOVER_4 -> ExpressiveShapeToken.CLOVER_4
@@ -71,12 +81,33 @@ internal fun ProfileAvatarShape.toExpressiveShapeToken(): ExpressiveShapeToken =
     ProfileAvatarShape.HEART -> ExpressiveShapeToken.HEART
 }
 
+@StringRes
+internal fun ProfileAvatarShape.labelRes(): Int = when (this) {
+    ProfileAvatarShape.COOKIE_9 -> StringsR.string.memories_shape_cookie
+    ProfileAvatarShape.CLOVER_4 -> StringsR.string.memories_shape_clover
+    ProfileAvatarShape.SUNNY -> StringsR.string.memories_shape_sunny
+    ProfileAvatarShape.FLOWER -> StringsR.string.memories_shape_flower
+    ProfileAvatarShape.SOFT_BURST -> StringsR.string.memories_shape_soft_burst
+    ProfileAvatarShape.ARCH -> StringsR.string.memories_shape_arch
+    ProfileAvatarShape.CIRCLE -> StringsR.string.memories_shape_circle
+    ProfileAvatarShape.HEART -> StringsR.string.memories_shape_heart
+}
+
 internal fun Mood.toIcon(): ImageVector = when (this) {
     Mood.VERY_BAD -> Icons.Rounded.SentimentVeryDissatisfied
     Mood.BAD -> Icons.Rounded.SentimentDissatisfied
     Mood.NEUTRAL -> Icons.Rounded.SentimentNeutral
     Mood.GOOD -> Icons.Rounded.SentimentSatisfied
     Mood.GREAT -> Icons.Rounded.SentimentVerySatisfied
+}
+
+@StringRes
+internal fun Mood.labelRes(): Int = when (this) {
+    Mood.VERY_BAD -> StringsR.string.memories_mood_very_bad
+    Mood.BAD -> StringsR.string.memories_mood_bad
+    Mood.NEUTRAL -> StringsR.string.memories_mood_neutral
+    Mood.GOOD -> StringsR.string.memories_mood_good
+    Mood.GREAT -> StringsR.string.memories_mood_great
 }
 
 internal fun collectionContentColor(containerColor: Color): Color =
@@ -95,49 +126,46 @@ internal fun resolveMediaFilePath(filesDir: File, path: String?): String? {
 internal fun toYearMonth(epochMs: Long): YearMonth =
     Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).let { YearMonth.from(it) }
 
-internal fun formatMonthYear(yearMonth: YearMonth): String {
-    val raw = yearMonth.format(MonthYearFormatter).replace(".", "")
+internal fun formatMonthYear(yearMonth: YearMonth, locale: Locale = Locale.getDefault()): String {
+    val pattern = DateFormat.getBestDateTimePattern(locale, "MMMMyyyy")
+    val raw = yearMonth.format(DateTimeFormatter.ofPattern(pattern, locale)).replace(".", "")
     return raw.replaceFirstChar { ch ->
-        if (ch.isLowerCase()) ch.titlecase(SpanishLocale) else ch.toString()
+        if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
     }
 }
 
-internal fun formatShortDate(epochMs: Long): String {
+internal fun formatShortDate(epochMs: Long, locale: Locale = Locale.getDefault()): String {
     val date = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
-    return date.format(ShortDateFormatter).replace(".", "")
+    val pattern = DateFormat.getBestDateTimePattern(locale, "dMMMyyyy")
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale)).replace(".", "")
 }
 
-internal fun formatDayMonth(epochMs: Long): String {
-    val date = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
-    return date.format(DayMonthFormatter).replace(".", "")
-}
-
-internal fun formatCapsuleCountdown(
+@Composable
+internal fun formatCapsuleCountdownText(
     unlockAtEpochMs: Long,
     nowEpochMs: Long,
 ): String {
     val remainingMs = unlockAtEpochMs - nowEpochMs
-    if (remainingMs <= 0L) return "Lista para abrir"
+    if (remainingMs <= 0L) return stringResource(StringsR.string.memories_capsule_countdown_ready)
 
     val duration = Duration.ofMillis(remainingMs)
-    val days = duration.toDays()
-    val hours = duration.toHours()
-    val minutes = duration.toMinutes().coerceAtLeast(1L)
+    val days = duration.toDays().toInt()
+    val hours = duration.toHours().toInt()
+    val minutes = duration.toMinutes().coerceAtLeast(1L).toInt()
 
     return when {
-        days >= 2L -> "Se abre en $days días"
-        days == 1L -> "Se abre en 1 día"
-        hours >= 2L -> "Se abre en $hours horas"
-        hours == 1L -> "Se abre en 1 hora"
-        minutes >= 2L -> "Se abre en $minutes min"
-        else -> "Se abre en menos de 1 min"
+        days >= 1 -> pluralStringResource(StringsR.plurals.memories_capsule_countdown_days, days, days)
+        hours >= 1 -> pluralStringResource(StringsR.plurals.memories_capsule_countdown_hours, hours, hours)
+        minutes >= 2 -> pluralStringResource(StringsR.plurals.memories_capsule_countdown_minutes, minutes, minutes)
+        else -> stringResource(StringsR.string.memories_capsule_countdown_less_minute)
     }
 }
 
-internal fun formatEntryCount(count: Int): String = when (count) {
-    0 -> "Sin entradas"
-    1 -> "1 entrada"
-    else -> "$count entradas"
+@Composable
+internal fun formatEntryCountText(count: Int): String = if (count == 0) {
+    stringResource(StringsR.string.memories_collection_entries_zero)
+} else {
+    pluralStringResource(StringsR.plurals.memories_collection_entry_count, count, count)
 }
 
 internal fun localDateToUnlockEpochMs(localDate: LocalDate): Long =

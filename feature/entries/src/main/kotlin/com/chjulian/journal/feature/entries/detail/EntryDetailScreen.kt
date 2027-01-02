@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -77,6 +78,7 @@ import com.chjulian.journal.designsystem.component.SongReferenceUi
 import com.chjulian.journal.designsystem.component.launchExternalMusicUrl
 import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
+import com.chjulian.journal.designsystem.i18n.AppErrorMessageResolver
 import com.chjulian.journal.designsystem.theme.EntryStyleSurfaceProvider
 import com.chjulian.journal.feature.entries.list.toBackgroundPreset
 import com.chjulian.journal.feature.entries.list.toFontPreset
@@ -92,10 +94,12 @@ import com.chjulian.journal.domain.model.Mood
 import com.chjulian.journal.domain.model.Tag
 import com.chjulian.journal.feature.entries.ui.formatFullEditorialDate
 import com.chjulian.journal.feature.entries.ui.formatWordCountLabel
+import com.chjulian.journal.feature.entries.ui.localizedLabel
 import com.chjulian.journal.feature.entries.ui.resolveAudioAttachments
 import com.chjulian.journal.feature.entries.ui.resolveMediaFilePath
 import com.chjulian.journal.feature.entries.ui.resolveMediaItems
 import com.chjulian.journal.feature.entries.ui.toMediaStripMode
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 private val DetailMapShape = RoundedCornerShape(24.dp)
@@ -121,13 +125,16 @@ fun EntryDetailScreen(
     val filesDirPath = remember(context) { context.filesDir.absolutePath }
     var showTrashDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(viewModel, snackbarHostState) {
+    LaunchedEffect(viewModel, snackbarHostState, context) {
         viewModel.events.collect { event ->
             when (event) {
                 EntryDetailEvent.MovedToTrash -> onBack()
                 is EntryDetailEvent.ShowError -> {
+                    val resolvedMessage = event.error?.let {
+                        AppErrorMessageResolver.resolve(context, it)
+                    } ?: event.message
                     snackbarHostState.showSnackbar(
-                        message = event.message,
+                        message = resolvedMessage,
                         duration = SnackbarDuration.Short,
                     )
                 }
@@ -143,9 +150,9 @@ fun EntryDetailScreen(
     ) {
         if (showTrashDialog) {
             ExpressiveConfirmDialog(
-                title = "Mover a la papelera",
-                message = "Podrás restaurar esta entrada durante los próximos 30 días antes de que se elimine definitivamente.",
-                confirmLabel = "Mover a papelera",
+                title = stringResource(StringsR.string.entries_trash_dialog_title),
+                message = stringResource(StringsR.string.entries_trash_dialog_message),
+                confirmLabel = stringResource(StringsR.string.entries_trash_dialog_confirm),
                 onConfirm = {
                     showTrashDialog = false
                     viewModel.moveToTrash()
@@ -195,7 +202,7 @@ fun EntryDetailScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Editar entrada",
+                            contentDescription = stringResource(StringsR.string.entries_action_edit_entry),
                             modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                         )
                     }
@@ -239,7 +246,13 @@ private fun EntryDetailTopBar(
                 IconButton(onClick = onToggleFavorite) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Marcar como favorita",
+                        contentDescription = stringResource(
+                            if (isFavorite) {
+                                StringsR.string.entries_action_unfavorite
+                            } else {
+                                StringsR.string.entries_action_favorite
+                            },
+                        ),
                         tint = if (isFavorite) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -250,7 +263,7 @@ private fun EntryDetailTopBar(
                 IconButton(onClick = onRequestTrash) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Mover a la papelera",
+                        contentDescription = stringResource(StringsR.string.entries_action_move_to_trash),
                     )
                 }
             }
@@ -281,7 +294,10 @@ private fun EntryDetailBody(
                     .consumeWindowInsets(contentPadding),
                 contentAlignment = Alignment.Center,
             ) {
-                ExpressiveLoadingState(message = "Abriendo entrada…", contained = true)
+                ExpressiveLoadingState(
+                    message = stringResource(StringsR.string.entries_detail_loading),
+                    contained = true,
+                )
             }
         }
 
@@ -295,9 +311,9 @@ private fun EntryDetailBody(
             ) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.FindInPage,
-                    title = "Entrada no encontrada",
-                    body = "Es posible que haya sido eliminada o movida a la papelera.",
-                    actionLabel = "Volver al diario",
+                    title = stringResource(StringsR.string.entries_detail_not_found_title),
+                    body = stringResource(StringsR.string.entries_detail_not_found_body),
+                    actionLabel = stringResource(StringsR.string.entries_detail_back_to_journal),
                     onAction = onBack,
                 )
             }
@@ -599,7 +615,7 @@ private fun EditorialDateAndMoodHeader(
                     onClick = {},
                     label = {
                         Text(
-                            text = "${mood.emoji} ${mood.label}",
+                            text = "${mood.emoji} ${mood.localizedLabel()}",
                             style = journalFonts.chipLabel,
                             maxLines = 1,
                         )

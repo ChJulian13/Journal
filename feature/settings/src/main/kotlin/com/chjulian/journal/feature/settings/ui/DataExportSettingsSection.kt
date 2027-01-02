@@ -34,12 +34,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.designsystem.component.SegmentedListSectionHeader
 import com.chjulian.journal.domain.model.ExportProgress
 import com.chjulian.journal.domain.model.ExportSummary
+import com.chjulian.journal.resources.R as StringsR
 import java.util.Locale
 
 private const val DEFAULT_EXPORT_FILE_NAME = "journal_export.zip"
@@ -84,30 +87,30 @@ fun DataExportSettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSectionDescription(
-            text = "Guarda una copia de tus entradas, hábitos, recuerdos y archivos en tu dispositivo, o importa una copia anterior.",
+            text = stringResource(StringsR.string.settings_data_description),
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
-            SegmentedListSectionHeader(title = "Fotos de la cámara")
+            SegmentedListSectionHeader(title = stringResource(StringsR.string.settings_camera_section_title))
             SettingsSegmentedSwitchRow(
                 index = 0,
                 count = 1,
                 leadingIcon = Icons.Rounded.PhotoCamera,
-                title = "Guardar fotos en la galería",
-                subtitle = "Guarda también en tu dispositivo las fotos que tomes al crear una entrada",
+                title = stringResource(StringsR.string.settings_save_photos_title),
+                subtitle = stringResource(StringsR.string.settings_save_photos_subtitle),
                 checked = saveCapturedPhotosToGallery,
                 onCheckedChange = onSaveCapturedPhotosToGalleryChange,
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
-            SegmentedListSectionHeader(title = "Copia local")
+            SegmentedListSectionHeader(title = stringResource(StringsR.string.settings_local_backup_section_title))
             SettingsSegmentedSwitchRow(
                 index = 0,
                 count = 2,
                 leadingIcon = Icons.Rounded.PermMedia,
-                title = "Incluir archivos multimedia",
-                subtitle = "Adjunta fotos, videos, audios y carátulas",
+                title = stringResource(StringsR.string.settings_include_media_title),
+                subtitle = stringResource(StringsR.string.settings_include_media_subtitle),
                 checked = includeMedia,
                 onCheckedChange = onIncludeMediaChange,
             )
@@ -115,8 +118,8 @@ fun DataExportSettingsSection(
                 index = 1,
                 count = 2,
                 leadingIcon = Icons.Rounded.DeleteOutline,
-                title = "Incluir entradas en la papelera",
-                subtitle = "Exporta también las notas eliminadas",
+                title = stringResource(StringsR.string.settings_include_trash_title),
+                subtitle = stringResource(StringsR.string.settings_include_trash_subtitle),
                 checked = includeTrash,
                 onCheckedChange = onIncludeTrashChange,
             )
@@ -141,7 +144,7 @@ fun DataExportSettingsSection(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text(text = "Exportar copia del diario")
+                    Text(text = stringResource(StringsR.string.settings_export_button))
                 }
             }
 
@@ -160,13 +163,15 @@ fun DataExportSettingsSection(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
-                    Text(text = "Importar copia del diario")
+                    Text(text = stringResource(StringsR.string.settings_import_button))
                 }
             }
 
             when (exportProgress) {
                 is ExportProgress.Completed -> ExportCompletedBanner(summary = exportProgress.summary)
-                is ExportProgress.Failed -> ExportFailedBanner(message = exportProgress.message)
+                is ExportProgress.Failed -> ExportFailedBanner(
+                    message = exportProgress.message.ifBlank { stringResource(StringsR.string.error_export) },
+                )
                 else -> Unit
             }
         }
@@ -174,8 +179,8 @@ fun DataExportSettingsSection(
         SegmentedListRow(
             index = 0,
             count = 1,
-            title = "Papelera de reciclaje",
-            subtitle = "Recupera o elimina entradas definitivamente",
+            title = stringResource(StringsR.string.settings_trash_title),
+            subtitle = stringResource(StringsR.string.settings_trash_subtitle),
             leadingIcon = Icons.Rounded.DeleteOutline,
             trailingContent = {
                 Icon(
@@ -200,7 +205,7 @@ private fun ImportProgressPanel() {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            text = "Importando entradas y archivos...",
+            text = stringResource(StringsR.string.settings_import_in_progress),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -223,7 +228,7 @@ private fun ExportProgressPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val label = when (progress) {
-            ExportProgress.Preparing -> "Preparando exportación..."
+            ExportProgress.Preparing -> stringResource(StringsR.string.settings_export_preparing)
             is ExportProgress.InProgress -> progress.message
             else -> ""
         }
@@ -239,7 +244,7 @@ private fun ExportProgressPanel(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onCancel) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         }
         if (progress is ExportProgress.InProgress && progress.total > 0) {
@@ -276,12 +281,17 @@ private fun ExportCompletedBanner(summary: ExportSummary) {
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Exportación completada",
+                text = stringResource(StringsR.string.settings_export_completed_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                text = "${summary.entryCount} entradas, ${summary.mediaCount} archivos · ${formatBytes(summary.totalBytes)}",
+                text = stringResource(
+                    StringsR.string.settings_export_completed_summary,
+                    pluralStringResource(StringsR.plurals.settings_count_entries, summary.entryCount, summary.entryCount),
+                    pluralStringResource(StringsR.plurals.settings_count_media, summary.mediaCount, summary.mediaCount),
+                    formatBytes(summary.totalBytes),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -315,8 +325,9 @@ private fun ExportFailedBanner(message: String) {
 
 internal fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
+    val locale = Locale.getDefault()
     val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(Locale.US, "%.1f KB", kb)
+    if (kb < 1024.0) return String.format(locale, "%.1f KB", kb)
     val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
+    return String.format(locale, "%.1f MB", mb)
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -62,9 +63,11 @@ import com.chjulian.journal.feature.entries.ui.formatDayNumber
 import com.chjulian.journal.feature.entries.ui.formatMonthAndWeekday
 import com.chjulian.journal.feature.entries.ui.formatTimeShort
 import com.chjulian.journal.feature.entries.ui.formatWordCountLabel
+import com.chjulian.journal.feature.entries.ui.localizedLabel
 import com.chjulian.journal.feature.entries.ui.resolveMediaItems
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
 import com.chjulian.journal.feature.entries.ui.toMediaStripMode
+import com.chjulian.journal.resources.R as StringsR
 
 private val EntryCardShape = RoundedCornerShape(28.dp)
 private const val MaxVisibleTags = 3
@@ -198,7 +201,7 @@ fun JournalEntryCard(
                     )
                 } else if (entry.isDraft) {
                     Text(
-                        text = "Borrador sin título",
+                        text = stringResource(StringsR.string.entries_untitled_draft),
                         style = contentFonts.entryTitle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -331,7 +334,13 @@ private fun EntryCardHeader(
             ) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = if (isFavorite) "Quitar de favoritos" else "Marcar como favorita",
+                    contentDescription = stringResource(
+                        if (isFavorite) {
+                            StringsR.string.entries_action_unfavorite
+                        } else {
+                            StringsR.string.entries_action_favorite
+                        },
+                    ),
                     tint = if (isFavorite) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -359,7 +368,7 @@ private fun DraftBadgePill(
         },
         label = {
             Text(
-                text = "Borrador",
+                text = stringResource(StringsR.string.entries_badge_draft),
                 style = journalFonts.chipLabel,
                 maxLines = 1,
             )
@@ -383,7 +392,7 @@ private fun MoodPillBadge(
         onClick = onClick,
         label = {
             Text(
-                text = "${mood.emoji} ${mood.label}",
+                text = "${mood.emoji} ${mood.localizedLabel()}",
                 style = journalFonts.chipLabel,
                 maxLines = 1,
             )
@@ -537,7 +546,7 @@ private fun AudioBadgePill(
         },
         label = {
             Text(
-                text = "Audio",
+                text = stringResource(StringsR.string.entries_quick_audio),
                 style = journalFonts.chipLabel,
                 maxLines = 1,
             )
@@ -567,7 +576,7 @@ private fun DrawingBadgePill(
         },
         label = {
             Text(
-                text = "Dibujo",
+                text = stringResource(StringsR.string.entries_quick_drawing),
                 style = journalFonts.chipLabel,
                 maxLines = 1,
             )

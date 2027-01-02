@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.chjulian.journal.feature.ink.InkColorOption
 import com.chjulian.journal.feature.ink.InkPalette
 import com.chjulian.journal.feature.ink.InkTool
+import com.chjulian.journal.resources.R as StringsR
 
 @Composable
 fun InkToolbarDock(
@@ -114,7 +116,7 @@ fun InkToolbar(
             InkTool.entries.forEach { tool ->
                 ToolToggleButton(
                     icon = tool.toIcon(),
-                    contentDescription = tool.label,
+                    contentDescription = stringResource(tool.labelRes),
                     selected = activeTool == tool,
                     onClick = { onSelectTool(tool) },
                 )
@@ -123,19 +125,19 @@ fun InkToolbar(
             IconButton(onClick = onUndo, enabled = canUndo) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Undo,
-                    contentDescription = "Deshacer",
+                    contentDescription = stringResource(StringsR.string.ink_action_undo),
                 )
             }
             IconButton(onClick = onRedo, enabled = canRedo) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Redo,
-                    contentDescription = "Rehacer",
+                    contentDescription = stringResource(StringsR.string.ink_action_redo),
                 )
             }
             IconButton(onClick = onClearClick, enabled = hasStrokes) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Limpiar lienzo",
+                    contentDescription = stringResource(StringsR.string.ink_action_clear_canvas),
                 )
             }
         }
@@ -173,7 +175,9 @@ private fun InkPaletteRow(
             }
             ToolbarDivider()
             InkPalette.brushSizes.forEachIndexed { index, size ->
-                val label = InkPalette.sizeLabels.getOrElse(index) { "Grosor" }
+                val label = stringResource(
+                    InkPalette.sizeLabelRes.getOrElse(index) { StringsR.string.ink_size_fallback },
+                )
                 SizeSwatchButton(
                     sizePx = size,
                     label = label,
@@ -192,6 +196,7 @@ private fun ColorSwatchButton(
     onClick: () -> Unit,
 ) {
     val swatchColor = Color(option.argb)
+    val label = stringResource(option.labelRes)
     val ringColor = if (isSelected) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -205,7 +210,7 @@ private fun ColorSwatchButton(
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
                 selected = isSelected
-                contentDescription = option.label
+                contentDescription = label
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -240,6 +245,7 @@ private fun SizeSwatchButton(
         sizePx <= 10f -> 10.dp
         else -> 14.dp
     }
+    val sizeDescription = stringResource(StringsR.string.ink_size_cd, label)
     Box(
         modifier = Modifier
             .size(30.dp)
@@ -248,7 +254,7 @@ private fun SizeSwatchButton(
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics {
                 selected = isSelected
-                contentDescription = "Grosor $label"
+                contentDescription = sizeDescription
             },
         contentAlignment = Alignment.Center,
     ) {

@@ -33,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveMilestoneBadge
@@ -41,6 +44,7 @@ import com.chjulian.journal.designsystem.component.ExpressiveShapeToken
 import com.chjulian.journal.domain.model.HabitIconKey
 import com.chjulian.journal.domain.model.HabitMoodCorrelation
 import com.chjulian.journal.domain.model.ProfileAvatarShape
+import com.chjulian.journal.resources.R as StringsR
 import java.util.Locale
 import kotlin.math.abs
 
@@ -54,12 +58,15 @@ fun HabitMoodCorrelationsCard(
     modifier: Modifier = Modifier,
 ) {
     if (correlations.isEmpty()) return
-    val locale = remember { Locale.forLanguageTag("es") }
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
+    }
 
     ExpressiveSectionCard(
         modifier = modifier,
-        title = "Hábitos y estado de ánimo",
-        subtitle = "Cómo cambia tu ánimo en los días que cumples cada hábito",
+        title = stringResource(StringsR.string.progress_habit_mood_title),
+        subtitle = stringResource(StringsR.string.progress_habit_mood_subtitle),
         icon = Icons.AutoMirrored.Rounded.TrendingUp,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -91,11 +98,11 @@ private fun HabitMoodCorrelationRow(
     val missedScore = remember(correlation.avgMoodWhenMissed, locale) {
         correlation.avgMoodWhenMissed?.let { String.format(locale, "%.1f", it) }
     }
-    val daysLabel = if (correlation.completedDaysCount == 1) {
-        "1 día"
-    } else {
-        "${correlation.completedDaysCount} días"
-    }
+    val daysLabel = pluralStringResource(
+        StringsR.plurals.progress_days_count,
+        correlation.completedDaysCount,
+        correlation.completedDaysCount,
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -143,7 +150,7 @@ private fun HabitMoodCorrelationRow(
                     modifier = Modifier.padding(top = 2.dp),
                 ) {
                     Text(
-                        text = "Con hábito: $doneScore",
+                        text = stringResource(StringsR.string.progress_habit_mood_with_habit, doneScore),
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontFeatureSettings = "tnum",
                         ),
@@ -152,7 +159,7 @@ private fun HabitMoodCorrelationRow(
                     )
                     if (missedScore != null) {
                         Text(
-                            text = "Sin hábito: $missedScore",
+                            text = stringResource(StringsR.string.progress_habit_mood_without_habit, missedScore),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontFeatureSettings = "tnum",
                             ),

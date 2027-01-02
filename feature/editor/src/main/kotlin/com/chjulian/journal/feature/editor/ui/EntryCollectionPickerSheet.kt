@@ -37,12 +37,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedList
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.domain.model.CollectionIconKey
 import com.chjulian.journal.domain.model.JournalCollection
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -92,9 +95,9 @@ fun EntryCollectionPickerSheet(
                                     Icons.Rounded.RadioButtonUnchecked
                                 },
                                 contentDescription = if (isSelected) {
-                                    "Seleccionada"
+                                    stringResource(StringsR.string.editor_collection_selected_cd)
                                 } else {
-                                    "No seleccionada"
+                                    stringResource(StringsR.string.editor_collection_not_selected_cd)
                                 },
                                 tint = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
@@ -111,7 +114,7 @@ fun EntryCollectionPickerSheet(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(text = "Listo")
+                    Text(text = stringResource(StringsR.string.common_done))
                 }
             }
         }
@@ -127,7 +130,7 @@ private fun CollectionPickerHeader(onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Agregar a colección",
+            text = stringResource(StringsR.string.editor_add_collections),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
@@ -138,7 +141,7 @@ private fun CollectionPickerHeader(onDismiss: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.Rounded.Close,
-                contentDescription = "Cerrar",
+                contentDescription = stringResource(StringsR.string.common_close),
             )
         }
     }
@@ -160,13 +163,13 @@ private fun EmptyCollectionsHint() {
             modifier = Modifier.size(40.dp),
         )
         Text(
-            text = "Aún no tienes colecciones",
+            text = stringResource(StringsR.string.editor_collection_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Crea una desde la pestaña Recuerdos para organizar tus entradas por tema.",
+            text = stringResource(StringsR.string.editor_collection_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -174,10 +177,11 @@ private fun EmptyCollectionsHint() {
     }
 }
 
-private fun formatEntryCountLabel(count: Int): String = when (count) {
-    0 -> "Sin entradas"
-    1 -> "1 entrada"
-    else -> "$count entradas"
+@Composable
+private fun formatEntryCountLabel(count: Int): String = if (count <= 0) {
+    stringResource(StringsR.string.editor_collection_no_entries)
+} else {
+    pluralStringResource(StringsR.plurals.editor_collection_entry_count, count, count)
 }
 
 private fun CollectionIconKey.toImageVector(): ImageVector = when (this) {

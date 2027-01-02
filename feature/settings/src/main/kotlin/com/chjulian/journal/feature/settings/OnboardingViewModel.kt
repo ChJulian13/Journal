@@ -30,6 +30,8 @@ import com.chjulian.journal.domain.usecase.UpdateCloudBackupConfigUseCase
 import com.chjulian.journal.domain.usecase.UpdateProfileIdentityUseCase
 import com.chjulian.journal.domain.usecase.UpdateSecurityConfigUseCase
 import com.chjulian.journal.domain.usecase.UpdateWeeklyGoalUseCase
+import com.chjulian.journal.feature.settings.ui.SettingsText
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +67,7 @@ data class OnboardingUiState(
     val cloudBackupError: String? = null,
     val showRestoreSheet: Boolean = false,
     val isRestoringBackup: Boolean = false,
-    val restoreProgressMessage: String? = null,
+    val restoreProgressMessage: SettingsText? = null,
     val restoreSuccessSummary: BackupImportSummary? = null,
     val restoreErrorMessage: String? = null,
     val showPinSetupDialog: Boolean = false,
@@ -330,7 +332,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isRestoringBackup = true,
-                restoreProgressMessage = "Descargando y recuperando tu copia…",
+                restoreProgressMessage = SettingsText.Resource(StringsR.string.onboarding_restore_progress_drive),
                 restoreErrorMessage = null,
             )
         }
@@ -361,7 +363,7 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isRestoringBackup = true,
-                restoreProgressMessage = "Importando entradas y archivos…",
+                restoreProgressMessage = SettingsText.Resource(StringsR.string.onboarding_restore_progress_local),
                 restoreErrorMessage = null,
             )
         }

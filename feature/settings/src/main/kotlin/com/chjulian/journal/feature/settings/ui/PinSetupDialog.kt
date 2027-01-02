@@ -18,9 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 
 private const val MIN_PIN_LENGTH = 4
 private const val MAX_PIN_LENGTH = 6
@@ -39,6 +41,7 @@ fun PinSetupDialog(
 
     val displayedError = localError ?: externalError
     val activeValue = if (step == 0) firstPin else confirmPin
+    val mismatchMessage = stringResource(StringsR.string.error_pin_mismatch)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -46,18 +49,26 @@ fun PinSetupDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = if (step == 0) "Crear PIN" else "Confirmar PIN",
+                text = stringResource(
+                    if (step == 0) {
+                        StringsR.string.settings_pin_setup_create_title
+                    } else {
+                        StringsR.string.settings_pin_setup_confirm_title
+                    },
+                ),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = if (step == 0) {
-                        "Elige un PIN numérico de entre 4 y 6 dígitos."
-                    } else {
-                        "Introduce nuevamente tu PIN para confirmarlo."
-                    },
+                    text = stringResource(
+                        if (step == 0) {
+                            StringsR.string.settings_pin_setup_create_desc
+                        } else {
+                            StringsR.string.settings_pin_setup_confirm_desc
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -69,7 +80,15 @@ fun PinSetupDialog(
                         if (step == 0) firstPin = sanitized else confirmPin = sanitized
                     },
                     singleLine = true,
-                    label = { Text(text = "PIN (${activeValue.length}/$MAX_PIN_LENGTH)") },
+                    label = {
+                        Text(
+                            text = stringResource(
+                                StringsR.string.settings_pin_field_label,
+                                activeValue.length,
+                                MAX_PIN_LENGTH,
+                            ),
+                        )
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     isError = displayedError != null,
@@ -87,13 +106,17 @@ fun PinSetupDialog(
                         step = 1
                         localError = null
                     } else if (firstPin != confirmPin) {
-                        localError = "Los PIN no coinciden."
+                        localError = mismatchMessage
                     } else {
                         onConfirm(firstPin, confirmPin)
                     }
                 },
             ) {
-                Text(text = if (step == 0) "Siguiente" else "Guardar")
+                Text(
+                    text = stringResource(
+                        if (step == 0) StringsR.string.settings_pin_next else StringsR.string.common_save,
+                    ),
+                )
             }
         },
         dismissButton = {
@@ -108,7 +131,11 @@ fun PinSetupDialog(
                     }
                 },
             ) {
-                Text(text = if (step == 1) "Atrás" else "Cancelar")
+                Text(
+                    text = stringResource(
+                        if (step == 1) StringsR.string.common_back else StringsR.string.common_cancel,
+                    ),
+                )
             }
         },
     )

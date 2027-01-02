@@ -2,6 +2,7 @@ package com.chjulian.journal.feature.security
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.domain.model.PinVerificationResult
@@ -21,13 +22,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+sealed interface LockError {
+    data class InvalidPin(val remainingAttempts: Int) : LockError
+    data class LockedOut(val remainingSeconds: Int) : LockError
+    data class VerificationFailed(val appError: AppError) : LockError
+    data class BiometricError(val message: String) : LockError
+}
+
 data class LockUiState(
     val enteredPin: String = "",
     val maxPinLength: Int = MAX_PIN_LENGTH,
     val minPinLength: Int = MIN_PIN_LENGTH,
     val isVerifying: Boolean = false,
     val biometricEnabled: Boolean = false,
-    val errorMessage: String? = null,
+    val error: LockError? = null,
     val lockoutRemainingSeconds: Int = 0,
     val unlocked: Boolean = false,
     val pinShakeTrigger: Int = 0,
@@ -68,7 +76,7 @@ class SecurityViewModel @Inject constructor(
                         current.copy(
                             enteredPin = "",
                             isVerifying = false,
-                            errorMessage = if (current.isLockedOut) current.errorMessage else null,
+                            error = if (current.isLockedOut) current.error else null,
                             unlocked = false,
                         )
                     }
@@ -87,7 +95,7 @@ class SecurityViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 enteredPin = updatedPin,
-                errorMessage = null,
+                error = null,
             )
         }
         if (updatedPin.length == current.maxPinLength) {
@@ -101,7 +109,7 @@ class SecurityViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 enteredPin = it.enteredPin.dropLast(1),
-                errorMessage = null,
+                error = null,
             )
         }
     }
@@ -110,7 +118,7 @@ class SecurityViewModel @Inject constructor(
         val current = _uiState.value
         if (!current.canSubmit) return
         val candidatePin = current.enteredPin
-        _uiState.update { it.copy(isVerifying = true, errorMessage = null) }
+        _uiState.update { it.copy(isVerifying = true, error = null) }
 
         viewModelScope.launch {
             when (val result = verifyPin(candidatePin)) {
@@ -119,7 +127,7 @@ class SecurityViewModel @Inject constructor(
                     it.copy(
                         enteredPin = "",
                         isVerifying = false,
-                        errorMessage = result.error.message,
+                        error = LockError.VerificationFailed(result.error),
                         pinShakeTrigger = it.pinShakeTrigger + 1,
                     )
                 }
@@ -134,7 +142,7 @@ class SecurityViewModel @Inject constructor(
             it.copy(
                 enteredPin = "",
                 isVerifying = false,
-                errorMessage = null,
+                error = null,
                 lockoutRemainingSeconds = 0,
                 unlocked = true,
             )
@@ -144,7 +152,7 @@ class SecurityViewModel @Inject constructor(
 
     fun onBiometricError(message: String) {
         if (_uiState.value.isLockedOut) return
-        _uiState.update { it.copy(errorMessage = message) }
+        _uiState.update { it.copy(error = LockError.BiometricError(message)) }
     }
 
     private fun applySecurityConfig(config: SecurityConfig) {
@@ -156,7 +164,7 @@ class SecurityViewModel @Inject constructor(
             countdownJob?.cancel()
             _uiState.update {
                 if (it.lockoutRemainingSeconds > 0) {
-                    it.copy(lockoutRemainingSeconds = 0, errorMessage = null)
+                    it.copy(lockoutRemainingSeconds = 0, error = null)
                 } else {
                     it
                 }
@@ -173,7 +181,7 @@ class SecurityViewModel @Inject constructor(
                     it.copy(
                         enteredPin = "",
                         isVerifying = false,
-                        errorMessage = null,
+                        error = null,
                         lockoutRemainingSeconds = 0,
                         unlocked = true,
                     )
@@ -182,17 +190,11 @@ class SecurityViewModel @Inject constructor(
             }
 
             is PinVerificationResult.Invalid -> {
-                val remaining = result.remainingAttemptsBeforeLockout
-                val message = if (remaining == 1) {
-                    "PIN incorrecto. Te queda 1 intento."
-                } else {
-                    "PIN incorrecto. Te quedan $remaining intentos."
-                }
                 _uiState.update {
                     it.copy(
                         enteredPin = "",
                         isVerifying = false,
-                        errorMessage = message,
+                        error = LockError.InvalidPin(result.remainingAttemptsBeforeLockout),
                         pinShakeTrigger = it.pinShakeTrigger + 1,
                     )
                 }
@@ -220,7 +222,7 @@ class SecurityViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             lockoutRemainingSeconds = 0,
-                            errorMessage = null,
+                            error = null,
                         )
                     }
                     break
@@ -229,7 +231,7 @@ class SecurityViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         lockoutRemainingSeconds = seconds,
-                        errorMessage = "Demasiados intentos. Espera ${seconds} s.",
+                        error = LockError.LockedOut(seconds),
                     )
                 }
                 delay(COUNTDOWN_TICK_MS)

@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,8 +44,10 @@ import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.MediaType
 import com.chjulian.journal.feature.entries.ui.formatDayNumber
 import com.chjulian.journal.feature.entries.ui.formatMonthShort
+import com.chjulian.journal.feature.entries.ui.localizedLabel
 import com.chjulian.journal.feature.entries.ui.resolveMediaItems
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -165,7 +168,7 @@ fun JournalEntryListRow(
                         )
                     } else if (entry.isDraft) {
                         Text(
-                            text = "Borrador sin título",
+                            text = stringResource(StringsR.string.entries_untitled_draft),
                             style = contentFonts.entryTitle.copy(
                                 fontSize = 16.sp,
                                 lineHeight = 20.sp,
@@ -194,21 +197,22 @@ fun JournalEntryListRow(
                         ) {
                             val mood = entry.mood
                             if (entry.isDraft) {
+                                val draftLabel = stringResource(StringsR.string.entries_badge_draft)
                                 Icon(
                                     imageVector = Icons.Rounded.EditNote,
-                                    contentDescription = "Borrador",
+                                    contentDescription = draftLabel,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
-                                    text = "Borrador",
+                                    text = draftLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
                                 )
                             } else if (mood != null) {
                                 Text(
-                                    text = mood.label,
+                                    text = mood.localizedLabel(),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
@@ -229,7 +233,7 @@ fun JournalEntryListRow(
                             if (hasSongs) {
                                 Icon(
                                     imageVector = Icons.Rounded.MusicNote,
-                                    contentDescription = "Canción adjunta",
+                                    contentDescription = stringResource(StringsR.string.entries_attachment_song_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(13.dp),
                                 )
@@ -237,7 +241,7 @@ fun JournalEntryListRow(
                             if (hasAudio) {
                                 Icon(
                                     imageVector = Icons.Rounded.GraphicEq,
-                                    contentDescription = "Audio adjunto",
+                                    contentDescription = stringResource(StringsR.string.entries_attachment_audio_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(13.dp),
                                 )
@@ -245,7 +249,7 @@ fun JournalEntryListRow(
                             if (hasDrawings) {
                                 Icon(
                                     imageVector = Icons.Rounded.Draw,
-                                    contentDescription = "Dibujo adjunto",
+                                    contentDescription = stringResource(StringsR.string.entries_attachment_drawing_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(13.dp),
                                 )
@@ -274,11 +278,13 @@ fun JournalEntryListRow(
                         } else {
                             Icons.Rounded.FavoriteBorder
                         },
-                        contentDescription = if (entry.isFavorite) {
-                            "Quitar de favoritos"
-                        } else {
-                            "Marcar como favorita"
-                        },
+                        contentDescription = stringResource(
+                            if (entry.isFavorite) {
+                                StringsR.string.entries_action_unfavorite
+                            } else {
+                                StringsR.string.entries_action_favorite
+                            },
+                        ),
                         tint = if (entry.isFavorite) {
                             MaterialTheme.colorScheme.primary
                         } else {

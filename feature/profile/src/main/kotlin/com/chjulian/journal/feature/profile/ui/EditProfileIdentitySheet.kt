@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +62,7 @@ import com.chjulian.journal.domain.model.ProfileAvatarIconKey
 import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.model.UserProfile
 import com.chjulian.journal.domain.usecase.UpdateProfileIdentityUseCase
+import com.chjulian.journal.resources.R as StringsR
 
 private val ShapeOptionCardShape = RoundedCornerShape(18.dp)
 private val IconOptionCardShape = RoundedCornerShape(16.dp)
@@ -111,7 +113,7 @@ internal fun EditProfileIdentitySheet(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = "Editar perfil",
+                text = stringResource(StringsR.string.profile_edit_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -185,7 +187,7 @@ internal fun EditProfileIdentitySheet(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Guardar",
+                    text = stringResource(StringsR.string.common_save),
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
@@ -233,9 +235,9 @@ private fun AvatarModeSelector(
 ) {
     val options = remember {
         listOf(
-            AvatarMode.INITIALS to "Iniciales",
-            AvatarMode.ICON to "Icono",
-            AvatarMode.PHOTO to "Foto",
+            AvatarMode.INITIALS to StringsR.string.profile_avatar_mode_initials,
+            AvatarMode.ICON to StringsR.string.profile_avatar_mode_icon,
+            AvatarMode.PHOTO to StringsR.string.profile_avatar_mode_photo,
         )
     }
     val colors = ToggleButtonDefaults.colors(
@@ -250,7 +252,7 @@ private fun AvatarModeSelector(
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEachIndexed { index, (mode, label) ->
+        options.forEachIndexed { index, (mode, labelRes) ->
             val shapes = when (index) {
                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                 options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -265,7 +267,7 @@ private fun AvatarModeSelector(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = label,
+                    text = stringResource(labelRes),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -297,7 +299,15 @@ private fun AvatarPhotoControls(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = if (hasPhoto) "Cambiar foto" else "Elegir foto")
+            Text(
+                text = stringResource(
+                    if (hasPhoto) {
+                        StringsR.string.profile_avatar_change_photo
+                    } else {
+                        StringsR.string.profile_avatar_choose_photo
+                    },
+                ),
+            )
         }
 
         if (hasPhoto) {
@@ -311,7 +321,7 @@ private fun AvatarPhotoControls(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = "Quitar")
+                Text(text = stringResource(StringsR.string.profile_avatar_remove_photo))
             }
         }
     }
@@ -326,7 +336,7 @@ private fun IconPickerRow(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Elige un icono",
+            text = stringResource(StringsR.string.profile_avatar_pick_icon),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -340,6 +350,7 @@ private fun IconPickerRow(
                 contentType = { "avatar_icon_option" },
             ) { option ->
                 val selected = selectedIconKey == option
+                val optionLabel = stringResource(option.labelRes())
                 Surface(
                     shape = IconOptionCardShape,
                     color = if (selected) {
@@ -361,7 +372,7 @@ private fun IconPickerRow(
                         .size(50.dp)
                         .clip(IconOptionCardShape)
                         .clickable { onSelectIconKey(option) }
-                        .semantics { contentDescription = option.label },
+                        .semantics { contentDescription = optionLabel },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -385,7 +396,7 @@ private fun AvatarShapePickerRow(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Forma del avatar",
+            text = stringResource(StringsR.string.profile_avatar_pick_shape),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -431,7 +442,7 @@ private fun AvatarShapePickerRow(
                             modifier = Modifier.size(32.dp),
                         ) {}
                         Text(
-                            text = option.label,
+                            text = stringResource(option.labelRes()),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (selected) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
@@ -460,22 +471,34 @@ private fun IdentityTextFields(
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text("Nombre") },
-            placeholder = { Text("¿Cómo te llamamos?") },
+            label = { Text(stringResource(StringsR.string.profile_name_label)) },
+            placeholder = { Text(stringResource(StringsR.string.profile_name_placeholder)) },
             singleLine = true,
             supportingText = {
-                Text("${name.length} / ${UpdateProfileIdentityUseCase.MAX_DISPLAY_NAME_LENGTH}")
+                Text(
+                    stringResource(
+                        StringsR.string.profile_counter,
+                        name.length,
+                        UpdateProfileIdentityUseCase.MAX_DISPLAY_NAME_LENGTH,
+                    ),
+                )
             },
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = motto,
             onValueChange = onMottoChange,
-            label = { Text("Lema personal") },
-            placeholder = { Text("Una frase que te acompañe") },
+            label = { Text(stringResource(StringsR.string.profile_motto_label)) },
+            placeholder = { Text(stringResource(StringsR.string.profile_motto_placeholder)) },
             maxLines = 3,
             supportingText = {
-                Text("${motto.length} / ${UpdateProfileIdentityUseCase.MAX_MOTTO_LENGTH}")
+                Text(
+                    stringResource(
+                        StringsR.string.profile_counter,
+                        motto.length,
+                        UpdateProfileIdentityUseCase.MAX_MOTTO_LENGTH,
+                    ),
+                )
             },
             modifier = Modifier.fillMaxWidth(),
         )

@@ -42,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
@@ -58,8 +59,10 @@ import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.MediaType
 import com.chjulian.journal.feature.entries.ui.extractChecklistPreview
 import com.chjulian.journal.feature.entries.ui.formatDayMonthShort
+import com.chjulian.journal.feature.entries.ui.localizedLabel
 import com.chjulian.journal.feature.entries.ui.resolveMediaItems
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
+import com.chjulian.journal.resources.R as StringsR
 import kotlin.math.roundToInt
 
 internal val EntryMasonryCardShape = RoundedCornerShape(22.dp)
@@ -161,7 +164,7 @@ fun JournalEntryMasonryCard(
                     .clip(EntryMasonryCardShape)
                     .combinedClickable(
                         onClick = onClick,
-                        onLongClickLabel = "Acciones rápidas de la entrada",
+                        onLongClickLabel = stringResource(StringsR.string.entries_masonry_long_press_label),
                         onLongClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onLongPress(cardBoundsInRoot)
@@ -206,7 +209,7 @@ fun JournalEntryMasonryCard(
                             )
                         } else if (entry.isDraft) {
                             Text(
-                                text = "Borrador sin título",
+                                text = stringResource(StringsR.string.entries_untitled_draft),
                                 style = contentFonts.entryTitle.copy(
                                     fontSize = 16.sp,
                                     lineHeight = 20.sp,
@@ -259,7 +262,7 @@ fun JournalEntryMasonryCard(
                                 }
                                 if (checklistRemaining > 0) {
                                     Text(
-                                        text = "+$checklistRemaining más",
+                                        text = stringResource(StringsR.string.entries_checklist_more, checklistRemaining),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -285,7 +288,7 @@ fun JournalEntryMasonryCard(
                             ) {
                                 if (entry.isDraft) {
                                     MasonryMiniPill(
-                                        text = "Borrador",
+                                        text = stringResource(StringsR.string.entries_badge_draft),
                                         icon = Icons.Rounded.EditNote,
                                         isAccent = true,
                                     )
@@ -299,7 +302,7 @@ fun JournalEntryMasonryCard(
                                     )
                                 } else if (mood != null) {
                                     MasonryMiniPill(
-                                        text = mood.label,
+                                        text = mood.localizedLabel(),
                                         icon = null,
                                         isAccent = false,
                                     )
@@ -329,7 +332,7 @@ fun JournalEntryMasonryCard(
                             if (hasAudio) {
                                 Icon(
                                     imageVector = Icons.Rounded.GraphicEq,
-                                    contentDescription = "Audio adjunto",
+                                    contentDescription = stringResource(StringsR.string.entries_attachment_audio_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -337,7 +340,7 @@ fun JournalEntryMasonryCard(
                             if (hasDrawings) {
                                 Icon(
                                     imageVector = Icons.Rounded.Draw,
-                                    contentDescription = "Dibujo adjunto",
+                                    contentDescription = stringResource(StringsR.string.entries_attachment_drawing_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -345,7 +348,7 @@ fun JournalEntryMasonryCard(
                             if (entry.isFavorite) {
                                 Icon(
                                     imageVector = Icons.Rounded.Favorite,
-                                    contentDescription = "Favorita",
+                                    contentDescription = stringResource(StringsR.string.entries_favorite_cd),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(15.dp),
                                 )

@@ -42,9 +42,11 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveShapeToken
 import com.chjulian.journal.designsystem.component.toMaterialShape
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.isActive
 
 private class CachedOutline {
@@ -255,7 +257,7 @@ internal fun OnboardingStepProgressBar(
         }
 
         TextButton(onClick = onSkip) {
-            Text(text = "Omitir")
+            Text(text = stringResource(StringsR.string.onboarding_skip))
         }
     }
 }

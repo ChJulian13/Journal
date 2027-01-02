@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -74,12 +75,13 @@ import com.chjulian.journal.domain.model.EntryColorTheme
 import com.chjulian.journal.domain.model.EntryFontStyle
 import com.chjulian.journal.domain.model.EntryLayoutStyle
 import com.chjulian.journal.domain.model.EntryStyle
+import com.chjulian.journal.resources.R as StringsR
 
-private enum class PersonalizationTab(val label: String) {
-    FONTS("Fuentes"),
-    COLORS("Colores"),
-    BACKGROUND("Fondo"),
-    LAYOUT("Diseño"),
+private enum class PersonalizationTab(val labelRes: Int) {
+    FONTS(StringsR.string.editor_style_tab_fonts),
+    COLORS(StringsR.string.editor_style_tab_colors),
+    BACKGROUND(StringsR.string.editor_style_tab_background),
+    LAYOUT(StringsR.string.editor_style_tab_layout),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -175,7 +177,7 @@ private fun PersonalizationHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Personalización",
+            text = stringResource(StringsR.string.editor_style_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -184,7 +186,7 @@ private fun PersonalizationHeader(
         )
         if (hasCustomStyle) {
             TextButton(onClick = onReset) {
-                Text(text = "Restablecer", maxLines = 1)
+                Text(text = stringResource(StringsR.string.editor_style_reset), maxLines = 1)
             }
         }
         Button(
@@ -192,7 +194,7 @@ private fun PersonalizationHeader(
             shapes = ButtonDefaults.shapes(),
             contentPadding = PaddingValues(start = 18.dp, top = 0.dp, end = 18.dp, bottom = 0.dp),
         ) {
-            Text(text = "Listo", maxLines = 1)
+            Text(text = stringResource(StringsR.string.common_done), maxLines = 1)
         }
     }
 }
@@ -245,6 +247,9 @@ private fun FontPreviewCard(
         resolveEntryPreviewFontFamily(fontStyle.toFontPreset())
     }
 
+    val fontLabel = stringResource(fontStyle.labelRes())
+    val fontCd = stringResource(StringsR.string.editor_style_font_cd, fontLabel)
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(cornerRadius),
@@ -255,7 +260,7 @@ private fun FontPreviewCard(
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
-                contentDescription = "Fuente ${fontStyle.label}"
+                contentDescription = fontCd
             },
     ) {
         Column(
@@ -271,7 +276,7 @@ private fun FontPreviewCard(
                 lineHeight = 34.sp,
             )
             Text(
-                text = fontStyle.label,
+                text = fontLabel,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -339,6 +344,8 @@ private fun ColorsPickerSection(
                 val checkedContainerColor = if (isDefault) scheme.secondaryContainer else scheme.primary
                 val checkedContentColor = if (isDefault) scheme.onSecondaryContainer else scheme.onPrimary
 
+                val themeLabel = stringResource(theme.labelRes())
+
                 ToggleButton(
                     checked = isSelected,
                     onCheckedChange = { onSelectColorTheme(theme) },
@@ -363,7 +370,7 @@ private fun ColorsPickerSection(
                                 Modifier.size(44.dp)
                             },
                         )
-                        .semantics { contentDescription = theme.label },
+                        .semantics { contentDescription = themeLabel },
                 ) {
                     if (isSelected) {
                         Icon(
@@ -373,7 +380,7 @@ private fun ColorsPickerSection(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = theme.label,
+                            text = themeLabel,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                         )
@@ -466,6 +473,9 @@ private fun BackgroundOptionCircle(
         label = "bg_option_border",
     )
 
+    val bgLabel = stringResource(style.labelRes())
+    val bgCd = stringResource(StringsR.string.editor_style_background_cd, bgLabel)
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -488,7 +498,7 @@ private fun BackgroundOptionCircle(
                     .semantics {
                         role = Role.RadioButton
                         this.selected = selected
-                        contentDescription = "Fondo ${style.label}"
+                        contentDescription = bgCd
                     },
             ) {
                 if (style == EntryBackgroundStyle.NONE) {
@@ -526,7 +536,7 @@ private fun BackgroundOptionCircle(
             }
         }
         Text(
-            text = style.label,
+            text = bgLabel,
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -578,6 +588,8 @@ private fun LayoutOptionCard(
         EntryLayoutStyle.MEDIA_FIRST -> Icons.Rounded.PhotoSizeSelectActual
     }
 
+    val layoutLabel = stringResource(layoutStyle.labelRes())
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
@@ -588,7 +600,7 @@ private fun LayoutOptionCard(
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
-                contentDescription = layoutStyle.label
+                contentDescription = layoutLabel
             },
     ) {
         Column(
@@ -602,7 +614,7 @@ private fun LayoutOptionCard(
                 modifier = Modifier.size(26.dp),
             )
             Text(
-                text = layoutStyle.label,
+                text = layoutLabel,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -648,7 +660,7 @@ private fun PersonalizationTabBar(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = tab.label,
+                    text = stringResource(tab.labelRes),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveConfirmDialog
 import com.chjulian.journal.designsystem.component.toMaterialShape
@@ -45,6 +46,7 @@ import com.chjulian.journal.domain.model.CollectionIconKey
 import com.chjulian.journal.domain.model.JournalCollection
 import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.usecase.SaveCollectionUseCase
+import com.chjulian.journal.resources.R as StringsR
 
 private val IconTileShape = RoundedCornerShape(16.dp)
 
@@ -99,7 +101,13 @@ internal fun CollectionEditorSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (editingCollection == null) "Nueva colección" else "Editar colección",
+                    text = stringResource(
+                        if (editingCollection == null) {
+                            StringsR.string.memories_collection_new
+                        } else {
+                            StringsR.string.memories_collection_edit
+                        },
+                    ),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -112,7 +120,7 @@ internal fun CollectionEditorSheet(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = selectedIcon.toImageVector(),
-                            contentDescription = selectedIcon.label,
+                            contentDescription = stringResource(selectedIcon.labelRes()),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -122,8 +130,8 @@ internal fun CollectionEditorSheet(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(SaveCollectionUseCase.MAX_NAME_LENGTH) },
-                label = { Text("Nombre") },
-                placeholder = { Text("Ej. Viajes de verano") },
+                label = { Text(stringResource(StringsR.string.memories_collection_name_label)) },
+                placeholder = { Text(stringResource(StringsR.string.memories_collection_name_placeholder)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -131,8 +139,8 @@ internal fun CollectionEditorSheet(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it.take(SaveCollectionUseCase.MAX_DESCRIPTION_LENGTH) },
-                label = { Text("Descripción (opcional)") },
-                placeholder = { Text("Qué recuerdos guardarás aquí") },
+                label = { Text(stringResource(StringsR.string.memories_collection_description_label)) },
+                placeholder = { Text(stringResource(StringsR.string.memories_collection_description_placeholder)) },
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -173,7 +181,13 @@ internal fun CollectionEditorSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = if (editingCollection == null) "Crear colección" else "Guardar cambios",
+                        text = stringResource(
+                            if (editingCollection == null) {
+                                StringsR.string.memories_collection_create
+                            } else {
+                                StringsR.string.memories_collection_save_changes
+                            },
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -195,7 +209,7 @@ internal fun CollectionEditorSheet(
                                 .padding(end = 8.dp)
                                 .size(18.dp),
                         )
-                        Text("Eliminar colección")
+                        Text(stringResource(StringsR.string.memories_collection_delete))
                     }
                 }
             }
@@ -204,9 +218,9 @@ internal fun CollectionEditorSheet(
 
     if (showDeleteConfirm && editingCollection != null) {
         ExpressiveConfirmDialog(
-            title = "Eliminar colección",
-            message = "Se eliminará \"${editingCollection.name}\". Tus entradas del diario no se borrarán.",
-            confirmLabel = "Eliminar",
+            title = stringResource(StringsR.string.memories_collection_delete),
+            message = stringResource(StringsR.string.memories_collection_delete_message, editingCollection.name),
+            confirmLabel = stringResource(StringsR.string.common_delete),
             isDestructive = true,
             onConfirm = {
                 showDeleteConfirm = false
@@ -225,7 +239,7 @@ private fun CollectionIconGrid(
     val rows = remember { CollectionIconKey.entries.chunked(4) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Ícono",
+            text = stringResource(StringsR.string.memories_collection_icon_label),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -256,6 +270,7 @@ private fun CollectionIconGrid(
                         },
                         modifier = Modifier.weight(1f),
                     ) {
+                        val iconLabel = stringResource(iconKey.labelRes())
                         Column(
                             modifier = Modifier.padding(vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -263,11 +278,11 @@ private fun CollectionIconGrid(
                         ) {
                             Icon(
                                 imageVector = iconKey.toImageVector(),
-                                contentDescription = iconKey.label,
+                                contentDescription = iconLabel,
                                 modifier = Modifier.size(22.dp),
                             )
                             Text(
-                                text = iconKey.label,
+                                text = iconLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                             )
@@ -288,7 +303,7 @@ private fun CollectionShapeRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Forma",
+            text = stringResource(StringsR.string.memories_collection_shape_label),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -311,7 +326,7 @@ private fun CollectionShapeRow(
                         if (isSelected) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = shapeOption.label,
+                                contentDescription = stringResource(shapeOption.labelRes()),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -329,7 +344,7 @@ private fun CollectionColorRow(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Color",
+            text = stringResource(StringsR.string.memories_collection_color_label),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -357,7 +372,7 @@ private fun CollectionColorRow(
                         if (isSelected) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,
-                                contentDescription = "Color seleccionado",
+                                contentDescription = stringResource(StringsR.string.memories_collection_color_selected_cd),
                                 tint = collectionContentColor(swatchColor),
                                 modifier = Modifier.size(18.dp),
                             )

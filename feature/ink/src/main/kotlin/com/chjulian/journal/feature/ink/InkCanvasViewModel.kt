@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.ink
 
+import androidx.annotation.StringRes
 import androidx.ink.brush.Brush
 import androidx.ink.geometry.AffineTransform
 import androidx.ink.geometry.ImmutableVec
@@ -12,6 +13,7 @@ import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.core.time.IdGenerator
 import com.chjulian.journal.domain.model.InkDrawing
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -32,7 +34,7 @@ data class InkCanvasUiState(
     val selectedColorLong: Long = InkPalette.defaultColorLong,
     val brushSize: Float = InkPalette.defaultBrushSize,
     val isSaving: Boolean = false,
-    val errorMessage: String? = null,
+    @param:StringRes val errorMessageRes: Int? = null,
 )
 
 @HiltViewModel
@@ -72,7 +74,7 @@ class InkCanvasViewModel @Inject constructor(
     }
 
     fun selectTool(tool: InkTool) {
-        _uiState.update { it.copy(activeTool = tool, errorMessage = null) }
+        _uiState.update { it.copy(activeTool = tool, errorMessageRes = null) }
     }
 
     fun selectColor(colorLong: Long) {
@@ -85,14 +87,14 @@ class InkCanvasViewModel @Inject constructor(
             state.copy(
                 selectedColorLong = colorLong,
                 activeTool = nextTool,
-                errorMessage = null,
+                errorMessageRes = null,
             )
         }
     }
 
     fun selectBrushSize(size: Float) {
         val safeSize = size.coerceAtLeast(1f)
-        _uiState.update { it.copy(brushSize = safeSize, errorMessage = null) }
+        _uiState.update { it.copy(brushSize = safeSize, errorMessageRes = null) }
     }
 
     fun updateCanvasSize(width: Float, height: Float) {
@@ -113,7 +115,7 @@ class InkCanvasViewModel @Inject constructor(
                     canUndo = false,
                     canRedo = false,
                     isSaving = false,
-                    errorMessage = null,
+                    errorMessageRes = null,
                 )
             }
             return
@@ -131,7 +133,7 @@ class InkCanvasViewModel @Inject constructor(
                     canUndo = false,
                     canRedo = false,
                     isSaving = false,
-                    errorMessage = null,
+                    errorMessageRes = null,
                 )
             }
         }
@@ -201,7 +203,7 @@ class InkCanvasViewModel @Inject constructor(
         if (currentState.isSaving) return
         if (currentState.strokes.isEmpty()) {
             _uiState.update {
-                it.copy(errorMessage = "Dibuja al menos un trazo antes de guardar.")
+                it.copy(errorMessageRes = StringsR.string.ink_error_empty_canvas)
             }
             return
         }
@@ -213,7 +215,7 @@ class InkCanvasViewModel @Inject constructor(
         val jsonFile = File(filesDirPath, "$MEDIA_ROOT_DIR/$jsonRelativePath")
         val previewFile = File(filesDirPath, "$MEDIA_ROOT_DIR/$previewRelativePath")
 
-        _uiState.update { it.copy(drawingId = drawingId, isSaving = true, errorMessage = null) }
+        _uiState.update { it.copy(drawingId = drawingId, isSaving = true, errorMessageRes = null) }
 
         viewModelScope.launch {
             try {
@@ -232,13 +234,13 @@ class InkCanvasViewModel @Inject constructor(
                     strokeCount = strokesSnapshot.size,
                     createdAtEpochMs = existingCreatedAtEpochMs ?: clock.nowEpochMillis(),
                 )
-                _uiState.update { it.copy(isSaving = false, errorMessage = null) }
+                _uiState.update { it.copy(isSaving = false, errorMessageRes = null) }
                 onSaved(savedDrawing)
             } catch (_: Throwable) {
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = "No se pudo guardar el dibujo. Inténtalo de nuevo.",
+                        errorMessageRes = StringsR.string.ink_error_save_failed,
                     )
                 }
             }
@@ -246,7 +248,7 @@ class InkCanvasViewModel @Inject constructor(
     }
 
     fun dismissError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(errorMessageRes = null) }
     }
 
     private fun seedHistory(initialStrokes: List<Stroke>) {
@@ -275,7 +277,7 @@ class InkCanvasViewModel @Inject constructor(
                 strokes = history[historyIndex],
                 canUndo = historyIndex > 0,
                 canRedo = historyIndex < history.lastIndex,
-                errorMessage = null,
+                errorMessageRes = null,
             )
         }
     }

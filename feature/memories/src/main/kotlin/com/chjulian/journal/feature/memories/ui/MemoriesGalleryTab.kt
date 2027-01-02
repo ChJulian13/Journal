@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -54,9 +55,11 @@ import com.chjulian.journal.designsystem.component.ExpressiveMediaViewerDialog
 import com.chjulian.journal.designsystem.component.MediaItemUi
 import com.chjulian.journal.domain.model.GalleryMemoryItem
 import com.chjulian.journal.feature.memories.GalleryMediaFilter
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 private val GalleryThumbShape = RoundedCornerShape(14.dp)
 private val GalleryGridSpacing = 5.dp
@@ -166,11 +169,13 @@ internal fun MemoriesGalleryTab(
             contentPadding.calculateEndPadding(layoutDirection)
         val availableWidthDp = (maxWidth - horizontalInsets).coerceAtLeast(200.dp)
 
-        val monthGroups = remember(indexedItems, aspectRatios, availableWidthDp) {
+        val locale = Locale.getDefault()
+        val monthGroups = remember(indexedItems, aspectRatios, availableWidthDp, locale) {
             buildMonthGroups(
                 indexedItems = indexedItems,
                 aspectRatios = aspectRatios,
                 availableWidthDp = availableWidthDp,
+                locale = locale,
             )
         }
 
@@ -202,25 +207,29 @@ internal fun MemoriesGalleryTab(
                     key = "gallery_empty_state",
                     contentType = "gallery_empty_state",
                 ) {
-                    val (title, body) = when (activeFilter) {
+                    val (titleRes, bodyRes) = when (activeFilter) {
                         GalleryMediaFilter.ALL ->
-                            "Tu galería está esperando" to
-                                "Añade fotos, videos o dibujos en tus entradas para revivirlos aquí."
+                            StringsR.string.memories_gallery_empty_all_title to
+                                StringsR.string.memories_gallery_empty_all_body
                         GalleryMediaFilter.PHOTOS ->
-                            "Sin fotos todavía" to
-                                "Las imágenes que adjuntes en tus entradas aparecerán agrupadas por mes."
+                            StringsR.string.memories_gallery_empty_photos_title to
+                                StringsR.string.memories_gallery_empty_photos_body
                         GalleryMediaFilter.VIDEOS ->
-                            "Sin videos todavía" to
-                                "Guarda momentos en video en tu diario para verlos en este espacio."
+                            StringsR.string.memories_gallery_empty_videos_title to
+                                StringsR.string.memories_gallery_empty_videos_body
                         GalleryMediaFilter.DRAWINGS ->
-                            "Sin dibujos todavía" to
-                                "Crea trazos a mano alzada en una entrada para coleccionarlos aquí."
+                            StringsR.string.memories_gallery_empty_drawings_title to
+                                StringsR.string.memories_gallery_empty_drawings_body
                     }
                     ExpressiveEmptyState(
                         icon = Icons.Rounded.PhotoLibrary,
-                        title = title,
-                        body = body,
-                        actionLabel = if (activeFilter == GalleryMediaFilter.ALL) "Nueva entrada" else null,
+                        title = stringResource(titleRes),
+                        body = stringResource(bodyRes),
+                        actionLabel = if (activeFilter == GalleryMediaFilter.ALL) {
+                            stringResource(StringsR.string.memories_new_entry)
+                        } else {
+                            null
+                        },
                         onAction = if (activeFilter == GalleryMediaFilter.ALL) onCreateEntry else null,
                     )
                 }
@@ -259,7 +268,7 @@ internal fun MemoriesGalleryTab(
                 items = viewerItems,
                 initialIndex = index,
                 onDismiss = { viewerStartIndex = null },
-                bottomActionLabel = "Ver entrada",
+                bottomActionLabel = stringResource(StringsR.string.memories_view_entry),
                 onBottomAction = { mediaItem ->
                     entryIdByItemId[mediaItem.id]?.let { entryId ->
                         viewerStartIndex = null
@@ -275,6 +284,7 @@ private fun buildMonthGroups(
     indexedItems: List<IndexedGalleryItem>,
     aspectRatios: Map<String, Float>,
     availableWidthDp: Dp,
+    locale: Locale,
 ): List<GalleryMonthGroup> {
     val targetAspectSum = (availableWidthDp.value / TargetRowHeight.value).coerceAtLeast(1.8f)
     val baseMaxItems = if (availableWidthDp > 560.dp) 5 else 3
@@ -298,7 +308,7 @@ private fun buildMonthGroups(
             )
             GalleryMonthGroup(
                 key = "month_$yearMonth",
-                title = formatMonthYear(yearMonth),
+                title = formatMonthYear(yearMonth, locale),
                 rows = rows,
             )
         }
@@ -383,7 +393,7 @@ private fun GalleryFilterRow(
                 onClick = { onSelectFilter(filter) },
                 label = {
                     Text(
-                        text = filter.label,
+                        text = stringResource(filter.labelRes),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 },
@@ -447,7 +457,9 @@ private fun GalleryThumbnailTile(
         if (modelFile != null) {
             AsyncImage(
                 model = modelFile,
-                contentDescription = indexed.item.entryTitle.ifBlank { "Recuerdo visual" },
+                contentDescription = indexed.item.entryTitle.ifBlank {
+                    stringResource(StringsR.string.memories_gallery_item_cd)
+                },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -470,7 +482,13 @@ private fun GalleryThumbnailTile(
                         } else {
                             Icons.Rounded.Brush
                         },
-                        contentDescription = if (indexed.item.isVideo) "Video" else "Dibujo",
+                        contentDescription = stringResource(
+                            if (indexed.item.isVideo) {
+                                StringsR.string.memories_gallery_video_cd
+                            } else {
+                                StringsR.string.memories_gallery_drawing_cd
+                            },
+                        ),
                         modifier = Modifier.size(15.dp),
                     )
                 }

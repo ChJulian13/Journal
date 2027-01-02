@@ -31,9 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedList
 import com.chjulian.journal.designsystem.component.SegmentedListRow
+import com.chjulian.journal.domain.model.SongReference
+import com.chjulian.journal.resources.R as StringsR
 
 private data class AddElementOption(
     val id: String,
@@ -58,9 +62,35 @@ fun AddElementBottomSheet(
     onOpenSongPicker: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val takePhotoTitle = stringResource(StringsR.string.editor_add_take_photo)
+    val pickMediaTitle = stringResource(StringsR.string.editor_add_pick_media)
+    val recordAudioTitle = stringResource(StringsR.string.editor_add_record_audio)
+    val addSongTitle = stringResource(StringsR.string.editor_add_song)
+    val addSongSubtitle = if (canAddSong) {
+        stringResource(StringsR.string.editor_add_song_subtitle)
+    } else {
+        pluralStringResource(
+            StringsR.plurals.editor_song_max_reached,
+            SongReference.MAX_PER_ENTRY,
+            SongReference.MAX_PER_ENTRY,
+        )
+    }
+    val drawTitle = stringResource(StringsR.string.editor_add_draw)
+    val healthTitle = stringResource(StringsR.string.editor_add_health)
+    val locationTitle = stringResource(StringsR.string.editor_add_location)
+    val collectionsTitle = stringResource(StringsR.string.editor_add_collections)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val options = remember(
         canAddSong,
+        takePhotoTitle,
+        pickMediaTitle,
+        recordAudioTitle,
+        addSongTitle,
+        addSongSubtitle,
+        drawTitle,
+        healthTitle,
+        locationTitle,
+        collectionsTitle,
         onTakePhoto,
         onPickMedia,
         onRecordAudio,
@@ -73,51 +103,51 @@ fun AddElementBottomSheet(
         listOf(
             AddElementOption(
                 id = "take_photo",
-                title = "Tomar una foto",
+                title = takePhotoTitle,
                 icon = Icons.Rounded.PhotoCamera,
                 onSelect = onTakePhoto,
             ),
             AddElementOption(
                 id = "pick_media",
-                title = "Agregar foto o video",
+                title = pickMediaTitle,
                 icon = Icons.Rounded.AddPhotoAlternate,
                 onSelect = onPickMedia,
             ),
             AddElementOption(
                 id = "record_audio",
-                title = "Grabar audio nuevo",
+                title = recordAudioTitle,
                 icon = Icons.Rounded.Mic,
                 onSelect = onRecordAudio,
             ),
             AddElementOption(
                 id = "song",
-                title = "Agregar canción",
-                subtitle = if (canAddSong) "Spotify o YouTube Music" else "Máximo 5 canciones",
+                title = addSongTitle,
+                subtitle = addSongSubtitle,
                 icon = Icons.Rounded.MusicNote,
                 enabled = canAddSong,
                 onSelect = onOpenSongPicker,
             ),
             AddElementOption(
                 id = "draw",
-                title = "Dibujar a mano alzada",
+                title = drawTitle,
                 icon = Icons.Rounded.Draw,
                 onSelect = onOpenDrawing,
             ),
             AddElementOption(
                 id = "health",
-                title = "Agregar actividad de Health Connect",
+                title = healthTitle,
                 icon = Icons.Rounded.Favorite,
                 onSelect = onOpenHealth,
             ),
             AddElementOption(
                 id = "location",
-                title = "Agregar ubicación y mapa",
+                title = locationTitle,
                 icon = Icons.Rounded.LocationOn,
                 onSelect = onOpenLocation,
             ),
             AddElementOption(
                 id = "collections",
-                title = "Agregar a colección",
+                title = collectionsTitle,
                 icon = Icons.Rounded.CollectionsBookmark,
                 onSelect = onOpenCollections,
             ),
@@ -140,7 +170,7 @@ fun AddElementBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Agregar elemento",
+                    text = stringResource(StringsR.string.editor_add_element_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -151,7 +181,7 @@ fun AddElementBottomSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Cerrar",
+                        contentDescription = stringResource(StringsR.string.common_close),
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.profile
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chjulian.journal.core.result.Try
@@ -24,6 +25,7 @@ import com.chjulian.journal.domain.usecase.SyncWeeklyGoalHistoryUseCase
 import com.chjulian.journal.domain.usecase.UpdateProfileIdentityUseCase
 import com.chjulian.journal.domain.usecase.UpdateSelectedGoalsUseCase
 import com.chjulian.journal.domain.usecase.UpdateWeeklyGoalUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,11 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+sealed interface ProfileStatusMessage {
+    data class Resource(@StringRes val resId: Int) : ProfileStatusMessage
+    data class Text(val value: String) : ProfileStatusMessage
+}
 
 // Not annotated @Immutable / @Stable because ProfileOverview holds collection properties.
 data class ProfileUiState(
@@ -44,7 +51,7 @@ data class ProfileUiState(
     val showEditIdentitySheet: Boolean = false,
     val showStorageSheet: Boolean = false,
     val isImportingAvatar: Boolean = false,
-    val statusMessage: String? = null,
+    val statusMessage: ProfileStatusMessage? = null,
 )
 
 @HiltViewModel
@@ -138,12 +145,12 @@ class ProfileViewModel @Inject constructor(
                 is Try.Success -> _uiState.update {
                     it.copy(
                         showEditIdentitySheet = false,
-                        statusMessage = "Perfil actualizado.",
+                        statusMessage = ProfileStatusMessage.Resource(StringsR.string.profile_status_updated),
                     )
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = ProfileStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -158,7 +165,7 @@ class ProfileViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isImportingAvatar = false,
-                            statusMessage = "Foto de perfil actualizada.",
+                            statusMessage = ProfileStatusMessage.Resource(StringsR.string.profile_status_photo_updated),
                         )
                     }
                     refreshStorage()
@@ -167,7 +174,7 @@ class ProfileViewModel @Inject constructor(
                 is Try.Failure -> _uiState.update {
                     it.copy(
                         isImportingAvatar = false,
-                        statusMessage = result.error.message,
+                        statusMessage = ProfileStatusMessage.Text(result.error.message),
                     )
                 }
             }
@@ -179,13 +186,15 @@ class ProfileViewModel @Inject constructor(
             when (val result = clearProfileAvatar()) {
                 is Try.Success -> {
                     _uiState.update {
-                        it.copy(statusMessage = "Foto de perfil eliminada.")
+                        it.copy(
+                            statusMessage = ProfileStatusMessage.Resource(StringsR.string.profile_status_photo_removed),
+                        )
                     }
                     refreshStorage()
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = ProfileStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -203,7 +212,7 @@ class ProfileViewModel @Inject constructor(
                 is Try.Failure -> _uiState.update { state ->
                     state.copy(
                         overview = state.overview.copy(selectedGoals = previous),
-                        statusMessage = result.error.message,
+                        statusMessage = ProfileStatusMessage.Text(result.error.message),
                     )
                 }
             }
@@ -222,7 +231,7 @@ class ProfileViewModel @Inject constructor(
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = ProfileStatusMessage.Text(result.error.message))
                 }
             }
         }

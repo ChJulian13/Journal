@@ -177,9 +177,9 @@ class InkCanvasViewModelTest {
         )
 
         assertFalse(callbackInvoked)
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
         viewModel.dismissError()
-        assertEquals(null, viewModel.uiState.value.errorMessage)
+        assertEquals(null, viewModel.uiState.value.errorMessageRes)
     }
 
     @Test

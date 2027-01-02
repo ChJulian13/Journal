@@ -7,6 +7,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.chjulian.journal.domain.model.SecurityConfig
+import com.chjulian.journal.resources.R as StringsR
 
 internal enum class SensitiveAuthMethod {
     APP_BIOMETRIC_WITH_PIN_FALLBACK,
@@ -86,7 +87,7 @@ internal object SensitiveActionAuthHelper {
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setNegativeButtonText("Usar PIN")
+            .setNegativeButtonText(activity.getString(StringsR.string.backup_auth_use_pin))
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
 

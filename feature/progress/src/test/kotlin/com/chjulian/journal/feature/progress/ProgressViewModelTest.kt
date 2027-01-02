@@ -99,6 +99,7 @@ class ProgressViewModelTest {
                 displayedMonth = any(),
                 today = any(),
                 zoneId = any(),
+                locale = any(),
             )
         } returns flowOf(emptySnapshot)
 
@@ -129,6 +130,7 @@ class ProgressViewModelTest {
                 displayedMonth = any(),
                 today = any(),
                 zoneId = any(),
+                locale = any(),
             )
         } returns flowOf(populatedSnapshot(ProgressPeriod.MONTH))
         every {
@@ -137,6 +139,7 @@ class ProgressViewModelTest {
                 displayedMonth = any(),
                 today = any(),
                 zoneId = any(),
+                locale = any(),
             )
         } returns flowOf(populatedSnapshot(ProgressPeriod.WEEK))
 
@@ -167,6 +170,7 @@ class ProgressViewModelTest {
                     displayedMonth = any(),
                     today = any(),
                     zoneId = any(),
+                    locale = any(),
                 )
             }
 
@@ -183,6 +187,7 @@ class ProgressViewModelTest {
                 displayedMonth = any(),
                 today = any(),
                 zoneId = any(),
+                locale = any(),
             )
         } returns flowOf(populatedSnapshot(ProgressPeriod.MONTH))
 
@@ -215,6 +220,7 @@ class ProgressViewModelTest {
                     displayedMonth = currentMonth.minusMonths(1),
                     today = any(),
                     zoneId = any(),
+                    locale = any(),
                 )
             }
             verify(exactly = 1) {
@@ -223,6 +229,7 @@ class ProgressViewModelTest {
                     displayedMonth = currentMonth.plusMonths(1),
                     today = any(),
                     zoneId = any(),
+                    locale = any(),
                 )
             }
 
@@ -250,6 +257,7 @@ class ProgressViewModelTest {
                 displayedMonth = any(),
                 today = any(),
                 zoneId = any(),
+                locale = any(),
             )
         } returns flowOf(populatedSnapshot(ProgressPeriod.MONTH))
         every { observeHabitMoodCorrelationsUseCase(any()) } returns flowOf(sampleCorrelations)

@@ -59,6 +59,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,7 @@ import com.chjulian.journal.designsystem.component.SegmentedListSectionHeader
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.ReminderConfig
 import com.chjulian.journal.domain.model.UserGoal
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -95,18 +98,18 @@ internal fun IntentionsRhythmStep(
     ) {
         OnboardingStepEyebrow(
             icon = Icons.Rounded.TrackChanges,
-            label = "PASO 4 DE 5 · INTENCIÓN Y RITMO",
+            label = stringResource(StringsR.string.onboarding_intentions_eyebrow),
             shapeToken = ExpressiveShapeToken.CLOVER_4,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Tu intención y ritmo",
+                text = stringResource(StringsR.string.onboarding_intentions_title),
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Personaliza tus sugerencias diarias y tu meta semanal.",
+                text = stringResource(StringsR.string.onboarding_intentions_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,7 +117,7 @@ internal fun IntentionsRhythmStep(
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "¿Qué te gustaría cultivar?",
+                text = stringResource(StringsR.string.onboarding_goals_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -129,7 +132,7 @@ internal fun IntentionsRhythmStep(
                         onClick = { onToggleGoal(goal) },
                         label = {
                             Text(
-                                text = goal.label,
+                                text = goal.localizedLabel(),
                                 maxLines = 1,
                             )
                         },
@@ -185,11 +188,13 @@ private fun StartDestinationOnboardingCard(
         checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     )
-    val helperText = if (startDestination == AppStartDestination.NEW_ENTRY) {
-        "Al abrir Journal irás directo a escribir una nueva entrada."
-    } else {
-        "Al abrir Journal verás primero tu lista de entradas."
-    }
+    val helperText = stringResource(
+        if (startDestination == AppStartDestination.NEW_ENTRY) {
+            StringsR.string.onboarding_start_dest_helper_new_entry
+        } else {
+            StringsR.string.onboarding_start_dest_helper_home
+        },
+    )
 
     Surface(
         shape = SegmentedListDefaults.CardShape,
@@ -201,7 +206,7 @@ private fun StartDestinationOnboardingCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "Al abrir la app",
+                text = stringResource(StringsR.string.onboarding_start_dest_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -225,7 +230,7 @@ private fun StartDestinationOnboardingCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Inicio",
+                        text = stringResource(StringsR.string.onboarding_start_dest_home),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -247,7 +252,7 @@ private fun StartDestinationOnboardingCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Nueva nota",
+                        text = stringResource(StringsR.string.onboarding_start_dest_new_entry),
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -277,12 +282,18 @@ private fun WeeklyGoalSelectorCard(
         checkedContainerColor = MaterialTheme.colorScheme.primary,
         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
     )
-    val badgeLabel = if (weeklyGoalDays == 7) "Todos los días" else "$weeklyGoalDays días/semana"
-    val helperText = when (weeklyGoalDays) {
-        in 1..2 -> "Paso a paso, sin presión."
-        in 3..5 -> "Equilibrio ideal para crear el hábito."
-        else -> "Constancia diaria para ver resultados rápidos."
+    val badgeLabel = if (weeklyGoalDays == 7) {
+        stringResource(StringsR.string.onboarding_weekly_goal_every_day)
+    } else {
+        pluralStringResource(StringsR.plurals.onboarding_weekly_goal_days_per_week, weeklyGoalDays, weeklyGoalDays)
     }
+    val helperText = stringResource(
+        when (weeklyGoalDays) {
+            in 1..2 -> StringsR.string.onboarding_weekly_goal_helper_low
+            in 3..5 -> StringsR.string.onboarding_weekly_goal_helper_mid
+            else -> StringsR.string.onboarding_weekly_goal_helper_high
+        },
+    )
 
     Surface(
         shape = SegmentedListDefaults.CardShape,
@@ -299,7 +310,7 @@ private fun WeeklyGoalSelectorCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Meta semanal",
+                    text = stringResource(StringsR.string.onboarding_weekly_goal_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -361,14 +372,24 @@ private fun ReminderQuickPickerCard(
     onOpenSettings: () -> Unit,
     onSelectSlot: (String?) -> Unit,
 ) {
-    val options = remember {
-        listOf(
-            null to "Ahora no",
-            ReminderConfig.SLOT_MORNING to "Mañana · 07:30",
-            ReminderConfig.SLOT_AFTERNOON to "Tarde · 14:00",
-            ReminderConfig.SLOT_EVENING to "Noche · 21:00",
-        )
-    }
+    val options = listOf(
+        null to stringResource(StringsR.string.onboarding_reminder_not_now),
+        ReminderConfig.SLOT_MORNING to stringResource(
+            StringsR.string.onboarding_reminder_slot_time,
+            stringResource(StringsR.string.reminder_slot_morning),
+            "07:30",
+        ),
+        ReminderConfig.SLOT_AFTERNOON to stringResource(
+            StringsR.string.onboarding_reminder_slot_time,
+            stringResource(StringsR.string.reminder_slot_afternoon),
+            "14:00",
+        ),
+        ReminderConfig.SLOT_EVENING to stringResource(
+            StringsR.string.onboarding_reminder_slot_time,
+            stringResource(StringsR.string.reminder_slot_evening),
+            "21:00",
+        ),
+    )
 
     Surface(
         shape = SegmentedListDefaults.CardShape,
@@ -391,12 +412,12 @@ private fun ReminderQuickPickerCard(
                 )
                 Column {
                     Text(
-                        text = "Recordatorio diario (opcional)",
+                        text = stringResource(StringsR.string.onboarding_reminder_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Te enviaremos un aviso suave a esa hora",
+                        text = stringResource(StringsR.string.onboarding_reminder_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -491,7 +512,7 @@ internal fun PrivacyProtectionStep(
         val activity = context.findActivity()
         if (result.resultCode != Activity.RESULT_OK || activity == null) {
             pendingPassphrase = ""
-            authError = "Autorización de Google Drive cancelada."
+            authError = context.getString(StringsR.string.backup_drive_auth_cancelled)
             return@rememberLauncherForActivityResult
         }
         when (val outcome = DriveAuthorizationHelper.handleAuthorizationResult(activity, result.data)) {
@@ -518,7 +539,7 @@ internal fun PrivacyProtectionStep(
     fun startDriveBackup(passphrase: String) {
         val activity = context.findActivity()
         if (activity == null) {
-            authError = "No se pudo iniciar la autorización de Google Drive."
+            authError = context.getString(StringsR.string.backup_drive_auth_start_failed)
             return
         }
         authError = null
@@ -551,7 +572,7 @@ internal fun PrivacyProtectionStep(
     if (cloudBackupEnabled && showPassphraseDialog) {
         BackupPassphraseDialog(
             mode = BackupPassphraseMode.CREATE,
-            description = "Crea una contraseña para proteger tu copia privada en Google Drive. La necesitarás si alguna vez recuperas tu diario en otro teléfono.",
+            description = stringResource(StringsR.string.onboarding_backup_passphrase_desc),
             onConfirm = { passphrase ->
                 showPassphraseDialog = false
                 startDriveBackup(passphrase)
@@ -568,35 +589,37 @@ internal fun PrivacyProtectionStep(
     ) {
         OnboardingStepEyebrow(
             icon = Icons.Rounded.Shield,
-            label = if (cloudBackupEnabled) {
-                "PASO 5 DE 5 · PRIVACIDAD Y RESPALDO"
-            } else {
-                "PASO 5 DE 5 · PRIVACIDAD"
-            },
+            label = stringResource(
+                if (cloudBackupEnabled) {
+                    StringsR.string.onboarding_privacy_eyebrow_with_backup
+                } else {
+                    StringsR.string.onboarding_privacy_eyebrow
+                },
+            ),
             shapeToken = ExpressiveShapeToken.SOFT_BURST,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Protege tu diario",
+                text = stringResource(StringsR.string.onboarding_privacy_title),
                 style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Todo se guarda localmente en tu teléfono. Puedes añadir una capa extra ahora o después.",
+                text = stringResource(StringsR.string.onboarding_privacy_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         SettingsMasterSwitchBanner(
-            title = "Bloqueo con PIN",
+            title = stringResource(StringsR.string.settings_pin_lock_title),
             checked = enableAppLock,
             onCheckedChange = onAppLockChange,
         )
 
         SettingsSectionDescription(
-            text = "Protege tus entradas con un código de acceso y evita que se muestren en capturas o al cambiar de aplicación.",
+            text = stringResource(StringsR.string.settings_security_description),
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
@@ -605,8 +628,8 @@ internal fun PrivacyProtectionStep(
                     index = 0,
                     count = privacyCount,
                     leadingIcon = Icons.Rounded.Fingerprint,
-                    title = "Desbloqueo biométrico",
-                    subtitle = "Usa huella o rostro como alternativa al PIN",
+                    title = stringResource(StringsR.string.settings_biometric_title),
+                    subtitle = stringResource(StringsR.string.settings_biometric_subtitle),
                     checked = biometricEnabled,
                     onCheckedChange = onBiometricChange,
                 )
@@ -615,8 +638,8 @@ internal fun PrivacyProtectionStep(
                 index = if (showBiometric) 1 else 0,
                 count = privacyCount,
                 leadingIcon = Icons.Rounded.ScreenshotMonitor,
-                title = "Privacidad en pantalla",
-                subtitle = "Bloquea capturas y oculta tus notas al cambiar de app",
+                title = stringResource(StringsR.string.settings_screen_privacy_title),
+                subtitle = stringResource(StringsR.string.settings_screen_privacy_subtitle),
                 checked = enableFlagSecure,
                 onCheckedChange = onFlagSecureChange,
             )
@@ -624,7 +647,7 @@ internal fun PrivacyProtectionStep(
 
         if (cloudBackupEnabled) {
             Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
-                SegmentedListSectionHeader(title = "Copia de seguridad")
+                SegmentedListSectionHeader(title = stringResource(StringsR.string.onboarding_backup_section_title))
 
                 val activeError = authError ?: cloudBackupError
                 if (activeError != null) {
@@ -656,7 +679,7 @@ internal fun PrivacyProtectionStep(
                             },
                         ) {
                             Text(
-                                text = "OK",
+                                text = stringResource(StringsR.string.common_ok),
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }
@@ -674,7 +697,7 @@ internal fun PrivacyProtectionStep(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Protegiendo y subiendo tu primera copia…",
+                                text = stringResource(StringsR.string.onboarding_backup_working),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -685,16 +708,20 @@ internal fun PrivacyProtectionStep(
                     SegmentedListRow(
                         index = 0,
                         count = backupCount,
-                        title = if (isCloudBackupConnected) {
-                            "Conectada a Google Drive"
-                        } else {
-                            "Conectar con Google Drive"
-                        },
-                        subtitle = if (isCloudBackupConnected) {
-                            "Tu primera copia privada ya está guardada. Toca para actualizarla."
-                        } else {
-                            "Guarda una copia privada protegida con contraseña en tu cuenta de Google"
-                        },
+                        title = stringResource(
+                            if (isCloudBackupConnected) {
+                                StringsR.string.onboarding_backup_connected_title
+                            } else {
+                                StringsR.string.onboarding_backup_connect_title
+                            },
+                        ),
+                        subtitle = stringResource(
+                            if (isCloudBackupConnected) {
+                                StringsR.string.onboarding_backup_connected_subtitle
+                            } else {
+                                StringsR.string.onboarding_backup_connect_subtitle
+                            },
+                        ),
                         leadingIcon = if (isCloudBackupConnected) {
                             Icons.Rounded.CloudDone
                         } else {
@@ -722,8 +749,8 @@ internal fun PrivacyProtectionStep(
                             index = 1,
                             count = backupCount,
                             leadingIcon = Icons.Rounded.Wifi,
-                            title = "Copia automática con Wi-Fi",
-                            subtitle = "Actualiza tu copia privada en segundo plano al conectarte a Wi-Fi",
+                            title = stringResource(StringsR.string.onboarding_backup_auto_wifi_title),
+                            subtitle = stringResource(StringsR.string.onboarding_backup_auto_wifi_subtitle),
                             checked = enableAutoBackupWifi,
                             onCheckedChange = onAutoBackupWifiChange,
                         )

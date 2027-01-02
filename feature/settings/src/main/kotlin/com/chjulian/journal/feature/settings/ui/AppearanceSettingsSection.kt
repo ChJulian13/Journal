@@ -10,6 +10,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
@@ -39,28 +41,35 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -77,10 +86,12 @@ import com.chjulian.journal.designsystem.theme.buildSeededColorScheme
 import com.chjulian.journal.designsystem.theme.resolveAppPreviewFontFamily
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.domain.model.EntriesLayoutMode
 import com.chjulian.journal.domain.model.MediaLayoutMode
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,6 +100,7 @@ fun AppearanceSettingsSection(
     colorScheme: AppColorScheme,
     pureBlackDark: Boolean,
     appFontFamily: AppFontFamily,
+    appLanguage: AppLanguage,
     entriesLayoutMode: EntriesLayoutMode,
     mediaLayoutMode: MediaLayoutMode,
     startDestination: AppStartDestination,
@@ -96,6 +108,7 @@ fun AppearanceSettingsSection(
     onColorSchemeChange: (AppColorScheme) -> Unit,
     onPureBlackDarkChange: (Boolean) -> Unit,
     onAppFontFamilyChange: (AppFontFamily) -> Unit,
+    onAppLanguageChange: (AppLanguage) -> Unit,
     onEntriesLayoutModeChange: (EntriesLayoutMode) -> Unit,
     onMediaLayoutModeChange: (MediaLayoutMode) -> Unit,
     onStartDestinationChange: (AppStartDestination) -> Unit,
@@ -113,7 +126,7 @@ fun AppearanceSettingsSection(
 
     Column(modifier = modifier.fillMaxWidth()) {
         SettingsSectionDescription(
-            text = "Personaliza los colores, la tipografía, el modo oscuro y cómo ves tus entradas en el diario.",
+            text = stringResource(StringsR.string.settings_appearance_description),
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -190,6 +203,13 @@ fun AppearanceSettingsSection(
             startDestination = startDestination,
             onStartDestinationChange = onStartDestinationChange,
         )
+
+        Spacer(modifier = Modifier.height(SegmentedListDefaults.SectionSpacing))
+
+        AppLanguageSegmentedCard(
+            selectedLanguage = appLanguage,
+            onLanguageSelected = onAppLanguageChange,
+        )
     }
 }
 
@@ -234,7 +254,7 @@ private fun ThemeModeSegmentedCard(
                     )
                 }
                 Text(
-                    text = "Tema",
+                    text = stringResource(StringsR.string.settings_theme_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -260,7 +280,7 @@ private fun ThemeModeSegmentedCard(
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(
-                            text = mode.label,
+                            text = mode.localizedLabel(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -283,8 +303,8 @@ private fun DynamicColorSegmentedRow(
         index = index,
         count = count,
         icon = Icons.Rounded.FormatColorFill,
-        title = "Color dinámico",
-        subtitle = "Adapta los colores del tema a tu fondo de pantalla",
+        title = stringResource(StringsR.string.settings_dynamic_color_title),
+        subtitle = stringResource(StringsR.string.settings_dynamic_color_subtitle),
         checked = isDynamic,
         onCheckedChange = onToggle,
     )
@@ -302,8 +322,8 @@ private fun PureBlackThemeSegmentedRow(
         index = index,
         count = count,
         icon = Icons.Rounded.Contrast,
-        title = "Tema negro",
-        subtitle = "Utilizar un tema oscuro negro puro",
+        title = stringResource(StringsR.string.settings_pure_black_title),
+        subtitle = stringResource(StringsR.string.settings_pure_black_subtitle),
         checked = pureBlackDark,
         onCheckedChange = onToggle,
     )
@@ -396,12 +416,12 @@ private fun ColorSchemePickerCard(
                 )
                 Column {
                     Text(
-                        text = "Esquema de colores",
+                        text = stringResource(StringsR.string.settings_color_scheme_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Color",
+                        text = stringResource(StringsR.string.settings_color_label),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -439,7 +459,7 @@ private fun ColorSchemePickerCard(
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = AppColorScheme.DYNAMIC.label,
+                                text = AppColorScheme.DYNAMIC.localizedLabel(),
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -470,6 +490,7 @@ private fun ColorSchemePickerCard(
                         checkedContentColor = swatchScheme.onPrimary,
                     )
 
+                    val schemeLabel = scheme.localizedLabel()
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = { if (it) onSchemeSelected(scheme) },
@@ -484,7 +505,7 @@ private fun ColorSchemePickerCard(
                             .height(44.dp)
                             .widthIn(min = 44.dp)
                             .animateContentSize(MaterialTheme.motionScheme.fastSpatialSpec())
-                            .semantics { contentDescription = scheme.label },
+                            .semantics { contentDescription = schemeLabel },
                     ) {
                         if (isSelected) {
                             Icon(
@@ -494,7 +515,7 @@ private fun ColorSchemePickerCard(
                             )
                             Spacer(modifier = Modifier.size(6.dp))
                             Text(
-                                text = scheme.label,
+                                text = schemeLabel,
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -533,12 +554,12 @@ private fun MediaLayoutSegmentedCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Diseño de multimedia",
+                    text = stringResource(StringsR.string.settings_media_layout_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Cómo se muestran las fotos en tu línea temporal",
+                    text = stringResource(StringsR.string.settings_media_layout_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -564,7 +585,7 @@ private fun MediaLayoutSegmentedCard(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = "Compacto",
+                        text = stringResource(StringsR.string.settings_media_layout_compact),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -585,7 +606,7 @@ private fun MediaLayoutSegmentedCard(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = "Completo",
+                        text = stringResource(StringsR.string.settings_media_layout_full),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -632,12 +653,12 @@ private fun AppFontPickerCard(
                 )
                 Column {
                     Text(
-                        text = "Tipografía",
+                        text = stringResource(StringsR.string.settings_font_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = selectedFont.label,
+                        text = selectedFont.localizedLabel(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -656,14 +677,14 @@ private fun AppFontPickerCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "Hoy escribo para recordar lo importante",
+                        text = stringResource(StringsR.string.settings_font_preview_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = previewFamily),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "Un espacio tranquilo para tus ideas y recuerdos.",
+                        text = stringResource(StringsR.string.settings_font_preview_body),
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = previewFamily),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -720,6 +741,10 @@ private fun AppFontOptionCard(
         resolveAppPreviewFontFamily(font.toFontPreset())
     }
 
+    val fontLabel = font.localizedLabel()
+    val fontTagline = font.localizedTagline()
+    val fontA11y = stringResource(StringsR.string.settings_font_a11y, fontLabel, fontTagline)
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(cornerRadius),
@@ -731,7 +756,7 @@ private fun AppFontOptionCard(
             .semantics {
                 role = Role.RadioButton
                 this.selected = selected
-                contentDescription = "Tipografía ${font.label}: ${font.tagline}"
+                contentDescription = fontA11y
             },
     ) {
         Column(
@@ -749,14 +774,14 @@ private fun AppFontOptionCard(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = font.label,
+                text = fontLabel,
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = font.tagline,
+                text = fontTagline,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                 color = subtitleColor,
                 textAlign = TextAlign.Center,
@@ -797,9 +822,9 @@ private fun EntriesLayoutSegmentedCard(
         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     )
     val description = when (entriesLayoutMode) {
-        EntriesLayoutMode.CARDS -> "Tarjetas amplias con fotos y detalles"
-        EntriesLayoutMode.LIST -> "Lista compacta para ver más entradas de un vistazo"
-        EntriesLayoutMode.MASONRY -> "Cuadrícula en columnas adaptada a cada nota"
+        EntriesLayoutMode.CARDS -> stringResource(StringsR.string.settings_entries_layout_cards_desc)
+        EntriesLayoutMode.LIST -> stringResource(StringsR.string.settings_entries_layout_list_desc)
+        EntriesLayoutMode.MASONRY -> stringResource(StringsR.string.settings_entries_layout_masonry_desc)
     }
 
     Surface(
@@ -813,7 +838,7 @@ private fun EntriesLayoutSegmentedCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Vista de entradas",
+                    text = stringResource(StringsR.string.settings_entries_layout_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -855,7 +880,7 @@ private fun EntriesLayoutSegmentedCard(
                         )
                         Spacer(modifier = Modifier.size(5.dp))
                         Text(
-                            text = mode.label,
+                            text = mode.localizedLabel(),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -864,6 +889,116 @@ private fun EntriesLayoutSegmentedCard(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppLanguageSegmentedCard(
+    selectedLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    val systemLabel = stringResource(StringsR.string.settings_language_system)
+    val currentLabel = if (selectedLanguage == AppLanguage.SYSTEM) {
+        systemLabel
+    } else {
+        selectedLanguage.nativeName
+    }
+
+    SegmentedListItem(
+        selected = false,
+        onClick = { showDialog = true },
+        shapes = SegmentedListDefaults.itemShapes(index = 0, count = 1),
+        colors = SegmentedListDefaults.itemColors(),
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Rounded.Language,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = currentLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(StringsR.string.settings_language_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = {
+                Text(text = stringResource(StringsR.string.settings_language_dialog_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    AppLanguage.entries.forEach { language ->
+                        val isSelected = language == selectedLanguage
+                        val title = if (language == AppLanguage.SYSTEM) {
+                            systemLabel
+                        } else {
+                            language.nativeName
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.RadioButton) {
+                                    showDialog = false
+                                    if (!isSelected) {
+                                        onLanguageSelected(language)
+                                    }
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            RadioButton(
+                                selected = isSelected,
+                                onClick = null,
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                if (language == AppLanguage.SYSTEM) {
+                                    Text(
+                                        text = stringResource(StringsR.string.settings_language_system_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text(text = stringResource(StringsR.string.common_close))
+                }
+            },
+        )
     }
 }
 
@@ -892,12 +1027,12 @@ private fun StartDestinationSegmentedCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "Al abrir la aplicación",
+                    text = stringResource(StringsR.string.settings_start_destination_title),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Elige si empezar viendo tus entradas o escribiendo al instante",
+                    text = stringResource(StringsR.string.settings_start_destination_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -923,7 +1058,7 @@ private fun StartDestinationSegmentedCard(
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = AppStartDestination.HOME.label,
+                        text = AppStartDestination.HOME.localizedLabel(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -944,7 +1079,7 @@ private fun StartDestinationSegmentedCard(
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     Text(
-                        text = AppStartDestination.NEW_ENTRY.label,
+                        text = AppStartDestination.NEW_ENTRY.localizedLabel(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

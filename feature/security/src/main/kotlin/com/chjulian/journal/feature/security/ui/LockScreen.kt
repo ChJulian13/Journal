@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -47,10 +49,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chjulian.journal.designsystem.i18n.localizedMessage
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.feature.security.BiometricAuthHelper
+import com.chjulian.journal.feature.security.LockError
 import com.chjulian.journal.feature.security.LockUiState
 import com.chjulian.journal.feature.security.SecurityViewModel
+import com.chjulian.journal.resources.R as StringsR
 import kotlin.math.roundToInt
 
 @Composable
@@ -110,6 +115,21 @@ fun LockScreenContent(
     onBiometricClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val errorText = when (val error = state.error) {
+        is LockError.InvalidPin -> pluralStringResource(
+            StringsR.plurals.security_pin_invalid_attempts,
+            error.remainingAttempts,
+            error.remainingAttempts,
+        )
+        is LockError.LockedOut -> stringResource(
+            StringsR.string.security_lockout_wait,
+            error.remainingSeconds,
+        )
+        is LockError.VerificationFailed -> error.appError.localizedMessage()
+        is LockError.BiometricError -> error.message
+        null -> null
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
@@ -133,7 +153,7 @@ fun LockScreenContent(
                 PinDotsIndicator(
                     filledCount = state.enteredPin.length,
                     slotCount = state.maxPinLength,
-                    isError = state.errorMessage != null,
+                    isError = errorText != null,
                     shakeTrigger = state.pinShakeTrigger,
                 )
 
@@ -144,9 +164,9 @@ fun LockScreenContent(
                     if (state.isVerifying) {
                         LoadingIndicator(modifier = Modifier.size(32.dp))
                     } else {
-                        androidx.compose.animation.AnimatedVisibility(visible = state.errorMessage != null) {
+                        androidx.compose.animation.AnimatedVisibility(visible = errorText != null) {
                             Text(
-                                text = state.errorMessage.orEmpty(),
+                                text = errorText.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
@@ -180,7 +200,7 @@ fun LockScreenContent(
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = "Desbloquear con biometría")
+                        Text(text = stringResource(StringsR.string.security_unlock_with_biometrics))
                     }
                 } else {
                     Spacer(modifier = Modifier.height(40.dp))
@@ -220,7 +240,7 @@ private fun LockHeader() {
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            text = "Introduce tu PIN para continuar",
+            text = stringResource(StringsR.string.security_lock_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -255,13 +275,19 @@ private fun PinDotsIndicator(
         }
     }
 
+    val progressDescription = stringResource(
+        StringsR.string.security_pin_progress_cd,
+        filledCount,
+        slotCount,
+    )
+
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
             .semantics {
-                contentDescription = "$filledCount de $slotCount dígitos ingresados"
+                contentDescription = progressDescription
             },
     ) {
         repeat(slotCount) { index ->

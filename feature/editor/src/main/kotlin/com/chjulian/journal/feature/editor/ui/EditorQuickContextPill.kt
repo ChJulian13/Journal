@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.Mood
+import com.chjulian.journal.resources.R as StringsR
 
 private val PillInnerHeight = 40.dp
 private val PillOuterPadding = 6.dp
@@ -63,8 +65,14 @@ fun EditorQuickContextPill(
         targetValue = if (tagsActive) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
         label = "quick_tag_content",
     )
-    val tagLabel = if (tagCount > 0) "Tema ($tagCount)" else "Tema"
-    val moodDescription = selectedMood?.let { "Estado de ánimo: ${it.label}" } ?: "Seleccionar estado de ánimo"
+    val tagLabel = if (tagCount > 0) {
+        stringResource(StringsR.string.editor_context_topic_count, tagCount)
+    } else {
+        stringResource(StringsR.string.editor_context_topic)
+    }
+    val moodDescription = selectedMood?.let {
+        stringResource(StringsR.string.editor_context_mood_selected_cd, stringResource(it.labelRes()))
+    } ?: stringResource(StringsR.string.editor_context_mood_select_cd)
 
     Surface(
         shape = CircleShape,

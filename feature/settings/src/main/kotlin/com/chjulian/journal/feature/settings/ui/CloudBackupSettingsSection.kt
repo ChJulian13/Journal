@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -64,6 +66,7 @@ import com.chjulian.journal.domain.model.CloudBackupConfig
 import com.chjulian.journal.domain.model.CloudBackupFrequency
 import com.chjulian.journal.domain.model.CloudBackupState
 import com.chjulian.journal.domain.model.SecurityConfig
+import com.chjulian.journal.resources.R as StringsR
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -80,9 +83,6 @@ private enum class SensitiveCloudAction {
     DELETE_BACKUP,
     CHANGE_PASSPHRASE,
 }
-
-private val DriveDateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", Locale.forLanguageTag("es"))
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -102,6 +102,7 @@ fun CloudBackupSettingsSection(
     onWifiOnlyChange: (Boolean) -> Unit,
     onDismissState: () -> Unit,
     modifier: Modifier = Modifier,
+    stateMessage: String? = null,
 ) {
     val context = LocalContext.current
     var dialogAction by remember { mutableStateOf<DriveAction?>(null) }
@@ -176,7 +177,7 @@ fun CloudBackupSettingsSection(
         if (result.resultCode != Activity.RESULT_OK || activity == null) {
             pendingAction = null
             pendingPassphrase = ""
-            authError = "Autorización de Google Drive cancelada."
+            authError = context.getString(StringsR.string.backup_drive_auth_cancelled)
             return@rememberLauncherForActivityResult
         }
         when (val outcome = DriveAuthorizationHelper.handleAuthorizationResult(activity, result.data)) {
@@ -196,7 +197,7 @@ fun CloudBackupSettingsSection(
     fun startDriveFlow(action: DriveAction, passphrase: String) {
         val activity = context.findActivity()
         if (activity == null) {
-            authError = "No se pudo iniciar la autorización de Google Drive."
+            authError = context.getString(StringsR.string.backup_drive_auth_start_failed)
             return
         }
         authError = null
@@ -228,19 +229,20 @@ fun CloudBackupSettingsSection(
                 }
             }
         }
+        val authTitle = context.getString(StringsR.string.backup_auth_title)
         val subtitle = when (action) {
-            SensitiveCloudAction.DELETE_BACKUP -> "Verifica tu identidad para eliminar tu copia en la nube"
-            SensitiveCloudAction.CHANGE_PASSPHRASE -> "Verifica tu identidad para cambiar la contraseña de tu copia"
+            SensitiveCloudAction.DELETE_BACKUP -> context.getString(StringsR.string.backup_auth_subtitle_delete)
+            SensitiveCloudAction.CHANGE_PASSPHRASE -> context.getString(StringsR.string.backup_auth_subtitle_change)
         }
         val deviceSubtitle = when (action) {
-            SensitiveCloudAction.DELETE_BACKUP -> "Usa el bloqueo de tu teléfono para eliminar tu copia en la nube"
-            SensitiveCloudAction.CHANGE_PASSPHRASE -> "Usa el bloqueo de tu teléfono para cambiar la contraseña de tu copia"
+            SensitiveCloudAction.DELETE_BACKUP -> context.getString(StringsR.string.backup_auth_device_subtitle_delete)
+            SensitiveCloudAction.CHANGE_PASSPHRASE -> context.getString(StringsR.string.backup_auth_device_subtitle_change)
         }
         when (SensitiveActionAuthHelper.resolveAuthMethod(context, securityConfig)) {
             SensitiveAuthMethod.APP_BIOMETRIC_WITH_PIN_FALLBACK -> {
                 SensitiveActionAuthHelper.authenticateWithAppBiometric(
                     context = context,
-                    title = "Confirmar identidad",
+                    title = authTitle,
                     subtitle = subtitle,
                     onSuccess = onVerified,
                     onFallbackToPin = {
@@ -261,7 +263,7 @@ fun CloudBackupSettingsSection(
             SensitiveAuthMethod.DEVICE_CREDENTIAL_OR_BIOMETRIC -> {
                 SensitiveActionAuthHelper.authenticateWithDeviceCredential(
                     context = context,
-                    title = "Confirmar identidad",
+                    title = authTitle,
                     subtitle = deviceSubtitle,
                     onSuccess = onVerified,
                     onFallbackToTyped = {
@@ -292,14 +294,16 @@ fun CloudBackupSettingsSection(
             } else {
                 BackupPassphraseMode.RESTORE
             },
-            description = when {
-                action == DriveAction.BACKUP_NEW_PASSPHRASE && isChangingBackupPassphrase ->
-                    "Elige una nueva contraseña de seguridad. Se actualizará tu copia en Google Drive protegida con esta nueva contraseña."
-                action == DriveAction.BACKUP_NEW_PASSPHRASE ->
-                    "Elige una contraseña de seguridad para proteger tu copia privada en Google Drive. La necesitarás para recuperar tu diario."
-                else ->
-                    "Ingresa la contraseña de seguridad que usaste al crear tu copia en Google Drive."
-            },
+            description = stringResource(
+                when {
+                    action == DriveAction.BACKUP_NEW_PASSPHRASE && isChangingBackupPassphrase ->
+                        StringsR.string.backup_passphrase_desc_change
+                    action == DriveAction.BACKUP_NEW_PASSPHRASE ->
+                        StringsR.string.backup_passphrase_desc_create
+                    else ->
+                        StringsR.string.backup_passphrase_desc_restore
+                },
+            ),
             onConfirm = { passphrase ->
                 dialogAction = null
                 isChangingBackupPassphrase = false
@@ -339,9 +343,9 @@ fun CloudBackupSettingsSection(
 
     if (showDeleteConfirmDialog) {
         ExpressiveConfirmDialog(
-            title = "Eliminar copia en la nube",
-            message = "Se eliminará de forma permanente tu copia guardada en Google Drive. Tus entradas, hábitos y archivos guardados en este teléfono no se verán afectados.",
-            confirmLabel = "Continuar",
+            title = stringResource(StringsR.string.backup_delete_dialog_title),
+            message = stringResource(StringsR.string.backup_delete_dialog_message),
+            confirmLabel = stringResource(StringsR.string.backup_continue),
             isDestructive = true,
             onConfirm = {
                 showDeleteConfirmDialog = false
@@ -389,16 +393,28 @@ fun CloudBackupSettingsSection(
     }
 
     val isWorking = state is CloudBackupState.Working
-    val lastBackupLabel = remember(config.lastBackupEpochMs, config.lastBackupSizeBytes) {
-        if (config.lastBackupEpochMs > 0L) {
-            val formatted = DriveDateFormatter.format(
+    val locale = Locale.getDefault()
+    val use24Hour = DateFormat.is24HourFormat(context)
+    val lastBackupLabel = if (config.lastBackupEpochMs > 0L) {
+        val formatted = remember(config.lastBackupEpochMs, locale, use24Hour) {
+            val datePattern = DateFormat.getBestDateTimePattern(locale, "dMMMyyyy")
+            val timePattern = DateFormat.getBestDateTimePattern(locale, if (use24Hour) "HHmm" else "hmma")
+            val formatter = DateTimeFormatter.ofPattern("$datePattern · $timePattern", locale)
+            formatter.format(
                 Instant.ofEpochMilli(config.lastBackupEpochMs).atZone(ZoneId.systemDefault()),
             )
-            val size = if (config.lastBackupSizeBytes > 0L) " · ${formatBytes(config.lastBackupSizeBytes)}" else ""
-            "Última copia: $formatted$size"
-        } else {
-            "Aún no tienes copias en la nube"
         }
+        if (config.lastBackupSizeBytes > 0L) {
+            stringResource(
+                StringsR.string.backup_last_backup_with_size,
+                formatted,
+                formatBytes(config.lastBackupSizeBytes),
+            )
+        } else {
+            stringResource(StringsR.string.backup_last_backup, formatted)
+        }
+    } else {
+        stringResource(StringsR.string.backup_never)
     }
 
     Column(
@@ -406,7 +422,7 @@ fun CloudBackupSettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSectionDescription(
-            text = "Guarda una copia privada y protegida de tu diario en tu cuenta de Google para recuperarla cuando la necesites.",
+            text = stringResource(StringsR.string.backup_description),
         )
 
         Surface(
@@ -443,7 +459,7 @@ fun CloudBackupSettingsSection(
                     ) {
                         Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text(text = "Crear copia")
+                        Text(text = stringResource(StringsR.string.backup_create_button))
                     }
                     OutlinedButton(
                         onClick = { dialogAction = DriveAction.RESTORE },
@@ -453,12 +469,13 @@ fun CloudBackupSettingsSection(
                     ) {
                         Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(6.dp))
-                        Text(text = "Restaurar")
+                        Text(text = stringResource(StringsR.string.backup_restore_button))
                     }
                 }
 
                 CloudBackupStatusBanner(
                     state = state,
+                    stateMessage = stateMessage,
                     authError = authError,
                     onDismiss = {
                         authError = null
@@ -474,8 +491,8 @@ fun CloudBackupSettingsSection(
                 index = 0,
                 count = settingsCount,
                 leadingIcon = Icons.Rounded.Schedule,
-                title = "Copia de seguridad automática",
-                subtitle = config.frequency.label,
+                title = stringResource(StringsR.string.backup_auto_title),
+                subtitle = config.frequency.localizedLabel(),
                 trailingContent = {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -488,12 +505,14 @@ fun CloudBackupSettingsSection(
                 index = 1,
                 count = settingsCount,
                 leadingIcon = Icons.Rounded.Wifi,
-                title = "Solo con Wi-Fi",
-                subtitle = if (config.wifiOnly) {
-                    "Usa solo Wi-Fi para las copias automáticas"
-                } else {
-                    "Permite copias automáticas con Wi-Fi o datos móviles"
-                },
+                title = stringResource(StringsR.string.backup_wifi_only_title),
+                subtitle = stringResource(
+                    if (config.wifiOnly) {
+                        StringsR.string.backup_wifi_only_subtitle_on
+                    } else {
+                        StringsR.string.backup_wifi_only_subtitle_off
+                    },
+                ),
                 checked = config.wifiOnly,
                 onCheckedChange = onWifiOnlyChange,
             )
@@ -502,8 +521,8 @@ fun CloudBackupSettingsSection(
                     index = 2,
                     count = settingsCount,
                     leadingIcon = Icons.Rounded.Key,
-                    title = "Cambiar contraseña de copia",
-                    subtitle = "Define una nueva contraseña para proteger tu copia",
+                    title = stringResource(StringsR.string.backup_change_passphrase_title),
+                    subtitle = stringResource(StringsR.string.backup_change_passphrase_subtitle),
                     trailingContent = {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -534,7 +553,7 @@ fun CloudBackupSettingsSection(
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.size(8.dp))
-            Text(text = "Eliminar copia en la nube")
+            Text(text = stringResource(StringsR.string.backup_delete_button))
         }
     }
 }
@@ -543,6 +562,7 @@ fun CloudBackupSettingsSection(
 @Composable
 private fun CloudBackupStatusBanner(
     state: CloudBackupState,
+    stateMessage: String?,
     authError: String?,
     onDismiss: () -> Unit,
 ) {
@@ -560,11 +580,11 @@ private fun CloudBackupStatusBanner(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = state.message, style = MaterialTheme.typography.bodySmall)
+            Text(text = stateMessage ?: state.message, style = MaterialTheme.typography.bodySmall)
             LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
         state is CloudBackupState.Success -> DriveFeedbackRow(
-            message = state.message,
+            message = stateMessage ?: state.message,
             isError = false,
             onDismiss = onDismiss,
         )
@@ -600,12 +620,11 @@ private fun DriveFeedbackRow(
         )
         Text(text = message, style = MaterialTheme.typography.bodySmall, color = content, modifier = Modifier.weight(1f))
         TextButton(onClick = onDismiss) {
-            Text(text = "OK", color = content)
+            Text(text = stringResource(StringsR.string.common_ok), color = content)
         }
     }
 }
 
-private const val DELETE_CONFIRM_KEYWORD = "ELIMINAR"
 private const val MIN_SENSITIVE_PIN_LENGTH = 4
 private const val MAX_SENSITIVE_PIN_LENGTH = 6
 
@@ -627,18 +646,20 @@ private fun VerifySensitivePinDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = "Confirmar con PIN",
+                text = stringResource(StringsR.string.backup_pin_verify_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = if (isDelete) {
-                        "Introduce tu PIN de Journal para confirmar que deseas eliminar tu copia en Google Drive."
-                    } else {
-                        "Introduce tu PIN de Journal para cambiar la contraseña de tu copia en Google Drive."
-                    },
+                    text = stringResource(
+                        if (isDelete) {
+                            StringsR.string.backup_pin_verify_desc_delete
+                        } else {
+                            StringsR.string.backup_pin_verify_desc_change
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -649,7 +670,15 @@ private fun VerifySensitivePinDialog(
                     },
                     enabled = !isVerifying,
                     singleLine = true,
-                    label = { Text(text = "PIN (${pin.length}/$MAX_SENSITIVE_PIN_LENGTH)") },
+                    label = {
+                        Text(
+                            text = stringResource(
+                                StringsR.string.settings_pin_field_label,
+                                pin.length,
+                                MAX_SENSITIVE_PIN_LENGTH,
+                            ),
+                        )
+                    },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     isError = externalError != null,
@@ -672,12 +701,16 @@ private fun VerifySensitivePinDialog(
                 },
                 onClick = { onConfirm(pin) },
             ) {
-                Text(text = if (isDelete) "Eliminar" else "Continuar")
+                Text(
+                    text = stringResource(
+                        if (isDelete) StringsR.string.common_delete else StringsR.string.backup_continue,
+                    ),
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isVerifying) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         },
     )
@@ -689,8 +722,9 @@ private fun TypeConfirmDeleteBackupDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val deleteKeyword = stringResource(StringsR.string.backup_delete_confirm_keyword)
     var confirmationText by remember { mutableStateOf("") }
-    val isConfirmed = confirmationText.trim().equals(DELETE_CONFIRM_KEYWORD, ignoreCase = true)
+    val isConfirmed = confirmationText.trim().equals(deleteKeyword, ignoreCase = true)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -698,14 +732,14 @@ private fun TypeConfirmDeleteBackupDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = "Confirmación de seguridad",
+                text = stringResource(StringsR.string.backup_type_confirm_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Escribe $DELETE_CONFIRM_KEYWORD para borrar de forma permanente tu copia en Google Drive.",
+                    text = stringResource(StringsR.string.backup_type_confirm_desc, deleteKeyword),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -713,7 +747,7 @@ private fun TypeConfirmDeleteBackupDialog(
                     value = confirmationText,
                     onValueChange = { confirmationText = it },
                     singleLine = true,
-                    label = { Text(text = "Escribe $DELETE_CONFIRM_KEYWORD") },
+                    label = { Text(text = stringResource(StringsR.string.backup_type_confirm_label, deleteKeyword)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -728,12 +762,12 @@ private fun TypeConfirmDeleteBackupDialog(
                 ),
                 onClick = onConfirm,
             ) {
-                Text(text = "Eliminar")
+                Text(text = stringResource(StringsR.string.common_delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         },
     )
@@ -754,7 +788,7 @@ private fun AutoBackupFrequencyDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = "Copia de seguridad automática",
+                text = stringResource(StringsR.string.backup_auto_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         },
@@ -780,7 +814,7 @@ private fun AutoBackupFrequencyDialog(
                             onClick = null,
                         )
                         Text(
-                            text = option.optionLabel,
+                            text = option.localizedOptionLabel(),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -793,12 +827,12 @@ private fun AutoBackupFrequencyDialog(
                 shapes = ButtonDefaults.shapes(),
                 onClick = { onConfirm(selected) },
             ) {
-                Text(text = "Aceptar")
+                Text(text = stringResource(StringsR.string.backup_accept))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         },
     )

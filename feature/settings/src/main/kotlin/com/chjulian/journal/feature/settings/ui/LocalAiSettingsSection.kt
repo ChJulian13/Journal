@@ -38,12 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveConfirmDialog
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.designsystem.component.SegmentedListSectionHeader
 import com.chjulian.journal.domain.model.LocalAiModelOption
 import com.chjulian.journal.domain.model.LocalAiModelStatus
+import com.chjulian.journal.resources.R as StringsR
 
 private val LOCAL_MODEL_MIME_TYPES = arrayOf("application/octet-stream", "*/*")
 
@@ -68,9 +70,9 @@ fun LocalAiSettingsSection(
 
     pendingDownload?.let { option ->
         ExpressiveConfirmDialog(
-            title = "Descargar ${option.displayName}",
-            message = "Se descargarán ${option.approxSizeLabel} para ofrecer reflexiones y mejoras de texto sin conexión. Se recomienda usar Wi-Fi.",
-            confirmLabel = "Descargar",
+            title = stringResource(StringsR.string.settings_ai_download_title, option.displayName),
+            message = stringResource(StringsR.string.settings_ai_download_message, option.approxSizeLabel),
+            confirmLabel = stringResource(StringsR.string.settings_ai_download_confirm),
             onConfirm = {
                 pendingDownload = null
                 onDownloadModel(option)
@@ -81,9 +83,9 @@ fun LocalAiSettingsSection(
 
     if (showDeleteConfirm) {
         ExpressiveConfirmDialog(
-            title = "Eliminar asistente",
-            message = "Se liberará el espacio ocupado en tu teléfono. Podrás volver a descargarlo cuando quieras.",
-            confirmLabel = "Eliminar",
+            title = stringResource(StringsR.string.settings_ai_delete_title),
+            message = stringResource(StringsR.string.settings_ai_delete_message),
+            confirmLabel = stringResource(StringsR.string.common_delete),
             isDestructive = true,
             onConfirm = {
                 showDeleteConfirm = false
@@ -98,7 +100,7 @@ fun LocalAiSettingsSection(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsSectionDescription(
-            text = "Las sugerencias y mejoras de texto funcionan directamente en tu teléfono, sin enviar tus escritos a internet.",
+            text = stringResource(StringsR.string.settings_ai_description),
         )
 
         when (status) {
@@ -162,7 +164,7 @@ private fun AiModelSelectorContent(
 
     val options = LocalAiModelOption.entries
     Column {
-        SegmentedListSectionHeader(title = "Versión del asistente")
+        SegmentedListSectionHeader(title = stringResource(StringsR.string.settings_ai_version_header))
         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
             options.forEachIndexed { index, option ->
                 val selected = option == selectedOption
@@ -179,7 +181,7 @@ private fun AiModelSelectorContent(
                     },
                     supportingContent = {
                         Text(
-                            text = option.description,
+                            text = option.localizedDescription(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -203,7 +205,7 @@ private fun AiModelSelectorContent(
         ) {
             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text(text = "Descargar ${selectedOption.displayName}")
+            Text(text = stringResource(StringsR.string.settings_ai_download_button, selectedOption.displayName))
         }
 
         OutlinedButton(
@@ -213,7 +215,7 @@ private fun AiModelSelectorContent(
         ) {
             Icon(Icons.Rounded.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text(text = "Importar archivo local")
+            Text(text = stringResource(StringsR.string.settings_ai_import_button))
         }
     }
 }
@@ -239,12 +241,12 @@ private fun AiModelDownloadingContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Descargando ${status.option.displayName}...",
+                    text = stringResource(StringsR.string.settings_ai_downloading, status.option.displayName),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 TextButton(onClick = onCancel) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(StringsR.string.common_cancel))
                 }
             }
             LinearWavyProgressIndicator(
@@ -288,7 +290,7 @@ private fun AiModelReadyContent(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "Listo para usar sin internet · ${formatBytes(status.fileSizeBytes)}",
+                        text = stringResource(StringsR.string.settings_ai_ready_subtitle, formatBytes(status.fileSizeBytes)),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -305,7 +307,7 @@ private fun AiModelReadyContent(
         ) {
             Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text(text = "Eliminar asistente")
+            Text(text = stringResource(StringsR.string.settings_ai_delete_title))
         }
     }
 }

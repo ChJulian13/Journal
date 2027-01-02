@@ -23,10 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.chjulian.journal.resources.R as StringsR
 
 enum class PermissionUiState {
     GRANTED,
@@ -113,11 +115,17 @@ fun PermissionRequestBlock(
         Button(
             onClick = if (isPermanentlyDenied) onOpenSettings else onRequestPermission,
         ) {
-            Text(if (isPermanentlyDenied) "Abrir ajustes" else "Permitir acceso")
+            Text(
+                if (isPermanentlyDenied) {
+                    stringResource(StringsR.string.editor_permission_open_settings)
+                } else {
+                    stringResource(StringsR.string.editor_permission_allow_access)
+                },
+            )
         }
         if (onDismiss != null) {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(StringsR.string.common_cancel))
             }
         }
     }

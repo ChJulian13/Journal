@@ -55,7 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -67,10 +69,12 @@ import com.chjulian.journal.designsystem.component.ExpressiveTopBarBackButton
 import com.chjulian.journal.designsystem.component.ProgressiveTopBarScrim
 import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
+import com.chjulian.journal.designsystem.i18n.AppErrorMessageResolver
 import com.chjulian.journal.designsystem.theme.JournalFonts
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.feature.entries.ui.formatRemainingDaysLabel
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
+import com.chjulian.journal.resources.R as StringsR
 
 private val TrashCardShape = RoundedCornerShape(28.dp)
 private val TrashBannerShape = RoundedCornerShape(20.dp)
@@ -84,13 +88,16 @@ fun TrashScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var pendingDeleteEntryId by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(viewModel, snackbarHostState) {
+    LaunchedEffect(viewModel, snackbarHostState, context) {
         viewModel.events.collect { event ->
             val message = when (event) {
-                is TrashEvent.ShowMessage -> event.message
-                is TrashEvent.ShowError -> event.message
+                is TrashEvent.ShowMessage -> context.getString(event.messageRes)
+                is TrashEvent.ShowError -> event.error?.let {
+                    AppErrorMessageResolver.resolve(context, it)
+                } ?: event.message
             }
             snackbarHostState.showSnackbar(
                 message = message,
@@ -101,9 +108,9 @@ fun TrashScreen(
 
     pendingDeleteEntryId?.let { entryId ->
         ExpressiveConfirmDialog(
-            title = "Eliminar definitivamente",
-            message = "Esta acción no se puede deshacer y también borrará sus fotos y videos adjuntos.",
-            confirmLabel = "Eliminar definitivamente",
+            title = stringResource(StringsR.string.entries_trash_delete_dialog_title),
+            message = stringResource(StringsR.string.entries_trash_delete_dialog_message),
+            confirmLabel = stringResource(StringsR.string.entries_trash_delete_dialog_confirm),
             isDestructive = true,
             onConfirm = {
                 pendingDeleteEntryId = null
@@ -139,7 +146,7 @@ private fun TrashTopBar(
     TopAppBar(
         title = {
             Text(
-                text = "Papelera",
+                text = stringResource(StringsR.string.entries_trash_title),
                 style = LocalJournalFonts.current.topBarBrand,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -193,7 +200,7 @@ private fun TrashContentList(
                 uiState.isLoading -> {
                     item(key = "trash_loading", contentType = "loading_state") {
                         ExpressiveLoadingState(
-                            message = "Cargando papelera…",
+                            message = stringResource(StringsR.string.entries_trash_loading),
                             contained = true,
                             modifier = Modifier.padding(top = 40.dp),
                         )
@@ -204,8 +211,8 @@ private fun TrashContentList(
                     item(key = "trash_empty", contentType = "empty_state") {
                         ExpressiveEmptyState(
                             icon = Icons.Rounded.DeleteSweep,
-                            title = "La papelera está vacía",
-                            body = "Las entradas que elimines permanecerán aquí durante 30 días antes de borrarse definitivamente.",
+                            title = stringResource(StringsR.string.entries_trash_empty_title),
+                            body = stringResource(StringsR.string.entries_trash_empty_body),
                             modifier = Modifier.padding(top = 32.dp),
                         )
                     }
@@ -255,7 +262,7 @@ private fun TrashRetentionBanner() {
             modifier = Modifier.size(20.dp),
         )
         Text(
-            text = "Las entradas se eliminan automáticamente después de 30 días en la papelera.",
+            text = stringResource(StringsR.string.entries_trash_retention_banner),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
@@ -273,7 +280,7 @@ private fun TrashEntryCard(
 ) {
     val entry = item.entry
     val excerpt = remember(entry.bodyMarkdown) { stripMarkdown(entry.bodyMarkdown) }
-    val displayTitle = entry.title.ifBlank { "Sin título" }
+    val displayTitle = entry.title.ifBlank { stringResource(StringsR.string.entries_trash_untitled) }
     val isUrgent = item.remainingDays <= 3
 
     Surface(
@@ -358,7 +365,7 @@ private fun TrashEntryCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Eliminar")
+                    Text(text = stringResource(StringsR.string.common_delete))
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 FilledTonalButton(
@@ -371,7 +378,7 @@ private fun TrashEntryCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Restaurar")
+                    Text(text = stringResource(StringsR.string.entries_trash_action_restore))
                 }
             }
         }

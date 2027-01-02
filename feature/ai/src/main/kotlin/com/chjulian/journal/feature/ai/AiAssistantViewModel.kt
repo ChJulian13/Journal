@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.ai
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chjulian.journal.domain.model.AiGenerationState
@@ -9,6 +10,7 @@ import com.chjulian.journal.domain.usecase.CancelLocalAiUseCase
 import com.chjulian.journal.domain.usecase.GenerateAutoFormatUseCase
 import com.chjulian.journal.domain.usecase.GenerateOfflineReflectionUseCase
 import com.chjulian.journal.domain.usecase.ObserveLocalAiStatusUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,20 +21,20 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class AiAction(
-    val label: String,
-    val description: String,
+    @StringRes val labelRes: Int,
+    @StringRes val descriptionRes: Int,
 ) {
     REFLECT(
-        label = "Reflexionar",
-        description = "Genera una reflexión breve y preguntas guía sin alterar tu texto.",
+        labelRes = StringsR.string.ai_action_reflect_label,
+        descriptionRes = StringsR.string.ai_action_reflect_description,
     ),
     FORMAT_SIMPLE(
-        label = "Simple",
-        description = "Pule ortografía y organiza párrafos claros y legibles.",
+        labelRes = StringsR.string.ai_action_format_simple_label,
+        descriptionRes = StringsR.string.ai_action_format_simple_description,
     ),
     FORMAT_EXPRESSIVE(
-        label = "Expresivo",
-        description = "Aporta un tono reflexivo con subtítulos suaves.",
+        labelRes = StringsR.string.ai_action_format_expressive_label,
+        descriptionRes = StringsR.string.ai_action_format_expressive_description,
     ),
 }
 

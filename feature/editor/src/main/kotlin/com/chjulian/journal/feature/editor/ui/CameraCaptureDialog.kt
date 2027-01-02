@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +65,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import java.util.UUID
@@ -131,9 +133,9 @@ fun CameraCaptureDialog(
                     ) {
                         PermissionRequestBlock(
                             icon = Icons.Rounded.PhotoCamera,
-                            title = "Permiso de cámara",
-                            rationaleMessage = "Necesitamos acceso a la cámara para tomar fotos y guardarlas de forma privada en tu diario.",
-                            deniedMessage = "El permiso de cámara está desactivado. Actívalo desde los ajustes de la app para tomar fotos.",
+                            title = stringResource(StringsR.string.editor_camera_permission_title),
+                            rationaleMessage = stringResource(StringsR.string.editor_camera_permission_rationale),
+                            deniedMessage = stringResource(StringsR.string.editor_camera_permission_denied),
                             isPermanentlyDenied = permissionState == PermissionUiState.PERMANENTLY_DENIED,
                             onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                             onOpenSettings = context::openAppSettings,
@@ -180,7 +182,7 @@ private fun CameraPreviewContent(
         val provider = try {
             awaitCameraProvider(context)
         } catch (_: Throwable) {
-            errorMessage = "No se pudo iniciar la cámara."
+            errorMessage = context.getString(StringsR.string.editor_camera_error_start)
             return@LaunchedEffect
         }
         cameraProviderRef = provider
@@ -191,7 +193,7 @@ private fun CameraPreviewContent(
             provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
             provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
             else -> {
-                errorMessage = "Este dispositivo no tiene cámara disponible."
+                errorMessage = context.getString(StringsR.string.editor_camera_error_unavailable)
                 return@LaunchedEffect
             }
         }
@@ -210,7 +212,7 @@ private fun CameraPreviewContent(
             provider.bindToLifecycle(lifecycleOwner, selector, preview, capture)
             imageCapture = capture
         }.onFailure {
-            errorMessage = "No se pudo abrir la vista previa de cámara."
+            errorMessage = context.getString(StringsR.string.editor_camera_error_preview)
         }
     }
 
@@ -296,7 +298,7 @@ private fun CameraPreviewContent(
                             override fun onError(exception: ImageCaptureException) {
                                 isCapturing = false
                                 runCatching { tempFile.delete() }
-                                errorMessage = "No se pudo capturar la foto."
+                                errorMessage = context.getString(StringsR.string.editor_camera_error_capture)
                             }
                         },
                     )
@@ -321,9 +323,9 @@ private fun CameraTopControls(
         else -> Icons.Rounded.FlashOff
     }
     val flashLabel = when (flashMode) {
-        ImageCapture.FLASH_MODE_ON -> "Flash activado"
-        ImageCapture.FLASH_MODE_AUTO -> "Flash automático"
-        else -> "Flash desactivado"
+        ImageCapture.FLASH_MODE_ON -> stringResource(StringsR.string.editor_camera_flash_on)
+        ImageCapture.FLASH_MODE_AUTO -> stringResource(StringsR.string.editor_camera_flash_auto)
+        else -> stringResource(StringsR.string.editor_camera_flash_off)
     }
     Row(
         modifier = modifier
@@ -339,7 +341,10 @@ private fun CameraTopControls(
                 contentColor = Color.White,
             ),
         ) {
-            Icon(imageVector = Icons.Rounded.Close, contentDescription = "Cerrar cámara")
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = stringResource(StringsR.string.editor_camera_close_cd),
+            )
         }
         Surface(
             onClick = onToggleSaveToGallery,
@@ -366,7 +371,11 @@ private fun CameraTopControls(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = if (saveToGallery) "Galería" else "Solo diario",
+                    text = if (saveToGallery) {
+                        stringResource(StringsR.string.editor_camera_save_gallery)
+                    } else {
+                        stringResource(StringsR.string.editor_camera_save_journal_only)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )
@@ -390,6 +399,7 @@ private fun CameraBottomControls(
     onSwitchCamera: () -> Unit,
     onCapture: () -> Unit,
 ) {
+    val takePhotoCd = stringResource(StringsR.string.editor_camera_take_photo_cd)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -403,7 +413,7 @@ private fun CameraBottomControls(
                 .clip(CircleShape)
                 .border(4.dp, Color.White, CircleShape)
                 .semantics(mergeDescendants = true) {
-                    contentDescription = "Tomar foto"
+                    contentDescription = takePhotoCd
                 }
                 .clickable(enabled = !isCapturing, role = Role.Button, onClick = onCapture),
         ) {
@@ -424,7 +434,7 @@ private fun CameraBottomControls(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Cameraswitch,
-                contentDescription = "Cambiar cámara",
+                contentDescription = stringResource(StringsR.string.editor_camera_switch_cd),
             )
         }
     }

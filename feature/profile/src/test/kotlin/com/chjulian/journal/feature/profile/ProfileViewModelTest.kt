@@ -24,6 +24,7 @@ import com.chjulian.journal.domain.usecase.SyncWeeklyGoalHistoryUseCase
 import com.chjulian.journal.domain.usecase.UpdateProfileIdentityUseCase
 import com.chjulian.journal.domain.usecase.UpdateSelectedGoalsUseCase
 import com.chjulian.journal.domain.usecase.UpdateWeeklyGoalUseCase
+import com.chjulian.journal.resources.R as StringsR
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -155,7 +156,10 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.showEditIdentitySheet)
-        assertEquals("Perfil actualizado.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Resource(StringsR.string.profile_status_updated),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test
@@ -174,7 +178,10 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isImportingAvatar)
-        assertEquals("Foto de perfil actualizada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Resource(StringsR.string.profile_status_photo_updated),
+            viewModel.uiState.value.statusMessage,
+        )
         assertEquals(updatedStorage, viewModel.uiState.value.storageBreakdown)
         coVerify(exactly = 1) { importProfileAvatar("content://media/avatar.jpg") }
     }
@@ -191,7 +198,10 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isImportingAvatar)
-        assertEquals("No se pudo leer la imagen.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Text("No se pudo leer la imagen."),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test
@@ -204,7 +214,10 @@ class ProfileViewModelTest {
         viewModel.clearAvatarPhoto()
         advanceUntilIdle()
 
-        assertEquals("Foto de perfil eliminada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Resource(StringsR.string.profile_status_photo_removed),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) { clearProfileAvatar() }
         coVerify(exactly = 2) { getStorageBreakdown() }
     }
@@ -229,7 +242,10 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(setOf(UserGoal.GRATITUDE, UserGoal.GOALS), viewModel.uiState.value.overview.selectedGoals)
-        assertEquals("Error al guardar.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Text("Error al guardar."),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test
@@ -251,7 +267,10 @@ class ProfileViewModelTest {
         advanceUntilIdle()
 
         assertEquals(5, viewModel.uiState.value.overview.profile.weeklyGoalDays)
-        assertEquals("La meta semanal debe estar entre 1 y 7 días.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            ProfileStatusMessage.Text("La meta semanal debe estar entre 1 y 7 días."),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test

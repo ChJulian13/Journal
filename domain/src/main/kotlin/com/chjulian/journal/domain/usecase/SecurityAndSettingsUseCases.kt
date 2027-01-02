@@ -5,6 +5,7 @@ import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.domain.model.AutoLockTimeout
@@ -169,6 +170,9 @@ class UpdateAppearancePreferencesUseCase @Inject constructor(
 
     suspend fun setAppFontFamily(fontFamily: AppFontFamily): Try<Unit> =
         preferencesRepository.setAppFontFamily(fontFamily)
+
+    suspend fun setAppLanguage(language: AppLanguage): Try<Unit> =
+        preferencesRepository.setAppLanguage(language)
 
     suspend fun setStartDestination(destination: AppStartDestination): Try<Unit> =
         preferencesRepository.setStartDestination(destination)

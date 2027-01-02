@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.memories
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chjulian.journal.core.result.Try
@@ -22,6 +23,7 @@ import com.chjulian.journal.domain.usecase.OpenTimeCapsuleUseCase
 import com.chjulian.journal.domain.usecase.SaveCollectionUseCase
 import com.chjulian.journal.domain.usecase.SealTimeCapsuleUseCase
 import com.chjulian.journal.domain.usecase.ToggleEntryCollectionUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,18 +33,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class MemoriesTab(val label: String) {
-    GALLERY("Galería"),
-    MAP("Mapa"),
-    COLLECTIONS("Colecciones"),
-    CAPSULES("Cápsulas"),
+enum class MemoriesTab(@StringRes val labelRes: Int) {
+    GALLERY(StringsR.string.memories_tab_gallery),
+    MAP(StringsR.string.memories_tab_map),
+    COLLECTIONS(StringsR.string.memories_tab_collections),
+    CAPSULES(StringsR.string.memories_tab_capsules),
 }
 
-enum class GalleryMediaFilter(val label: String) {
-    ALL("Todo"),
-    PHOTOS("Fotos"),
-    VIDEOS("Videos"),
-    DRAWINGS("Dibujos"),
+enum class GalleryMediaFilter(@StringRes val labelRes: Int) {
+    ALL(StringsR.string.memories_filter_all),
+    PHOTOS(StringsR.string.memories_filter_photos),
+    VIDEOS(StringsR.string.memories_filter_videos),
+    DRAWINGS(StringsR.string.memories_filter_drawings),
+}
+
+sealed interface MemoriesStatusMessage {
+    data class Resource(@StringRes val resId: Int) : MemoriesStatusMessage
+    data class Text(val value: String) : MemoriesStatusMessage
 }
 
 // Not annotated @Immutable / @Stable because it holds List collections.
@@ -60,7 +67,7 @@ data class MemoriesUiState(
     val openedCapsule: TimeCapsule? = null,
     val nowEpochMs: Long = 0L,
     val isLoading: Boolean = true,
-    val statusMessage: String? = null,
+    val statusMessage: MemoriesStatusMessage? = null,
 )
 
 @HiltViewModel
@@ -188,12 +195,18 @@ class MemoriesViewModel @Inject constructor(
                     it.copy(
                         editingCollection = null,
                         showCollectionEditorSheet = false,
-                        statusMessage = if (existing == null) "Colección creada." else "Colección actualizada.",
+                        statusMessage = MemoriesStatusMessage.Resource(
+                            if (existing == null) {
+                                StringsR.string.memories_status_collection_created
+                            } else {
+                                StringsR.string.memories_status_collection_updated
+                            },
+                        ),
                     )
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -213,13 +226,13 @@ class MemoriesViewModel @Inject constructor(
                             showCollectionEditorSheet = false,
                             selectedCollection = if (state.selectedCollection?.id == collectionId) null else state.selectedCollection,
                             entriesInSelectedCollection = if (state.selectedCollection?.id == collectionId) emptyList() else state.entriesInSelectedCollection,
-                            statusMessage = "Colección eliminada.",
+                            statusMessage = MemoriesStatusMessage.Resource(StringsR.string.memories_status_collection_deleted),
                         )
                     }
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -262,7 +275,9 @@ class MemoriesViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = toggleEntryCollectionUseCase(entryId = entryId, collectionId = collectionId)) {
                 is Try.Success -> Unit
-                is Try.Failure -> _uiState.update { it.copy(statusMessage = result.error.message) }
+                is Try.Failure -> _uiState.update {
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
+                }
             }
         }
     }
@@ -303,12 +318,12 @@ class MemoriesViewModel @Inject constructor(
                     it.copy(
                         showSealCapsuleSheet = false,
                         nowEpochMs = clock.nowEpochMillis(),
-                        statusMessage = "Cápsula sellada.",
+                        statusMessage = MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_sealed),
                     )
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -327,7 +342,7 @@ class MemoriesViewModel @Inject constructor(
                 is Try.Failure -> _uiState.update {
                     it.copy(
                         nowEpochMs = clock.nowEpochMillis(),
-                        statusMessage = result.error.message,
+                        statusMessage = MemoriesStatusMessage.Text(result.error.message),
                     )
                 }
             }
@@ -348,14 +363,14 @@ class MemoriesViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             openedCapsule = null,
-                            statusMessage = "Cápsula convertida en entrada.",
+                            statusMessage = MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_converted),
                         )
                     }
                     onEntryCreated(result.value)
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
                 }
             }
         }
@@ -367,12 +382,12 @@ class MemoriesViewModel @Inject constructor(
                 is Try.Success -> _uiState.update { state ->
                     state.copy(
                         openedCapsule = if (state.openedCapsule?.id == capsuleId) null else state.openedCapsule,
-                        statusMessage = "Cápsula eliminada.",
+                        statusMessage = MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_deleted),
                     )
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = MemoriesStatusMessage.Text(result.error.message))
                 }
             }
         }

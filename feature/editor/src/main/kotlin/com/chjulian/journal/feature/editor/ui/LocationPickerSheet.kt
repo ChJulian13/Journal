@@ -39,12 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chjulian.journal.designsystem.component.MapLibreLocationView
 import com.chjulian.journal.domain.model.LocationSnapshot
+import com.chjulian.journal.resources.R as StringsR
 import java.util.Locale
 
 private const val DEFAULT_LAT = 19.4326
@@ -138,7 +140,7 @@ fun LocationPickerSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Ubicación",
+                text = stringResource(StringsR.string.editor_location_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -180,8 +182,8 @@ fun LocationPickerSheet(
                 value = placeName,
                 onValueChange = { placeName = it },
                 singleLine = true,
-                label = { Text("Nombre del lugar") },
-                placeholder = { Text("Ej. Parque, cafetería, casa…") },
+                label = { Text(stringResource(StringsR.string.editor_location_place_label)) },
+                placeholder = { Text(stringResource(StringsR.string.editor_location_place_placeholder)) },
                 leadingIcon = {
                     Icon(imageVector = Icons.Rounded.Place, contentDescription = null)
                 },
@@ -226,7 +228,7 @@ private fun LocationStatusRow(
             text = if (hasPinned) {
                 formatCoordinates(latitude, longitude)
             } else {
-                "Toca el mapa para fijar un punto"
+                stringResource(StringsR.string.editor_location_tap_hint)
             },
             style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -247,7 +249,7 @@ private fun LocationStatusRow(
                 )
             }
             Spacer(modifier = Modifier.width(6.dp))
-            Text("Usar mi ubicación")
+            Text(stringResource(StringsR.string.editor_location_use_current))
         }
     }
 }
@@ -265,16 +267,22 @@ private fun LocationPermissionHint(
     ) {
         Text(
             text = if (isPermanentlyDenied) {
-                "Permiso denegado. Puedes fijar el lugar manualmente o activarlo en ajustes."
+                stringResource(StringsR.string.editor_location_permission_denied_permanent)
             } else {
-                "Sin permiso GPS. Toca el mapa o concede permiso para autocompletar."
+                stringResource(StringsR.string.editor_location_permission_denied_hint)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = if (isPermanentlyDenied) onOpenSettings else onRequestAgain) {
-            Text(if (isPermanentlyDenied) "Ajustes" else "Permitir")
+            Text(
+                if (isPermanentlyDenied) {
+                    stringResource(StringsR.string.editor_permission_settings_short)
+                } else {
+                    stringResource(StringsR.string.editor_permission_allow)
+                },
+            )
         }
     }
 }
@@ -298,13 +306,13 @@ private fun LocationActionsRow(
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Quitar")
+                Text(stringResource(StringsR.string.editor_action_remove))
             }
         } else {
             Spacer(modifier = Modifier.width(1.dp))
         }
         Button(onClick = onSave) {
-            Text("Guardar ubicación")
+            Text(stringResource(StringsR.string.editor_location_save))
         }
     }
 }

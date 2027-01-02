@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -46,6 +47,7 @@ import com.chjulian.journal.domain.model.AiGenerationState
 import com.chjulian.journal.domain.model.LocalAiModelStatus
 import com.chjulian.journal.feature.ai.AiAction
 import com.chjulian.journal.feature.ai.AiAssistantViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 private val OutputCardShape = RoundedCornerShape(20.dp)
 
@@ -137,14 +139,14 @@ private fun AiSheetHeader(modelStatus: LocalAiModelStatus) {
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Asistente IA local",
+                text = stringResource(StringsR.string.ai_sheet_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             val subtitle = if (modelStatus is LocalAiModelStatus.Ready) {
-                "${modelStatus.modelLabel} · 100% sin conexión"
+                stringResource(StringsR.string.ai_sheet_subtitle_offline, modelStatus.modelLabel)
             } else {
-                "Privado en tu dispositivo · Sin nube"
+                stringResource(StringsR.string.ai_sheet_subtitle_private)
             }
             Text(
                 text = subtitle,
@@ -173,7 +175,7 @@ private fun AiModelUnavailableContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Descarga un modelo local opcional en Ajustes para reflexionar y formatear 100% sin conexión.",
+                text = stringResource(StringsR.string.ai_model_unavailable_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -181,7 +183,11 @@ private fun AiModelUnavailableContent(
                 is LocalAiModelStatus.Downloading -> {
                     val percent = (status.fraction * 100).toInt()
                     Text(
-                        text = "Descargando ${status.option.displayName}… $percent%",
+                        text = stringResource(
+                            StringsR.string.ai_downloading_model,
+                            status.option.displayName,
+                            percent,
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -214,7 +220,7 @@ private fun AiModelUnavailableContent(
                             .padding(end = 6.dp)
                             .size(18.dp),
                     )
-                    Text(text = "Ir a Ajustes")
+                    Text(text = stringResource(StringsR.string.ai_open_settings))
                 }
             }
         }
@@ -240,7 +246,7 @@ private fun AiReadyContent(
         onSelectAction = onSelectAction,
     )
     Text(
-        text = selectedAction.description,
+        text = stringResource(selectedAction.descriptionRes),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -259,7 +265,7 @@ private fun AiReadyContent(
                         .padding(end = 8.dp)
                         .size(18.dp),
                 )
-                Text(text = "Generar")
+                Text(text = stringResource(StringsR.string.ai_generate))
             }
         }
         is AiGenerationState.LoadingModel -> {
@@ -271,7 +277,7 @@ private fun AiReadyContent(
         }
         is AiGenerationState.Streaming -> {
             AiProgressCard(
-                label = "Generando respuesta…",
+                label = stringResource(StringsR.string.ai_streaming_label),
                 streamingText = generationState.partialText,
                 onCancel = onCancel,
             )
@@ -327,7 +333,7 @@ private fun AiActionToggleGroup(
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
-                    text = action.label,
+                    text = stringResource(action.labelRes),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -364,7 +370,7 @@ private fun AiProgressCard(
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onCancel) {
-                    Text(text = "Cancelar")
+                    Text(text = stringResource(StringsR.string.common_cancel))
                 }
             }
             if (!streamingText.isNullOrBlank()) {
@@ -401,7 +407,13 @@ private fun AiCompletedOutputCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = if (isReflection) "Reflexión sugerida" else "Propuesta de formato",
+                text = stringResource(
+                    if (isReflection) {
+                        StringsR.string.ai_output_reflection_title
+                    } else {
+                        StringsR.string.ai_output_format_title
+                    },
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -421,13 +433,21 @@ private fun AiCompletedOutputCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDiscard) {
-                    Text(text = "Descartar")
+                    Text(text = stringResource(StringsR.string.ai_discard))
                 }
                 Button(
                     onClick = onApply,
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(text = if (isReflection) "Insertar reflexión" else "Aplicar formato")
+                    Text(
+                        text = stringResource(
+                            if (isReflection) {
+                                StringsR.string.ai_insert_reflection
+                            } else {
+                                StringsR.string.ai_apply_format
+                            },
+                        ),
+                    )
                 }
             }
         }
@@ -472,7 +492,7 @@ private fun AiErrorOutputCard(
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.End),
             ) {
-                Text(text = "Generar")
+                Text(text = stringResource(StringsR.string.ai_generate))
             }
         }
     }

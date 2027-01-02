@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,6 +60,7 @@ import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.model.UserGoal
 import com.chjulian.journal.feature.settings.OnboardingUiState
 import com.chjulian.journal.feature.settings.OnboardingViewModel
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 @Composable
@@ -103,7 +105,7 @@ fun OnboardingScreen(
         OnboardingRestoreBackupSheet(
             cloudBackupEnabled = state.cloudBackupEnabled,
             isRestoring = state.isRestoringBackup,
-            progressMessage = state.restoreProgressMessage,
+            progressMessage = state.restoreProgressMessage?.resolve(),
             successSummary = state.restoreSuccessSummary,
             errorMessage = state.restoreErrorMessage,
             onRestoreFromDrive = viewModel::restoreFromDrive,
@@ -342,7 +344,7 @@ private fun OnboardingFooterBar(
                 onClick = onSkip,
                 enabled = !isBusy,
             ) {
-                Text(text = "Omitir")
+                Text(text = stringResource(StringsR.string.onboarding_skip))
             }
         } else {
             ExpressiveTopBarBackButton(
@@ -366,11 +368,13 @@ private fun OnboardingFooterBar(
                 Spacer(modifier = Modifier.size(8.dp))
             }
             Text(
-                text = when {
-                    isFirstStep -> "Comenzar"
-                    isLastStep -> "Empezar mi diario"
-                    else -> "Continuar"
-                },
+                text = stringResource(
+                    when {
+                        isFirstStep -> StringsR.string.onboarding_start
+                        isLastStep -> StringsR.string.onboarding_finish
+                        else -> StringsR.string.onboarding_continue
+                    },
+                ),
                 maxLines = 1,
             )
         }

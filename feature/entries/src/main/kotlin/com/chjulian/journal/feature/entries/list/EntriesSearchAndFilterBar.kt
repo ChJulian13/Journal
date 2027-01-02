@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
@@ -52,7 +53,9 @@ import com.chjulian.journal.domain.model.Tag
 import com.chjulian.journal.feature.entries.ui.formatDayNumber
 import com.chjulian.journal.feature.entries.ui.formatEpochDayShort
 import com.chjulian.journal.feature.entries.ui.formatMonthAndWeekday
+import com.chjulian.journal.feature.entries.ui.localizedLabel
 import com.chjulian.journal.feature.entries.ui.stripMarkdown
+import com.chjulian.journal.resources.R as StringsR
 
 private const val MaxQuickSearchTags = 4
 private const val MaxQuickSearchMoods = 2
@@ -74,8 +77,8 @@ fun EntriesFilterChipsRow(
 ) {
     val chipLabelStyle = LocalJournalFonts.current.chipLabel
     val exactEpochDay = filter.exactEpochDay
-    val exactDayLabel = remember(exactEpochDay) {
-        exactEpochDay?.let { "Día: ${formatEpochDayShort(it)}" }
+    val exactDayLabel = exactEpochDay?.let {
+        stringResource(StringsR.string.entries_filter_day_prefix, formatEpochDayShort(it))
     }
     val moodShapes = FilterChipDefaults.shapes()
 
@@ -115,7 +118,7 @@ fun EntriesFilterChipsRow(
                 },
                 label = {
                     Text(
-                        text = "Limpiar",
+                        text = stringResource(StringsR.string.entries_filter_clear),
                         style = chipLabelStyle,
                         maxLines = 1,
                     )
@@ -130,21 +133,21 @@ fun EntriesFilterChipsRow(
         }
 
         ExpressiveTagChip(
-            label = "Favoritos",
+            label = stringResource(StringsR.string.entries_filter_favorites),
             selected = filter.favoritesOnly,
             leadingIcon = if (filter.favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             onClick = onToggleFavorites,
         )
 
         ExpressiveTagChip(
-            label = "Con adjuntos",
+            label = stringResource(StringsR.string.entries_filter_with_attachments),
             selected = filter.withAttachmentsOnly,
             leadingIcon = Icons.Rounded.AttachFile,
             onClick = onToggleWithAttachments,
         )
 
         ExpressiveTagChip(
-            label = "Borradores",
+            label = stringResource(StringsR.string.entries_filter_drafts),
             selected = filter.draftsOnly,
             leadingIcon = Icons.Rounded.EditNote,
             onClick = onToggleDrafts,
@@ -169,7 +172,7 @@ fun EntriesFilterChipsRow(
                 },
                 label = {
                     Text(
-                        text = "${mood.emoji} ${mood.label}",
+                        text = "${mood.emoji} ${mood.localizedLabel()}",
                         style = chipLabelStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -229,11 +232,21 @@ fun EntriesExpandedSearchContent(
     val rowColors = SegmentedListDefaults.itemColors(
         containerColor = MaterialTheme.colorScheme.surface,
     )
+    val tagSubtitle = stringResource(StringsR.string.entries_search_suggestion_tag)
+    val moodSubtitle = stringResource(StringsR.string.entries_search_suggestion_mood)
+    val favoritesSuggestionTitle = stringResource(StringsR.string.entries_search_suggestion_favorites_title)
+    val favoritesSuggestionSubtitle = stringResource(StringsR.string.entries_search_suggestion_favorites_subtitle)
+    val moodLabels = Mood.entries.associateWith { it.localizedLabel() }
     val suggestions = remember(
         uiState.availableTags,
         onToggleTag,
         onToggleMood,
         onToggleFavorites,
+        tagSubtitle,
+        moodSubtitle,
+        favoritesSuggestionTitle,
+        favoritesSuggestionSubtitle,
+        moodLabels,
     ) {
         buildList {
             uiState.availableTags.take(MaxQuickSearchTags).forEach { tag ->
@@ -241,7 +254,7 @@ fun EntriesExpandedSearchContent(
                     SearchSuggestionItem(
                         id = "tag_${tag.id}",
                         title = "#${tag.name}",
-                        subtitle = "Filtrar por etiqueta",
+                        subtitle = tagSubtitle,
                         icon = Icons.Rounded.Tag,
                         onClick = { onToggleTag(tag.name) },
                     ),
@@ -251,8 +264,8 @@ fun EntriesExpandedSearchContent(
                 add(
                     SearchSuggestionItem(
                         id = "mood_${mood.name}",
-                        title = "${mood.emoji} ${mood.label}",
-                        subtitle = "Filtrar por estado de ánimo",
+                        title = "${mood.emoji} ${moodLabels[mood].orEmpty()}",
+                        subtitle = moodSubtitle,
                         emoji = mood.emoji,
                         onClick = { onToggleMood(mood) },
                     ),
@@ -261,13 +274,20 @@ fun EntriesExpandedSearchContent(
             add(
                 SearchSuggestionItem(
                     id = "quick_favorites",
-                    title = "Entradas favoritas",
-                    subtitle = "Ver solo tus favoritas",
+                    title = favoritesSuggestionTitle,
+                    subtitle = favoritesSuggestionSubtitle,
                     icon = Icons.Rounded.Favorite,
                     onClick = onToggleFavorites,
                 ),
             )
         }
+    }
+
+    val suggestionsSectionTitle = stringResource(StringsR.string.entries_search_suggestions_header)
+    val resultsSectionTitle = if (uiState.filter.hasActiveFilters) {
+        stringResource(StringsR.string.entries_search_results_header, uiState.entries.size)
+    } else {
+        stringResource(StringsR.string.entries_search_recent_header)
     }
 
     LazyColumn(
@@ -299,7 +319,7 @@ fun EntriesExpandedSearchContent(
                 items = suggestions,
                 key = { _, item -> "suggestion_${item.id}" },
                 contentType = { _, _ -> "search_suggestion_item" },
-                sectionTitle = "Sugerencias",
+                sectionTitle = suggestionsSectionTitle,
                 sectionKey = "header_suggestions",
             ) { index, count, item ->
                 SegmentedListRow(
@@ -344,9 +364,9 @@ fun EntriesExpandedSearchContent(
             ) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.SearchOff,
-                    title = "Sin coincidencias",
-                    body = "No encontramos entradas que coincidan con tu búsqueda o filtros actuales.",
-                    actionLabel = "Limpiar filtros",
+                    title = stringResource(StringsR.string.entries_empty_filtered_title),
+                    body = stringResource(StringsR.string.entries_empty_filtered_body),
+                    actionLabel = stringResource(StringsR.string.entries_action_clear_filters),
                     onAction = onClearFilters,
                     modifier = Modifier.padding(top = 24.dp),
                 )
@@ -356,19 +376,25 @@ fun EntriesExpandedSearchContent(
                 items = uiState.entries,
                 key = { _, entry -> "result_${entry.id}" },
                 contentType = { _, _ -> "search_result_item" },
-                sectionTitle = if (uiState.filter.hasActiveFilters) {
-                    "Resultados (${uiState.entries.size})"
-                } else {
-                    "Entradas recientes"
-                },
+                sectionTitle = resultsSectionTitle,
                 sectionKey = "header_results",
             ) { index, count, entry ->
                 val title = entry.title.ifBlank {
-                    if (entry.isDraft) "Borrador sin título" else "Entrada sin título"
+                    stringResource(
+                        if (entry.isDraft) {
+                            StringsR.string.entries_untitled_draft
+                        } else {
+                            StringsR.string.entries_untitled_entry
+                        },
+                    )
                 }
                 val excerpt = remember(entry.bodyMarkdown) { stripMarkdown(entry.bodyMarkdown) }
                 val subtitle = if (entry.isDraft) {
-                    if (excerpt.isBlank()) "Borrador pendiente" else "Borrador · $excerpt"
+                    if (excerpt.isBlank()) {
+                        stringResource(StringsR.string.entries_draft_pending)
+                    } else {
+                        stringResource(StringsR.string.entries_draft_excerpt_format, excerpt)
+                    }
                 } else {
                     excerpt.ifBlank { null }
                 }

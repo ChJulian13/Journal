@@ -3,6 +3,7 @@ package com.chjulian.journal.domain.repository
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.domain.model.AppColorScheme
 import com.chjulian.journal.domain.model.AppFontFamily
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.domain.model.AppStartDestination
 import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.domain.model.AutoLockTimeout
@@ -68,6 +69,7 @@ interface PreferencesRepository {
     suspend fun setColorScheme(scheme: AppColorScheme): Try<Unit>
     suspend fun setPureBlackDark(enabled: Boolean): Try<Unit>
     suspend fun setAppFontFamily(fontFamily: AppFontFamily): Try<Unit>
+    suspend fun setAppLanguage(language: AppLanguage): Try<Unit>
     suspend fun setStartDestination(destination: AppStartDestination): Try<Unit>
     suspend fun setPreferredMusicProvider(provider: MusicProvider): Try<Unit>
     suspend fun setSaveCapturedPhotosToGallery(enabled: Boolean): Try<Unit>

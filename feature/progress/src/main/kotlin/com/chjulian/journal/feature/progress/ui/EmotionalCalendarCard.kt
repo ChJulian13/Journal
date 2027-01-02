@@ -1,5 +1,7 @@
 package com.chjulian.journal.feature.progress.ui
 
+import android.content.res.Resources
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,9 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -35,12 +40,13 @@ import androidx.compose.ui.unit.sp
 import com.chjulian.journal.designsystem.component.ExpressiveSectionCard
 import com.chjulian.journal.domain.model.DayMoodSummary
 import com.chjulian.journal.domain.model.Mood
+import com.chjulian.journal.resources.R as StringsR
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
-
-private val WeekdayLabels = listOf("L", "M", "X", "J", "V", "S", "D")
 
 @Composable
 fun EmotionalCalendarCard(
@@ -51,12 +57,21 @@ fun EmotionalCalendarCard(
     onDaySelected: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spanishLocale = remember { Locale.forLanguageTag("es") }
-    val monthFormatter = remember(spanishLocale) {
-        DateTimeFormatter.ofPattern("MMMM yyyy", spanishLocale)
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
     }
-    val monthTitle = remember(displayedMonth, monthFormatter) {
-        displayedMonth.atDay(1).format(monthFormatter).replaceFirstChar { it.titlecase(spanishLocale) }
+    val monthFormatter = remember(locale) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, "yyyyMMMM")
+        DateTimeFormatter.ofPattern(pattern, locale)
+    }
+    val monthTitle = remember(displayedMonth, monthFormatter, locale) {
+        displayedMonth.atDay(1).format(monthFormatter).replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase(locale) else it.toString()
+        }
+    }
+    val weekdayLabels = remember(locale) {
+        (1..7).map { day -> DayOfWeek.of(day).getDisplayName(TextStyle.NARROW, locale) }
     }
     val currentMonth = remember { YearMonth.now() }
     val today = remember { LocalDate.now() }
@@ -69,8 +84,8 @@ fun EmotionalCalendarCard(
 
     ExpressiveSectionCard(
         modifier = modifier,
-        title = "Calendario emocional",
-        subtitle = "Toca un día con entradas para revisarlo",
+        title = stringResource(StringsR.string.progress_calendar_title),
+        subtitle = stringResource(StringsR.string.progress_calendar_subtitle),
         icon = Icons.Rounded.CalendarMonth,
     ) {
         CalendarMonthHeader(
@@ -79,7 +94,7 @@ fun EmotionalCalendarCard(
             onPreviousMonth = onPreviousMonth,
             onNextMonth = onNextMonth,
         )
-        CalendarWeekdayRow()
+        CalendarWeekdayRow(weekdayLabels = weekdayLabels)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -126,8 +141,8 @@ private fun CalendarMonthHeader(
             modifier = Modifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.Rounded.ChevronLeft,
-                contentDescription = "Mes anterior",
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                contentDescription = stringResource(StringsR.string.progress_calendar_cd_previous_month),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -143,8 +158,8 @@ private fun CalendarMonthHeader(
             modifier = Modifier.size(36.dp),
         ) {
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = "Mes siguiente",
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = stringResource(StringsR.string.progress_calendar_cd_next_month),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -152,14 +167,14 @@ private fun CalendarMonthHeader(
 }
 
 @Composable
-private fun CalendarWeekdayRow() {
+private fun CalendarWeekdayRow(weekdayLabels: List<String>) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        WeekdayLabels.forEach { label ->
+        weekdayLabels.forEach { label ->
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -193,7 +208,8 @@ private fun CalendarDayCell(
     } else {
         Modifier
     }
-    val description = buildDayDescription(date.dayOfMonth, summary)
+    val resources = LocalContext.current.resources
+    val description = buildDayDescription(resources, date.dayOfMonth, summary)
     val interactionModifier = if (summary != null) {
         Modifier
             .clickable { onDaySelected(summary.epochDay) }
@@ -270,11 +286,39 @@ private fun moodContainerColor(mood: Mood?): Color = when (mood) {
     null -> MaterialTheme.colorScheme.surfaceContainerHigh
 }
 
-private fun buildDayDescription(dayOfMonth: Int, summary: DayMoodSummary?): String {
-    if (summary == null) return "Día $dayOfMonth, sin entradas"
-    val entryWord = if (summary.entryCount == 1) "entrada" else "entradas"
-    val moodText = summary.dominantMood?.let { ", ánimo ${it.label}" }.orEmpty()
-    return "Día $dayOfMonth, ${summary.entryCount} $entryWord$moodText"
+private fun buildDayDescription(
+    resources: Resources,
+    dayOfMonth: Int,
+    summary: DayMoodSummary?,
+): String {
+    if (summary == null) {
+        return resources.getString(StringsR.string.progress_calendar_day_empty_cd, dayOfMonth)
+    }
+    val mood = summary.dominantMood
+    return if (mood != null) {
+        resources.getQuantityString(
+            StringsR.plurals.progress_calendar_day_entries_mood_cd,
+            summary.entryCount,
+            dayOfMonth,
+            summary.entryCount,
+            resources.getString(mood.labelRes()),
+        )
+    } else {
+        resources.getQuantityString(
+            StringsR.plurals.progress_calendar_day_entries_cd,
+            summary.entryCount,
+            dayOfMonth,
+            summary.entryCount,
+        )
+    }
+}
+
+private fun Mood.labelRes(): Int = when (this) {
+    Mood.VERY_BAD -> StringsR.string.progress_mood_very_bad
+    Mood.BAD -> StringsR.string.progress_mood_bad
+    Mood.NEUTRAL -> StringsR.string.progress_mood_neutral
+    Mood.GOOD -> StringsR.string.progress_mood_good
+    Mood.GREAT -> StringsR.string.progress_mood_great
 }
 
 private fun buildMonthWeeks(month: YearMonth): List<List<LocalDate?>> {

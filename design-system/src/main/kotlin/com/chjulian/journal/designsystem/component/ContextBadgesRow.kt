@@ -20,9 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.resources.R as StringsR
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -43,7 +46,28 @@ fun ContextBadgesRow(
     onLocationClick: (() -> Unit)? = null,
     onHealthClick: (() -> Unit)? = null,
 ) {
-    val badges = remember(locationLabel, stepsCount, sleepMinutes, activeMinutes) {
+    val locale = Locale.getDefault()
+    val stepsLabel = if (stepsCount != null && stepsCount > 0) {
+        pluralStringResource(
+            StringsR.plurals.ds_context_steps,
+            stepsCount,
+            formatSteps(stepsCount, locale),
+        )
+    } else {
+        null
+    }
+    val sleepLabel = if (sleepMinutes != null && sleepMinutes > 0) {
+        formatSleepDuration(sleepMinutes)
+    } else {
+        null
+    }
+    val activeLabel = if (activeMinutes != null && activeMinutes > 0) {
+        stringResource(StringsR.string.ds_context_active_minutes, activeMinutes)
+    } else {
+        null
+    }
+
+    val badges = remember(locationLabel, stepsLabel, sleepLabel, activeLabel) {
         buildList {
             if (!locationLabel.isNullOrBlank()) {
                 add(
@@ -54,29 +78,29 @@ fun ContextBadgesRow(
                     ),
                 )
             }
-            if (stepsCount != null && stepsCount > 0) {
+            if (stepsLabel != null) {
                 add(
                     ContextBadgeItem(
                         id = "steps",
-                        label = "${formatSteps(stepsCount)} pasos",
+                        label = stepsLabel,
                         icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
                     ),
                 )
             }
-            if (sleepMinutes != null && sleepMinutes > 0) {
+            if (sleepLabel != null) {
                 add(
                     ContextBadgeItem(
                         id = "sleep",
-                        label = formatSleepDuration(sleepMinutes),
+                        label = sleepLabel,
                         icon = Icons.Rounded.Bedtime,
                     ),
                 )
             }
-            if (activeMinutes != null && activeMinutes > 0) {
+            if (activeLabel != null) {
                 add(
                     ContextBadgeItem(
                         id = "active",
-                        label = "$activeMinutes min",
+                        label = activeLabel,
                         icon = Icons.Rounded.Bolt,
                     ),
                 )
@@ -142,15 +166,20 @@ private fun ContextBadgePill(
     )
 }
 
-private fun formatSteps(steps: Int): String =
-    NumberFormat.getIntegerInstance(Locale.US).format(steps)
+private fun formatSteps(steps: Int, locale: Locale): String =
+    NumberFormat.getIntegerInstance(locale).format(steps)
 
+@Composable
 private fun formatSleepDuration(totalMinutes: Int): String {
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return when {
-        hours > 0 && minutes > 0 -> "${hours}h ${minutes}m"
-        hours > 0 -> "${hours}h"
-        else -> "${minutes}m"
+        hours > 0 && minutes > 0 -> stringResource(
+            StringsR.string.ds_context_sleep_hours_minutes,
+            hours,
+            minutes,
+        )
+        hours > 0 -> stringResource(StringsR.string.ds_context_sleep_hours, hours)
+        else -> stringResource(StringsR.string.ds_context_sleep_minutes, minutes)
     }
 }

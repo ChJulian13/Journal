@@ -26,31 +26,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.domain.model.ReminderSlot
+import com.chjulian.journal.resources.R as StringsR
+import java.time.DayOfWeek
+import java.time.format.TextStyle
 import java.util.Locale
 
-private val WeekDays = listOf(
-    1 to "L",
-    2 to "M",
-    3 to "X",
-    4 to "J",
-    5 to "V",
-    6 to "S",
-    7 to "D",
-)
-
-private val WeekDayLabels = mapOf(
-    1 to "Lunes",
-    2 to "Martes",
-    3 to "Miércoles",
-    4 to "Jueves",
-    5 to "Viernes",
-    6 to "Sábado",
-    7 to "Domingo",
-)
+private val WeekDayNumbers = listOf(1, 2, 3, 4, 5, 6, 7)
 
 @Composable
 internal fun ReminderSlotRow(
@@ -78,7 +64,7 @@ internal fun ReminderSlotRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = slot.label,
+                    text = slot.localizedLabel(),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -150,14 +136,21 @@ private fun WeekdayChipsRow(
     selectedDays: Set<Int>,
     onToggleDay: (Int) -> Unit,
 ) {
+    val locale = Locale.getDefault()
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        WeekDays.forEach { (dayNumber, shortLabel) ->
+        WeekDayNumbers.forEach { dayNumber ->
             val isSelected = dayNumber in selectedDays
-            val dayName = WeekDayLabels[dayNumber].orEmpty()
+            val dayOfWeek = DayOfWeek.of(dayNumber)
+            val shortLabel = remember(dayNumber, locale) {
+                dayOfWeek.getDisplayName(TextStyle.NARROW, locale)
+            }
+            val dayName = remember(dayNumber, locale) {
+                dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+            }
             FilterChip(
                 selected = isSelected,
                 onClick = { onToggleDay(dayNumber) },
@@ -196,22 +189,25 @@ internal fun ReminderTimePickerDialog(
         is24Hour = true,
     )
 
+    val locale = Locale.getDefault()
+    val slotLabel = slot.localizedLabel().lowercase(locale)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = "Hora de ${slot.label.lowercase(Locale.forLanguageTag("es"))}")
+            Text(text = stringResource(StringsR.string.reminder_time_picker_title, slotLabel))
         },
         text = {
             TimePicker(state = pickerState)
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(pickerState.hour, pickerState.minute) }) {
-                Text(text = "Guardar")
+                Text(text = stringResource(StringsR.string.common_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancelar")
+                Text(text = stringResource(StringsR.string.common_cancel))
             }
         },
     )

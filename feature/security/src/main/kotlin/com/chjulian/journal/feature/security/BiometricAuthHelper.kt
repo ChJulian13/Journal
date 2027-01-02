@@ -6,6 +6,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.chjulian.journal.resources.R as StringsR
 import javax.inject.Inject
 
 /**
@@ -63,9 +64,9 @@ class BiometricAuthHelper @Inject constructor() {
         }
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(PROMPT_TITLE)
-            .setSubtitle(PROMPT_SUBTITLE)
-            .setNegativeButtonText(NEGATIVE_BUTTON_TEXT)
+            .setTitle(context.getString(StringsR.string.security_biometric_title))
+            .setSubtitle(context.getString(StringsR.string.security_biometric_subtitle))
+            .setNegativeButtonText(context.getString(StringsR.string.security_biometric_use_pin))
             .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
             .build()
 
@@ -89,8 +90,5 @@ class BiometricAuthHelper @Inject constructor() {
 
     companion object {
         private const val ALLOWED_AUTHENTICATORS = BiometricManager.Authenticators.BIOMETRIC_STRONG
-        private const val PROMPT_TITLE = "Desbloquear Journal"
-        private const val PROMPT_SUBTITLE = "Usa tu huella o rostro para acceder a tus entradas"
-        private const val NEGATIVE_BUTTON_TEXT = "Usar PIN"
     }
 }

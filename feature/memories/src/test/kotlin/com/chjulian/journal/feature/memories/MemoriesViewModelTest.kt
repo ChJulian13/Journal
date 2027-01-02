@@ -22,6 +22,7 @@ import com.chjulian.journal.domain.usecase.OpenTimeCapsuleUseCase
 import com.chjulian.journal.domain.usecase.SaveCollectionUseCase
 import com.chjulian.journal.domain.usecase.SealTimeCapsuleUseCase
 import com.chjulian.journal.domain.usecase.ToggleEntryCollectionUseCase
+import com.chjulian.journal.resources.R as StringsR
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -152,7 +153,10 @@ class MemoriesViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.showCollectionEditorSheet)
-        assertEquals("Colección creada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Resource(StringsR.string.memories_status_collection_created),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) {
             saveCollectionUseCase(
                 match {
@@ -186,7 +190,10 @@ class MemoriesViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.showCollectionEditorSheet)
-        assertEquals("El nombre de la colección es obligatorio.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Text("El nombre de la colección es obligatorio."),
+            viewModel.uiState.value.statusMessage,
+        )
     }
 
     @Test
@@ -206,7 +213,10 @@ class MemoriesViewModelTest {
 
         assertNull(viewModel.uiState.value.selectedCollection)
         assertFalse(viewModel.uiState.value.showCollectionEditorSheet)
-        assertEquals("Colección eliminada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Resource(StringsR.string.memories_status_collection_deleted),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) { deleteCollectionUseCase("col-1") }
     }
 
@@ -245,7 +255,10 @@ class MemoriesViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.showSealCapsuleSheet)
-        assertEquals("Cápsula sellada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_sealed),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) {
             sealTimeCapsuleUseCase(
                 match {
@@ -281,7 +294,7 @@ class MemoriesViewModelTest {
 
         assertNull(viewModel.uiState.value.openedCapsule)
         assertEquals(
-            "Esta cápsula sigue sellada hasta su fecha de apertura.",
+            MemoriesStatusMessage.Text("Esta cápsula sigue sellada hasta su fecha de apertura."),
             viewModel.uiState.value.statusMessage,
         )
 
@@ -321,7 +334,10 @@ class MemoriesViewModelTest {
 
         assertEquals("entry-new-1", createdEntryId)
         assertNull(viewModel.uiState.value.openedCapsule)
-        assertEquals("Cápsula convertida en entrada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_converted),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) { convertCapsuleToEntryUseCase("cap-1") }
     }
 
@@ -349,7 +365,10 @@ class MemoriesViewModelTest {
         advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.openedCapsule)
-        assertEquals("Cápsula eliminada.", viewModel.uiState.value.statusMessage)
+        assertEquals(
+            MemoriesStatusMessage.Resource(StringsR.string.memories_status_capsule_deleted),
+            viewModel.uiState.value.statusMessage,
+        )
         coVerify(exactly = 1) { deleteTimeCapsuleUseCase("cap-del") }
     }
 }

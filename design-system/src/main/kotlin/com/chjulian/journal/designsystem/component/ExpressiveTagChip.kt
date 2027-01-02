@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -53,7 +55,7 @@ fun ExpressiveTagChip(
             trailingIcon = {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Quitar etiqueta $label",
+                    contentDescription = stringResource(StringsR.string.ds_tag_remove, label),
                     modifier = Modifier.size(InputChipDefaults.IconSize),
                 )
             },

@@ -31,12 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 
 private val PinKeySize = 72.dp
 private val PinPadSpacing = 14.dp
@@ -125,7 +127,7 @@ private fun PinBottomRow(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
-                    contentDescription = "Borrar dígito",
+                    contentDescription = stringResource(StringsR.string.security_pin_delete_digit),
                 )
             }
         } else {
@@ -155,7 +157,7 @@ private fun PinBottomRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Check,
-                contentDescription = "Confirmar PIN",
+                contentDescription = stringResource(StringsR.string.security_pin_confirm),
             )
         }
     }
@@ -176,6 +178,8 @@ private fun PinDigitKey(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "pinKeyCorner",
     )
+
+    val digitLabel = stringResource(StringsR.string.security_pin_digit_cd, digit.toString())
 
     Surface(
         onClick = {
@@ -199,7 +203,7 @@ private fun PinDigitKey(
             .size(PinKeySize)
             .semantics {
                 role = Role.Button
-                contentDescription = "Dígito $digit"
+                contentDescription = digitLabel
             },
     ) {
         Box(

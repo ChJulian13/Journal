@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -46,6 +47,7 @@ import com.chjulian.journal.designsystem.component.SegmentedListDefaults
 import com.chjulian.journal.designsystem.component.SegmentedListRow
 import com.chjulian.journal.designsystem.component.segmentedListItems
 import com.chjulian.journal.domain.model.MapMemoryPin
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 
 private val PreviewCardShape = RoundedCornerShape(24.dp)
@@ -82,9 +84,9 @@ internal fun MemoriesMapTab(
             ) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.Map,
-                    title = "Sin lugares guardados aún",
-                    body = "Agrega ubicación en tus entradas para explorar tu mapa personal de recuerdos.",
-                    actionLabel = "Nueva entrada",
+                    title = stringResource(StringsR.string.memories_map_empty_title),
+                    body = stringResource(StringsR.string.memories_map_empty_body),
+                    actionLabel = stringResource(StringsR.string.memories_new_entry),
                     onAction = onCreateEntry,
                 )
             }
@@ -92,11 +94,12 @@ internal fun MemoriesMapTab(
         return
     }
 
-    val mapPinsUi = remember(pins) {
+    val untitledLabel = stringResource(StringsR.string.memories_untitled)
+    val mapPinsUi = remember(pins, untitledLabel) {
         pins.map { pin ->
             MapPinUi(
                 id = pin.entryId,
-                title = pin.entryTitle.ifBlank { "Sin título" },
+                title = pin.entryTitle.ifBlank { untitledLabel },
                 placeName = pin.placeName,
                 latitude = pin.latitude,
                 longitude = pin.longitude,
@@ -113,6 +116,8 @@ internal fun MemoriesMapTab(
             pin.entryId to resolveMediaFilePath(filesDir, pin.thumbnailPath)
         }
     }
+
+    val mapPlacesSectionTitle = stringResource(StringsR.string.memories_map_places_section, pins.size)
 
     LazyColumn(
         state = listState,
@@ -165,11 +170,13 @@ internal fun MemoriesMapTab(
             items = pins,
             key = { _, pin -> "place_${pin.entryId}" },
             contentType = { _, _ -> "map_place_row" },
-            sectionTitle = "Lugares visitados (${pins.size})",
+            sectionTitle = mapPlacesSectionTitle,
             sectionKey = "map_places_header",
         ) { index, count, pin ->
             val isSelected = pin.entryId == selectedPin.entryId
-            val placeTitle = pin.placeName.ifBlank { pin.entryTitle.ifBlank { "Ubicación" } }
+            val placeTitle = pin.placeName.ifBlank {
+                pin.entryTitle.ifBlank { stringResource(StringsR.string.memories_map_location_fallback) }
+            }
             val subtitle = buildString {
                 if (pin.entryTitle.isNotBlank() && pin.placeName.isNotBlank()) {
                     append(pin.entryTitle)
@@ -255,14 +262,18 @@ private fun SelectedPinPreviewCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = pin.placeName.ifBlank { "Ubicación guardada" },
+                    text = pin.placeName.ifBlank {
+                        stringResource(StringsR.string.memories_map_saved_location_fallback)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = pin.entryTitle.ifBlank { "Entrada sin título" },
+                    text = pin.entryTitle.ifBlank {
+                        stringResource(StringsR.string.memories_untitled_entry)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -281,7 +292,7 @@ private fun SelectedPinPreviewCard(
                 contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
             ) {
                 Text(
-                    text = "Abrir entrada",
+                    text = stringResource(StringsR.string.memories_open_entry),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )

@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import com.chjulian.journal.designsystem.component.ExpressiveAvatar
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
 import com.chjulian.journal.domain.model.UserProfile
+import com.chjulian.journal.resources.R as StringsR
+import java.util.Locale
 
 private val HeroCardShape = RoundedCornerShape(32.dp)
 private val MetricCardShape = RoundedCornerShape(24.dp)
@@ -46,10 +50,18 @@ internal fun ProfileIdentityHeroCard(
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val memberSinceText = remember(memberSinceEpochMs) {
-        formatMemberSince(memberSinceEpochMs)
+    val locale = Locale.getDefault()
+    val memberSinceText = if (memberSinceEpochMs == null) {
+        stringResource(StringsR.string.profile_member_since_empty)
+    } else {
+        val formattedDate = remember(memberSinceEpochMs, locale) {
+            formatMemberSinceDate(memberSinceEpochMs, locale)
+        }
+        stringResource(StringsR.string.profile_member_since, formattedDate)
     }
-    val displayTitle = profile.displayName.ifBlank { "Tu diario personal" }
+    val displayTitle = profile.displayName.ifBlank {
+        stringResource(StringsR.string.profile_default_display_name)
+    }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -144,7 +156,7 @@ internal fun ProfileIdentityHeroCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Editar perfil",
+                    text = stringResource(StringsR.string.profile_edit_button),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )
@@ -166,21 +178,24 @@ internal fun ProfileQuickMetricsRow(
     ) {
         QuickMetricCard(
             value = totalEntries.toString(),
-            label = "Entradas",
+            label = stringResource(StringsR.string.profile_metric_entries),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.weight(1f),
         )
         QuickMetricCard(
             value = currentStreakDays.toString(),
-            label = if (currentStreakDays == 1) "Día racha" else "Días racha",
+            label = pluralStringResource(
+                StringsR.plurals.profile_metric_streak_label,
+                currentStreakDays,
+            ),
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.weight(1f),
         )
         QuickMetricCard(
             value = mediaMemoriesCount.toString(),
-            label = "Recuerdos",
+            label = stringResource(StringsR.string.profile_metric_memories),
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             modifier = Modifier.weight(1f),

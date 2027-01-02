@@ -1,5 +1,6 @@
 package com.chjulian.journal.feature.editor.ui
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +22,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val SpanishLocale: Locale = Locale.forLanguageTag("es-ES")
-
 @Composable
 fun EditorHeaderMeta(
     createdAtEpochMs: Long,
@@ -30,15 +29,17 @@ fun EditorHeaderMeta(
     modifier: Modifier = Modifier,
 ) {
     val fonts = LocalJournalFonts.current
-    val formattedDate = remember(createdAtEpochMs) {
+    val locale = Locale.getDefault()
+    val formattedDate = remember(createdAtEpochMs, locale) {
         if (createdAtEpochMs <= 0L) {
             ""
         } else {
-            val formatter = SimpleDateFormat("EEE, d 'de' MMM 'de' yyyy", SpanishLocale)
+            val pattern = DateFormat.getBestDateTimePattern(locale, "EEEMMMdyyyy")
+            val formatter = SimpleDateFormat(pattern, locale)
             formatter.format(Date(createdAtEpochMs))
                 .replace(".", "")
                 .replaceFirstChar { char ->
-                    if (char.isLowerCase()) char.titlecase(SpanishLocale) else char.toString()
+                    if (char.isLowerCase()) char.titlecase(locale) else char.toString()
                 }
         }
     }

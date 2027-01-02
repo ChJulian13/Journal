@@ -1,5 +1,9 @@
 package com.chjulian.journal.feature.entries.ui
 
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import com.chjulian.journal.core.richtext.RichBlockType
 import com.chjulian.journal.core.richtext.RichMarkdownCodec
 import com.chjulian.journal.designsystem.component.MediaItemUi
@@ -7,44 +11,49 @@ import com.chjulian.journal.designsystem.component.MediaStripMode
 import com.chjulian.journal.domain.model.MediaAttachment
 import com.chjulian.journal.domain.model.MediaLayoutMode
 import com.chjulian.journal.domain.model.MediaType
+import com.chjulian.journal.domain.model.Mood
 import com.chjulian.journal.domain.usecase.PurgeExpiredTrashUseCase
+import com.chjulian.journal.resources.R as StringsR
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.ceil
 
-private val SpanishLocale: Locale = Locale.forLanguageTag("es")
-private val DayNumberFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd", SpanishLocale)
-private val MonthShortFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", SpanishLocale)
-private val WeekdayShortFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE", SpanishLocale)
-private val EpochDayShortFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd MMM", SpanishLocale)
-private val TimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", SpanishLocale)
-private val FullDateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy · HH:mm", SpanishLocale)
+private fun activeLocale(): Locale = Locale.getDefault()
 
 internal fun formatDayNumber(epochMs: Long): String {
+    val locale = activeLocale()
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    return DayNumberFormatter.format(dateTime)
+    return DateTimeFormatter.ofPattern("dd", locale).format(dateTime)
 }
 
 internal fun formatMonthAndWeekday(epochMs: Long): String {
+    val locale = activeLocale()
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    val month = MonthShortFormatter.format(dateTime).replace(".", "").uppercase(SpanishLocale)
-    val weekday = WeekdayShortFormatter.format(dateTime).replace(".", "").uppercase(SpanishLocale)
+    val month = DateTimeFormatter.ofPattern("MMM", locale)
+        .format(dateTime).replace(".", "").uppercase(locale)
+    val weekday = DateTimeFormatter.ofPattern("EEE", locale)
+        .format(dateTime).replace(".", "").uppercase(locale)
     return "$weekday · $month"
 }
 
 internal fun formatMonthShort(epochMs: Long): String {
+    val locale = activeLocale()
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    return MonthShortFormatter.format(dateTime).replace(".", "").uppercase(SpanishLocale)
+    return DateTimeFormatter.ofPattern("MMM", locale)
+        .format(dateTime).replace(".", "").uppercase(locale)
 }
 
 internal fun formatDayMonthShort(epochMs: Long): String {
+    val locale = activeLocale()
+    val pattern = DateFormat.getBestDateTimePattern(locale, "dMMM")
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    return EpochDayShortFormatter.format(dateTime).replace(".", "")
+    return DateTimeFormatter.ofPattern(pattern, locale)
+        .format(dateTime).replace(".", "")
 }
 
 internal data class ChecklistPreviewItem(
@@ -66,22 +75,35 @@ internal fun extractChecklistPreview(
 }
 
 internal fun formatTimeShort(epochMs: Long): String {
+    val locale = activeLocale()
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    return TimeFormatter.format(dateTime)
+    return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(dateTime)
 }
 
 internal fun formatFullEditorialDate(epochMs: Long): String {
+    val locale = activeLocale()
     val dateTime = Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault())
-    return FullDateFormatter.format(dateTime)
-        .replaceFirstChar { it.titlecase(SpanishLocale) }
+    val datePart = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        .withLocale(locale)
+        .format(dateTime)
+        .replaceFirstChar { it.titlecase(locale) }
+    val timePart = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(dateTime)
+    return "$datePart · $timePart"
 }
 
 internal fun stripMarkdown(markdown: String): String =
     RichMarkdownCodec.toPlainText(markdown)
 
 internal fun formatEpochDayShort(epochDay: Long): String {
+    val locale = activeLocale()
+    val pattern = DateFormat.getBestDateTimePattern(locale, "dMMM")
     val date = LocalDate.ofEpochDay(epochDay)
-    return EpochDayShortFormatter.format(date).replace(".", "")
+    return DateTimeFormatter.ofPattern(pattern, locale)
+        .format(date).replace(".", "")
 }
 
 internal fun resolveMediaFilePath(filesDirPath: String, relativePath: String): String {
@@ -135,13 +157,24 @@ internal fun computeRemainingTrashDays(
         .coerceIn(0, retentionDays)
 }
 
-internal fun formatWordCountLabel(wordCount: Int): String = when (wordCount) {
-    1 -> "1 palabra"
-    else -> "$wordCount palabras"
-}
+@Composable
+internal fun Mood.localizedLabel(): String = stringResource(
+    when (this) {
+        Mood.VERY_BAD -> StringsR.string.entries_mood_very_bad
+        Mood.BAD -> StringsR.string.entries_mood_bad
+        Mood.NEUTRAL -> StringsR.string.entries_mood_neutral
+        Mood.GOOD -> StringsR.string.entries_mood_good
+        Mood.GREAT -> StringsR.string.entries_mood_great
+    },
+)
 
-internal fun formatRemainingDaysLabel(days: Int): String = when {
-    days <= 0 -> "Se elimina hoy"
-    days == 1 -> "Se elimina en 1 día"
-    else -> "Se elimina en $days días"
+@Composable
+internal fun formatWordCountLabel(wordCount: Int): String =
+    pluralStringResource(StringsR.plurals.entries_word_count, wordCount, wordCount)
+
+@Composable
+internal fun formatRemainingDaysLabel(days: Int): String = if (days <= 0) {
+    stringResource(StringsR.string.entries_trash_deletes_today)
+} else {
+    pluralStringResource(StringsR.plurals.entries_trash_deletes_in_days, days, days)
 }

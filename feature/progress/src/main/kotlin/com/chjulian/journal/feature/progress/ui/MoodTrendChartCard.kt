@@ -28,12 +28,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chjulian.journal.designsystem.component.ExpressiveSectionCard
 import com.chjulian.journal.domain.model.Mood
 import com.chjulian.journal.domain.model.MoodTrendPoint
+import com.chjulian.journal.resources.R as StringsR
 import java.util.Locale
 
 private val BarShape = RoundedCornerShape(8.dp)
@@ -45,25 +48,28 @@ fun MoodTrendChartCard(
     averageMoodLevel: Float?,
     modifier: Modifier = Modifier,
 ) {
-    val spanishLocale = remember { Locale.forLanguageTag("es") }
-    val subtitle = remember(averageMoodLevel, spanishLocale) {
-        if (averageMoodLevel != null) {
-            val formatted = String.format(spanishLocale, "%.1f", averageMoodLevel)
-            "Promedio del periodo: $formatted / 5"
-        } else {
-            "Evolución en el periodo seleccionado"
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) {
+        configuration.locales.get(0) ?: Locale.getDefault()
+    }
+    val subtitle = if (averageMoodLevel != null) {
+        val formatted = remember(averageMoodLevel, locale) {
+            String.format(locale, "%.1f", averageMoodLevel)
         }
+        stringResource(StringsR.string.progress_mood_trend_avg_subtitle, formatted)
+    } else {
+        stringResource(StringsR.string.progress_mood_trend_default_subtitle)
     }
 
     ExpressiveSectionCard(
         modifier = modifier,
-        title = "Tendencia de ánimo",
+        title = stringResource(StringsR.string.progress_mood_trend_title),
         subtitle = subtitle,
         icon = Icons.AutoMirrored.Rounded.ShowChart,
     ) {
         if (moodTrend.isEmpty()) {
             Text(
-                text = "Añade tu estado de ánimo en las entradas para visualizar tu evolución.",
+                text = stringResource(StringsR.string.progress_mood_trend_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -225,7 +231,7 @@ private fun MoodDistributionSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Distribución",
+            text = stringResource(StringsR.string.progress_mood_distribution_title),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )

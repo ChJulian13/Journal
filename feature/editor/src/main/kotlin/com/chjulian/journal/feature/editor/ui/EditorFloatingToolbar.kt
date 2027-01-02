@@ -31,9 +31,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.core.richtext.InlineStyle
 import com.chjulian.journal.core.richtext.RichBlockType
+import com.chjulian.journal.resources.R as StringsR
 
 private val ToolbarButtonSize = 42.dp
 private val ToolbarIconSize = 24.dp
@@ -63,44 +65,44 @@ fun EditorFloatingToolbar(
             ) {
                 ToolbarToggleButton(
                     icon = Icons.Rounded.FormatBold,
-                    contentDescription = "Negrita",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_bold),
                     checked = isBoldActive,
                     onToggle = { onToggleInlineStyle(InlineStyle.BOLD) },
                 )
                 ToolbarToggleButton(
                     icon = Icons.Rounded.FormatItalic,
-                    contentDescription = "Cursiva",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_italic),
                     checked = isItalicActive,
                     onToggle = { onToggleInlineStyle(InlineStyle.ITALIC) },
                 )
                 ToolbarToggleButton(
                     icon = Icons.Rounded.Title,
-                    contentDescription = "Encabezado",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_heading),
                     checked = activeBlockType == RichBlockType.HEADING,
                     onToggle = { onToggleBlockType(RichBlockType.HEADING) },
                 )
                 ToolbarToggleButton(
                     icon = Icons.AutoMirrored.Rounded.FormatListBulleted,
-                    contentDescription = "Lista con viñetas",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_bullet_list),
                     checked = activeBlockType == RichBlockType.BULLET,
                     onToggle = { onToggleBlockType(RichBlockType.BULLET) },
                 )
                 ToolbarToggleButton(
                     icon = Icons.Rounded.CheckBox,
-                    contentDescription = "Lista de tareas",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_checklist),
                     checked = activeBlockType == RichBlockType.CHECKLIST,
                     onToggle = { onToggleBlockType(RichBlockType.CHECKLIST) },
                 )
                 ToolbarToggleButton(
                     icon = Icons.Rounded.FormatQuote,
-                    contentDescription = "Cita",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_quote),
                     checked = activeBlockType == RichBlockType.QUOTE,
                     onToggle = { onToggleBlockType(RichBlockType.QUOTE) },
                 )
                 ToolbarDivider()
                 ToolbarIconButton(
                     icon = Icons.Rounded.TipsAndUpdates,
-                    contentDescription = "Inspiraciones y plantillas",
+                    contentDescription = stringResource(StringsR.string.editor_toolbar_prompts),
                     onClick = onOpenPrompts,
                 )
             }

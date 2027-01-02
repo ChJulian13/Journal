@@ -40,10 +40,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chjulian.journal.resources.R as StringsR
 
 /**
  * Full-screen Material 3 Search View opened from the secondary search icon button.
@@ -157,7 +159,7 @@ private fun SearchViewHeader(
             IconButton(onClick = onBack) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Volver",
+                    contentDescription = stringResource(StringsR.string.common_back),
                 )
             }
 
@@ -176,7 +178,7 @@ private fun SearchViewHeader(
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (textFieldState.text.isEmpty()) {
                             Text(
-                                text = "Buscar en Journal…",
+                                text = stringResource(StringsR.string.entries_search_placeholder),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = placeholderColor,
                             )
@@ -190,7 +192,7 @@ private fun SearchViewHeader(
                 IconButton(onClick = { textFieldState.clearText() }) {
                     Icon(
                         imageVector = Icons.Rounded.Clear,
-                        contentDescription = "Limpiar búsqueda",
+                        contentDescription = stringResource(StringsR.string.entries_search_clear_cd),
                     )
                 }
             }

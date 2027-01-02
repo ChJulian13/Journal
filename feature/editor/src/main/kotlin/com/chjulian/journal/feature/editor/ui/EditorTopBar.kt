@@ -34,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,7 +88,7 @@ fun EditorTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Cerrar editor",
+                    contentDescription = stringResource(StringsR.string.editor_topbar_close_cd),
                 )
             }
         },
@@ -99,7 +101,7 @@ fun EditorTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = "Asistente de escritura",
+                    contentDescription = stringResource(StringsR.string.editor_topbar_ai_cd),
                 )
             }
             FilledTonalIconButton(
@@ -109,7 +111,7 @@ fun EditorTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.FormatPaint,
-                    contentDescription = "Personalización",
+                    contentDescription = stringResource(StringsR.string.editor_topbar_personalization_cd),
                 )
             }
             FilledTonalIconButton(
@@ -119,7 +121,7 @@ fun EditorTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
-                    contentDescription = "Agregar elemento",
+                    contentDescription = stringResource(StringsR.string.editor_add_element_title),
                 )
             }
             Button(
@@ -139,7 +141,11 @@ fun EditorTopBar(
                     )
                 }
                 Text(
-                    text = if (isSaving) "Guardando" else "Guardar",
+                    text = if (isSaving) {
+                        stringResource(StringsR.string.editor_topbar_saving)
+                    } else {
+                        stringResource(StringsR.string.common_save)
+                    },
                     maxLines = 1,
                 )
             }
@@ -172,7 +178,7 @@ private fun EditorOverflowMenu(
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
-                contentDescription = "Más opciones",
+                contentDescription = stringResource(StringsR.string.editor_topbar_more_cd),
             )
         }
         DropdownMenu(
@@ -183,9 +189,9 @@ private fun EditorOverflowMenu(
                 text = {
                     Text(
                         text = if (isFavorite) {
-                            "Quitar de favoritas"
+                            stringResource(StringsR.string.editor_topbar_unfavorite)
                         } else {
-                            "Marcar como favorita"
+                            stringResource(StringsR.string.editor_topbar_favorite)
                         },
                     )
                 },
@@ -213,7 +219,7 @@ private fun EditorOverflowMenu(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "Borrador guardado",
+                            text = stringResource(StringsR.string.editor_topbar_draft_saved),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },

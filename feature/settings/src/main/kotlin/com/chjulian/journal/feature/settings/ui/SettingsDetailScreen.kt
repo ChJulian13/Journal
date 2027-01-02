@@ -1,5 +1,7 @@
 package com.chjulian.journal.feature.settings.ui
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,9 +42,11 @@ import com.chjulian.journal.designsystem.component.ProgressiveTopBarScrim
 import com.chjulian.journal.designsystem.component.progressiveTopBlur
 import com.chjulian.journal.designsystem.component.topScrollProgress
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.domain.model.AppLanguage
 import com.chjulian.journal.feature.settings.SettingsUiState
 import com.chjulian.journal.feature.settings.SettingsViewModel
 import com.chjulian.journal.feature.settings.navigation.SettingsCategory
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -56,8 +61,9 @@ fun SettingsDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(state.statusMessage) {
-        val message = state.statusMessage ?: return@LaunchedEffect
+    val statusText = state.statusMessage?.resolve()
+    LaunchedEffect(statusText) {
+        val message = statusText ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         viewModel.clearStatusMessage()
     }
@@ -79,7 +85,7 @@ fun SettingsDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = category.displayTitle(),
+                        text = category.localizedTitle(),
                         style = LocalJournalFonts.current.topBarBrand,
                     )
                 },
@@ -142,6 +148,7 @@ private fun SettingsCategoryContent(
             colorScheme = state.preferences.colorScheme,
             pureBlackDark = state.preferences.pureBlackDark,
             appFontFamily = state.preferences.appFontFamily,
+            appLanguage = AppLanguage.fromTag(state.preferences.appLanguageTag),
             entriesLayoutMode = state.preferences.entriesLayoutMode,
             mediaLayoutMode = state.preferences.mediaLayoutMode,
             startDestination = state.preferences.startDestination,
@@ -149,6 +156,12 @@ private fun SettingsCategoryContent(
             onColorSchemeChange = viewModel::setColorScheme,
             onPureBlackDarkChange = viewModel::setPureBlackDark,
             onAppFontFamilyChange = viewModel::setAppFontFamily,
+            onAppLanguageChange = { language ->
+                viewModel.setAppLanguage(language)
+                val locales = language.languageTag?.let { LocaleListCompat.forLanguageTags(it) }
+                    ?: LocaleListCompat.getEmptyLocaleList()
+                AppCompatDelegate.setApplicationLocales(locales)
+            },
             onEntriesLayoutModeChange = viewModel::setEntriesLayoutMode,
             onMediaLayoutModeChange = viewModel::setMediaLayoutMode,
             onStartDestinationChange = viewModel::setStartDestination,
@@ -190,8 +203,9 @@ private fun SettingsCategoryContent(
             CloudBackupSettingsSection(
                 config = state.cloudBackupConfig,
                 state = state.cloudBackupState,
+                stateMessage = state.cloudBackupMessage?.resolve(),
                 securityConfig = state.securityConfig,
-                sensitivePinError = state.sensitivePinError,
+                sensitivePinError = state.sensitivePinError?.resolve(),
                 isVerifyingSensitivePin = state.isVerifyingSensitivePin,
                 onBackup = viewModel::backupToDrive,
                 onBackupWithSavedPassphrase = viewModel::backupToDriveWithSavedPassphrase,
@@ -206,8 +220,8 @@ private fun SettingsCategoryContent(
         } else {
             ExpressiveEmptyState(
                 icon = Icons.Rounded.Archive,
-                title = "Copia en la nube no disponible",
-                body = "En esta versión tus copias se gestionan de forma local desde Datos y archivos.",
+                title = stringResource(StringsR.string.backup_unavailable_title),
+                body = stringResource(StringsR.string.backup_unavailable_body),
             )
         }
 
@@ -241,18 +255,11 @@ fun SettingsDetailPlaceholder(modifier: Modifier = Modifier) {
     ) {
         ExpressiveEmptyState(
             icon = Icons.Rounded.Settings,
-            title = "Ajustes",
-            body = "Selecciona una categoría para modificar sus preferencias.",
+            title = stringResource(StringsR.string.settings_title),
+            body = stringResource(StringsR.string.settings_placeholder_body),
         )
     }
 }
 
-internal fun SettingsCategory.displayTitle(): String = when (this) {
-    SettingsCategory.APPEARANCE -> "Apariencia"
-    SettingsCategory.REMINDERS -> "Recordatorios"
-    SettingsCategory.PRIVACY_SECURITY -> "Privacidad y seguridad"
-    SettingsCategory.DATA_EXPORT -> "Datos y archivos"
-    SettingsCategory.CLOUD_BACKUP -> "Copia de seguridad"
-    SettingsCategory.LOCAL_AI -> "Asistente de escritura"
-    SettingsCategory.APP_UPDATES -> "Actualizaciones"
-}
+@Composable
+internal fun SettingsCategory.displayTitle(): String = localizedTitle()

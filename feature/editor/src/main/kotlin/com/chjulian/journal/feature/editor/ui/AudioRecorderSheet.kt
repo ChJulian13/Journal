@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chjulian.journal.designsystem.theme.LocalJournalFonts
+import com.chjulian.journal.resources.R as StringsR
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -147,9 +149,9 @@ fun AudioRecorderSheet(
             -> {
                 PermissionRequestBlock(
                     icon = Icons.Rounded.Mic,
-                    title = "Permiso de micrófono",
-                    rationaleMessage = "Necesitamos acceso al micrófono para grabar notas de voz privadas y guardarlas en tu dispositivo.",
-                    deniedMessage = "El permiso de micrófono está desactivado. Actívalo desde los ajustes de la app para grabar audio.",
+                    title = stringResource(StringsR.string.editor_mic_permission_title),
+                    rationaleMessage = stringResource(StringsR.string.editor_mic_permission_rationale),
+                    deniedMessage = stringResource(StringsR.string.editor_mic_permission_denied),
                     isPermanentlyDenied = permissionState == PermissionUiState.PERMANENTLY_DENIED,
                     onRequestPermission = {
                         permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -175,7 +177,7 @@ fun AudioRecorderSheet(
                             durationMs = 0L
                             amplitudeSamples = List(WAVEFORM_BAR_COUNT) { 0f }
                         } else {
-                            errorMessage = "No se pudo iniciar la grabación."
+                            errorMessage = context.getString(StringsR.string.editor_recorder_error_start)
                         }
                     },
                     onTogglePause = {
@@ -192,7 +194,7 @@ fun AudioRecorderSheet(
                         if (result != null) {
                             onAudioSaved(result.filePath, result.durationMs)
                         } else {
-                            errorMessage = "No se pudo guardar la nota de voz."
+                            errorMessage = context.getString(StringsR.string.editor_recorder_error_save)
                         }
                     },
                     onCancel = {
@@ -270,9 +272,9 @@ private fun RecorderActiveContent(
                 }
                 Text(
                     text = when (currentStatus) {
-                        RecorderStatus.IDLE -> "Nota de voz"
-                        RecorderStatus.PAUSED -> "Grabación en pausa"
-                        RecorderStatus.RECORDING -> "Grabando…"
+                        RecorderStatus.IDLE -> stringResource(StringsR.string.editor_recorder_status_idle)
+                        RecorderStatus.PAUSED -> stringResource(StringsR.string.editor_recorder_status_paused)
+                        RecorderStatus.RECORDING -> stringResource(StringsR.string.editor_recorder_status_recording)
                     },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -389,6 +391,15 @@ private fun RecorderControlsRow(
 ) {
     val motionScheme = MaterialTheme.motionScheme
     val colorScheme = MaterialTheme.colorScheme
+    val closeRecorderCd = stringResource(StringsR.string.editor_recorder_close_cd)
+    val recordLabel = stringResource(StringsR.string.editor_recorder_record)
+    val discardRecordingCd = stringResource(StringsR.string.editor_recorder_discard_cd)
+    val attachLabel = stringResource(StringsR.string.editor_recorder_attach)
+    val pauseResumeCd = if (isPaused) {
+        stringResource(StringsR.string.editor_recorder_resume_cd)
+    } else {
+        stringResource(StringsR.string.editor_recorder_pause_cd)
+    }
 
     AnimatedContent(
         targetState = isRecording,
@@ -424,7 +435,7 @@ private fun RecorderControlsRow(
                             modifier = Modifier
                                 .size(width = 60.dp, height = 72.dp)
                                 .animateWidth(interactionSources[0])
-                                .semantics { contentDescription = "Cerrar grabadora" },
+                                .semantics { contentDescription = closeRecorderCd },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -438,7 +449,7 @@ private fun RecorderControlsRow(
                             leadingIcon = {
                                 Icon(imageVector = Icons.Rounded.Close, contentDescription = null)
                             },
-                            text = { Text("Cerrar grabadora") },
+                            text = { Text(closeRecorderCd) },
                             onClick = {
                                 state.dismiss()
                                 onCancel()
@@ -470,7 +481,7 @@ private fun RecorderControlsRow(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Grabar",
+                                text = recordLabel,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                             )
@@ -481,7 +492,7 @@ private fun RecorderControlsRow(
                             leadingIcon = {
                                 Icon(imageVector = Icons.Rounded.Mic, contentDescription = null)
                             },
-                            text = { Text("Grabar") },
+                            text = { Text(recordLabel) },
                             onClick = {
                                 state.dismiss()
                                 onStart()
@@ -520,7 +531,7 @@ private fun RecorderControlsRow(
                             modifier = Modifier
                                 .size(width = 60.dp, height = 72.dp)
                                 .animateWidth(interactionSources[0])
-                                .semantics { contentDescription = "Descartar grabación" },
+                                .semantics { contentDescription = discardRecordingCd },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
@@ -534,7 +545,7 @@ private fun RecorderControlsRow(
                             leadingIcon = {
                                 Icon(imageVector = Icons.Rounded.Close, contentDescription = null)
                             },
-                            text = { Text("Descartar grabación") },
+                            text = { Text(discardRecordingCd) },
                             onClick = {
                                 state.dismiss()
                                 onCancel()
@@ -568,7 +579,7 @@ private fun RecorderControlsRow(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Adjuntar",
+                                text = attachLabel,
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                             )
@@ -579,7 +590,7 @@ private fun RecorderControlsRow(
                             leadingIcon = {
                                 Icon(imageVector = Icons.Rounded.Stop, contentDescription = null)
                             },
-                            text = { Text("Adjuntar") },
+                            text = { Text(attachLabel) },
                             onClick = {
                                 state.dismiss()
                                 onStopAndAttach()
@@ -607,11 +618,7 @@ private fun RecorderControlsRow(
                                 .size(width = 60.dp, height = 72.dp)
                                 .animateWidth(interactionSources[2])
                                 .semantics {
-                                    contentDescription = if (isPaused) {
-                                        "Reanudar grabación"
-                                    } else {
-                                        "Pausar grabación"
-                                    }
+                                    contentDescription = pauseResumeCd
                                 },
                         ) {
                             AnimatedContent(
@@ -647,7 +654,7 @@ private fun RecorderControlsRow(
                                 )
                             },
                             text = {
-                                Text(if (isPaused) "Reanudar grabación" else "Pausar grabación")
+                                Text(pauseResumeCd)
                             },
                             onClick = {
                                 state.dismiss()

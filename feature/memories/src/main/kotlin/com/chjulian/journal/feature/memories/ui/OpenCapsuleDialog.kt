@@ -28,8 +28,10 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.domain.model.TimeCapsule
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,12 +88,18 @@ internal fun OpenCapsuleDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = "Sellada el ${formatShortDate(capsule.createdAtEpochMs)}",
+                            text = stringResource(
+                                StringsR.string.memories_capsule_sealed_on,
+                                formatShortDate(capsule.createdAtEpochMs),
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = "Fecha de apertura: ${formatShortDate(capsule.unlockAtEpochMs)}",
+                            text = stringResource(
+                                StringsR.string.memories_capsule_unlock_date,
+                                formatShortDate(capsule.unlockAtEpochMs),
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -115,7 +123,10 @@ internal fun OpenCapsuleDialog(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = "Estado de ánimo: ${mood.label}",
+                                text = stringResource(
+                                    StringsR.string.memories_capsule_mood_label,
+                                    stringResource(mood.labelRes()),
+                                ),
                                 style = MaterialTheme.typography.labelMedium,
                             )
                         }
@@ -142,20 +153,20 @@ internal fun OpenCapsuleDialog(
                             .padding(end = 6.dp)
                             .size(18.dp),
                     )
-                    Text("Ver entrada")
+                    Text(stringResource(StringsR.string.memories_view_entry))
                 }
             } else {
                 Button(
                     onClick = onConvertToEntry,
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text("Convertir en entrada del diario")
+                    Text(stringResource(StringsR.string.memories_capsule_convert_full))
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cerrar")
+                Text(stringResource(StringsR.string.common_close))
             }
         },
     )

@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
@@ -43,6 +44,7 @@ import com.chjulian.journal.designsystem.component.segmentedListItems
 import com.chjulian.journal.designsystem.component.toMaterialShape
 import com.chjulian.journal.domain.model.JournalCollection
 import com.chjulian.journal.domain.model.JournalEntry
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,7 +91,7 @@ internal fun CollectionDetailSheet(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = collection.iconKey.toImageVector(),
-                            contentDescription = collection.iconKey.label,
+                            contentDescription = stringResource(collection.iconKey.labelRes()),
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -104,7 +106,7 @@ internal fun CollectionDetailSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = formatEntryCount(entriesInCollection.size),
+                        text = formatEntryCountText(entriesInCollection.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -118,7 +120,7 @@ internal fun CollectionDetailSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
-                        contentDescription = "Editar colección",
+                        contentDescription = stringResource(StringsR.string.memories_collection_edit),
                     )
                 }
             }
@@ -137,7 +139,13 @@ internal fun CollectionDetailSheet(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (isManagingEntries) "Elegir entradas" else "Entradas guardadas",
+                    text = stringResource(
+                        if (isManagingEntries) {
+                            StringsR.string.memories_collection_pick_entries
+                        } else {
+                            StringsR.string.memories_collection_saved_entries
+                        },
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -145,7 +153,15 @@ internal fun CollectionDetailSheet(
                     onClick = { isManagingEntries = !isManagingEntries },
                     shapes = ButtonDefaults.shapes(),
                 ) {
-                    Text(if (isManagingEntries) "Listo" else "Añadir / quitar")
+                    Text(
+                        stringResource(
+                            if (isManagingEntries) {
+                                StringsR.string.common_done
+                            } else {
+                                StringsR.string.memories_collection_manage_toggle
+                            },
+                        ),
+                    )
                 }
             }
 
@@ -163,7 +179,7 @@ internal fun CollectionDetailSheet(
                             contentType = "collection_detail_empty",
                         ) {
                             Text(
-                                text = "Aún no tienes entradas publicadas para añadir.",
+                                text = stringResource(StringsR.string.memories_collection_no_published),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 16.dp),
@@ -179,7 +195,9 @@ internal fun CollectionDetailSheet(
                             SegmentedListRow(
                                 index = index,
                                 count = count,
-                                title = entry.title.ifBlank { "Entrada sin título" },
+                                title = entry.title.ifBlank {
+                                    stringResource(StringsR.string.memories_untitled_entry)
+                                },
                                 subtitle = formatShortDate(entry.createdAtEpochMs),
                                 selected = isMember,
                                 onClick = { onToggleEntry(entry.id) },
@@ -200,7 +218,13 @@ internal fun CollectionDetailSheet(
                                     ) {
                                         Icon(
                                             imageVector = if (isMember) Icons.Rounded.Check else Icons.Rounded.Add,
-                                            contentDescription = if (isMember) "Quitar" else "Añadir",
+                                            contentDescription = stringResource(
+                                                if (isMember) {
+                                                    StringsR.string.memories_collection_remove_cd
+                                                } else {
+                                                    StringsR.string.memories_collection_add_cd
+                                                },
+                                            ),
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
@@ -215,7 +239,7 @@ internal fun CollectionDetailSheet(
                             contentType = "collection_detail_empty",
                         ) {
                             Text(
-                                text = "Esta colección todavía está vacía. Pulsa \"Añadir / quitar\" para incluir tus entradas.",
+                                text = stringResource(StringsR.string.memories_collection_empty_detail),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 16.dp),
@@ -230,7 +254,9 @@ internal fun CollectionDetailSheet(
                             SegmentedListRow(
                                 index = index,
                                 count = count,
-                                title = entry.title.ifBlank { "Entrada sin título" },
+                                title = entry.title.ifBlank {
+                                    stringResource(StringsR.string.memories_untitled_entry)
+                                },
                                 subtitle = formatShortDate(entry.createdAtEpochMs),
                                 onClick = { onOpenEntry(entry.id) },
                                 trailingContent = {
