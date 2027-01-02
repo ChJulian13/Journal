@@ -1,345 +1,282 @@
 package com.chjulian.journal.data.assistant
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.model.PromptCategory
 import com.chjulian.journal.domain.model.ReflectionContext
 import com.chjulian.journal.domain.model.UserGoal
 import com.chjulian.journal.domain.model.WritingPrompt
 import com.chjulian.journal.domain.repository.ReflectionAssistant
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
+class LocalReflectionAssistant internal constructor(
+    private val resolveString: (Int) -> String,
+) : ReflectionAssistant {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+    ) : this(
+        resolveString = { resId ->
+            LocalizedContextHelper.wrap(context).getString(resId)
+        },
+    )
 
     private data class PromptEntry(
-        val prompt: WritingPrompt,
+        val id: String,
+        val category: PromptCategory,
+        @StringRes val titleRes: Int,
+        @StringRes val textRes: Int,
         val gentle: Boolean = false,
         val morningBoost: Boolean = false,
         val afternoonBoost: Boolean = false,
         val eveningBoost: Boolean = false,
-    )
+    ) {
+        fun toWritingPrompt(resolve: (Int) -> String): WritingPrompt = WritingPrompt(
+            id = id,
+            category = category,
+            title = resolve(titleRes),
+            text = resolve(textRes),
+        )
+    }
+
+    private data class TemplateEntry(
+        val id: String,
+        @StringRes val titleRes: Int,
+        @StringRes val textRes: Int,
+    ) {
+        fun toWritingPrompt(resolve: (Int) -> String): WritingPrompt = WritingPrompt(
+            id = id,
+            category = PromptCategory.TEMPLATE,
+            title = resolve(titleRes),
+            text = resolve(textRes),
+            isTemplate = true,
+        )
+    }
 
     private val promptCatalog: List<PromptEntry> = listOf(
         // GRATITUDE (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "grat_1",
-                category = PromptCategory.GRATITUDE,
-                title = "Tres pequeñas luces",
-                text = "¿Qué tres cosas sencillas agradeces hoy aunque el día haya sido normal?",
-            ),
+            id = "grat_1",
+            category = PromptCategory.GRATITUDE,
+            titleRes = StringsR.string.data_prompt_grat_1_title,
+            textRes = StringsR.string.data_prompt_grat_1_text,
             gentle = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "grat_2",
-                category = PromptCategory.GRATITUDE,
-                title = "Alguien que sumó",
-                text = "¿Quién tuvo un gesto amable contigo recientemente y cómo te hizo sentir?",
-            ),
+            id = "grat_2",
+            category = PromptCategory.GRATITUDE,
+            titleRes = StringsR.string.data_prompt_grat_2_title,
+            textRes = StringsR.string.data_prompt_grat_2_text,
             gentle = true,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "grat_3",
-                category = PromptCategory.GRATITUDE,
-                title = "Agradecimiento corporal",
-                text = "¿Qué ha hecho hoy tu cuerpo por ti que merece un momento de gratitud?",
-            ),
+            id = "grat_3",
+            category = PromptCategory.GRATITUDE,
+            titleRes = StringsR.string.data_prompt_grat_3_title,
+            textRes = StringsR.string.data_prompt_grat_3_text,
             gentle = true,
             morningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "grat_4",
-                category = PromptCategory.GRATITUDE,
-                title = "Lo que das por hecho",
-                text = "Elige una comodidad cotidiana y escribe por qué valoras tenerla en tu vida.",
-            ),
+            id = "grat_4",
+            category = PromptCategory.GRATITUDE,
+            titleRes = StringsR.string.data_prompt_grat_4_title,
+            textRes = StringsR.string.data_prompt_grat_4_text,
             morningBoost = true,
             eveningBoost = true,
         ),
         // MINDFULNESS (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mind_1",
-                category = PromptCategory.MINDFULNESS,
-                title = "Pausa suave",
-                text = "Si pudieras quitarte un peso hoy sin dar explicaciones, ¿cuál sería?",
-            ),
+            id = "mind_1",
+            category = PromptCategory.MINDFULNESS,
+            titleRes = StringsR.string.data_prompt_mind_1_title,
+            textRes = StringsR.string.data_prompt_mind_1_text,
             gentle = true,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mind_2",
-                category = PromptCategory.MINDFULNESS,
-                title = "Mapa de sensaciones",
-                text = "Describe en pocas líneas dónde sientes calma o tensión en tu cuerpo ahora mismo.",
-            ),
+            id = "mind_2",
+            category = PromptCategory.MINDFULNESS,
+            titleRes = StringsR.string.data_prompt_mind_2_title,
+            textRes = StringsR.string.data_prompt_mind_2_text,
             gentle = true,
             afternoonBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mind_3",
-                category = PromptCategory.MINDFULNESS,
-                title = "Amabilidad contigo",
-                text = "¿Qué le dirías a alguien que quieres si estuviera pasando por tu mismo día?",
-            ),
+            id = "mind_3",
+            category = PromptCategory.MINDFULNESS,
+            titleRes = StringsR.string.data_prompt_mind_3_title,
+            textRes = StringsR.string.data_prompt_mind_3_text,
             gentle = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mind_4",
-                category = PromptCategory.MINDFULNESS,
-                title = "Un instante presente",
-                text = "Anota un sonido, un aroma y una imagen que estés percibiendo en este momento.",
-            ),
+            id = "mind_4",
+            category = PromptCategory.MINDFULNESS,
+            titleRes = StringsR.string.data_prompt_mind_4_title,
+            textRes = StringsR.string.data_prompt_mind_4_text,
             gentle = true,
             morningBoost = true,
             afternoonBoost = true,
         ),
         // REFLECTION (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "refl_1",
-                category = PromptCategory.REFLECTION,
-                title = "Lo que te sorprendió",
-                text = "¿Qué momento de hoy no salió como esperabas y qué te enseñó sobre ti?",
-            ),
+            id = "refl_1",
+            category = PromptCategory.REFLECTION,
+            titleRes = StringsR.string.data_prompt_refl_1_title,
+            textRes = StringsR.string.data_prompt_refl_1_text,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "refl_2",
-                category = PromptCategory.REFLECTION,
-                title = "Una emoción con nombre",
-                text = "¿Cuál ha sido la emoción protagonista de hoy y qué crees que intenta pedirte?",
-            ),
+            id = "refl_2",
+            category = PromptCategory.REFLECTION,
+            titleRes = StringsR.string.data_prompt_refl_2_title,
+            textRes = StringsR.string.data_prompt_refl_2_text,
             gentle = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "refl_3",
-                category = PromptCategory.REFLECTION,
-                title = "Conversación interna",
-                text = "¿Qué pensamiento se ha repetido en tu mente hoy? ¿Es útil o puedes soltarlo?",
-            ),
+            id = "refl_3",
+            category = PromptCategory.REFLECTION,
+            titleRes = StringsR.string.data_prompt_refl_3_title,
+            textRes = StringsR.string.data_prompt_refl_3_text,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "refl_4",
-                category = PromptCategory.REFLECTION,
-                title = "Si cerraras el capítulo",
-                text = "Si el día de hoy fuera una escena de película, ¿qué título le pondrías y por qué?",
-            ),
+            id = "refl_4",
+            category = PromptCategory.REFLECTION,
+            titleRes = StringsR.string.data_prompt_refl_4_title,
+            textRes = StringsR.string.data_prompt_refl_4_text,
             eveningBoost = true,
         ),
         // GOALS (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "goal_1",
-                category = PromptCategory.GOALS,
-                title = "La prioridad del día",
-                text = "¿Cuál es la única cosa que, si la avanzas hoy, hará que sientas el día cumplido?",
-            ),
+            id = "goal_1",
+            category = PromptCategory.GOALS,
+            titleRes = StringsR.string.data_prompt_goal_1_title,
+            textRes = StringsR.string.data_prompt_goal_1_text,
             morningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "goal_2",
-                category = PromptCategory.GOALS,
-                title = "Paso mínimo viable",
-                text = "Elige una meta que vienes posponiendo. ¿Cuál sería un paso de solo 10 minutos?",
-            ),
+            id = "goal_2",
+            category = PromptCategory.GOALS,
+            titleRes = StringsR.string.data_prompt_goal_2_title,
+            textRes = StringsR.string.data_prompt_goal_2_text,
             morningBoost = true,
             afternoonBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "goal_3",
-                category = PromptCategory.GOALS,
-                title = "Obstáculo previsto",
-                text = "¿Qué distracción o dificultad podría frenarte hoy y cómo vas a responder a ella?",
-            ),
+            id = "goal_3",
+            category = PromptCategory.GOALS,
+            titleRes = StringsR.string.data_prompt_goal_3_title,
+            textRes = StringsR.string.data_prompt_goal_3_text,
             morningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "goal_4",
-                category = PromptCategory.GOALS,
-                title = "Hábito en construcción",
-                text = "¿Qué hábito estás cuidando ahora y qué pequeña señal te recuerda sostenerlo?",
-            ),
+            id = "goal_4",
+            category = PromptCategory.GOALS,
+            titleRes = StringsR.string.data_prompt_goal_4_title,
+            textRes = StringsR.string.data_prompt_goal_4_text,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         // MEMORIES (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mem_1",
-                category = PromptCategory.MEMORIES,
-                title = "Una escena para guardar",
-                text = "Describe un instante de los últimos días que te gustaría recordar dentro de un año.",
-            ),
+            id = "mem_1",
+            category = PromptCategory.MEMORIES,
+            titleRes = StringsR.string.data_prompt_mem_1_title,
+            textRes = StringsR.string.data_prompt_mem_1_text,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mem_2",
-                category = PromptCategory.MEMORIES,
-                title = "Un lugar con historia",
-                text = "¿Qué rincón visitaste recientemente y qué detalles lo hacen especial para ti?",
-            ),
+            id = "mem_2",
+            category = PromptCategory.MEMORIES,
+            titleRes = StringsR.string.data_prompt_mem_2_title,
+            textRes = StringsR.string.data_prompt_mem_2_text,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mem_3",
-                category = PromptCategory.MEMORIES,
-                title = "Una risa compartida",
-                text = "Cuenta una anécdota ligera o divertida que te sacó una sonrisa esta semana.",
-            ),
+            id = "mem_3",
+            category = PromptCategory.MEMORIES,
+            titleRes = StringsR.string.data_prompt_mem_3_title,
+            textRes = StringsR.string.data_prompt_mem_3_text,
             gentle = true,
             eveningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "mem_4",
-                category = PromptCategory.MEMORIES,
-                title = "Banda sonora de hoy",
-                text = "Si pudieras asociar una canción o sonido a esta etapa de tu vida, ¿cuál elegirías?",
-            ),
+            id = "mem_4",
+            category = PromptCategory.MEMORIES,
+            titleRes = StringsR.string.data_prompt_mem_4_title,
+            textRes = StringsR.string.data_prompt_mem_4_text,
             afternoonBoost = true,
             eveningBoost = true,
         ),
         // ENERGY (4)
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "ener_1",
-                category = PromptCategory.ENERGY,
-                title = "Fuente de impulso",
-                text = "¿Qué actividad o persona te recargó la energía hoy? ¿Cómo podrías repetirla?",
-            ),
+            id = "ener_1",
+            category = PromptCategory.ENERGY,
+            titleRes = StringsR.string.data_prompt_ener_1_title,
+            textRes = StringsR.string.data_prompt_ener_1_text,
             morningBoost = true,
             afternoonBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "ener_2",
-                category = PromptCategory.ENERGY,
-                title = "Fuga silenciosa",
-                text = "¿Qué te quitó más energía de la esperada hoy y qué límite sano te ayudaría?",
-            ),
+            id = "ener_2",
+            category = PromptCategory.ENERGY,
+            titleRes = StringsR.string.data_prompt_ener_2_title,
+            textRes = StringsR.string.data_prompt_ener_2_text,
             afternoonBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "ener_3",
-                category = PromptCategory.ENERGY,
-                title = "Intención de ritmo",
-                text = "¿A qué ritmo necesitas vivir las próximas horas: foco, descanso o movimiento?",
-            ),
+            id = "ener_3",
+            category = PromptCategory.ENERGY,
+            titleRes = StringsR.string.data_prompt_ener_3_title,
+            textRes = StringsR.string.data_prompt_ener_3_text,
             morningBoost = true,
         ),
         PromptEntry(
-            prompt = WritingPrompt(
-                id = "ener_4",
-                category = PromptCategory.ENERGY,
-                title = "Descanso real",
-                text = "¿Qué forma de descanso te nutre de verdad cuando notas la mente saturada?",
-            ),
+            id = "ener_4",
+            category = PromptCategory.ENERGY,
+            titleRes = StringsR.string.data_prompt_ener_4_title,
+            textRes = StringsR.string.data_prompt_ener_4_text,
             gentle = true,
             afternoonBoost = true,
             eveningBoost = true,
         ),
     )
 
-    private val templateCatalog: List<WritingPrompt> = listOf(
-        WritingPrompt(
+    private val templateCatalog: List<TemplateEntry> = listOf(
+        TemplateEntry(
             id = "tpl_morning",
-            category = PromptCategory.TEMPLATE,
-            title = "Mañana intencional",
-            text = """
-                ## Cómo llego a hoy
-                - 
-
-                ## Tres agradecimientos
-                1. 
-                2. 
-                3. 
-
-                ## Mi prioridad principal
-                - 
-
-                ## Cómo quiero sentirme hoy
-                - 
-            """.trimIndent(),
-            isTemplate = true,
+            titleRes = StringsR.string.data_template_morning_title,
+            textRes = StringsR.string.data_template_morning_text,
         ),
-        WritingPrompt(
+        TemplateEntry(
             id = "tpl_evening",
-            category = PromptCategory.TEMPLATE,
-            title = "Cierre nocturno",
-            text = """
-                ## Lo mejor de hoy
-                - 
-
-                ## Un aprendizaje o reto
-                - 
-
-                ## Lo que suelto antes de dormir
-                - 
-
-                ## Una intención para mañana
-                - 
-            """.trimIndent(),
-            isTemplate = true,
+            titleRes = StringsR.string.data_template_evening_title,
+            textRes = StringsR.string.data_template_evening_text,
         ),
-        WritingPrompt(
+        TemplateEntry(
             id = "tpl_gratitude",
-            category = PromptCategory.TEMPLATE,
-            title = "Gratitud rápida",
-            text = """
-                ## Algo pequeño que me hizo bien
-                - 
-
-                ## Alguien a quien agradezco hoy
-                - 
-
-                ## Algo que valoro de mí hoy
-                - 
-            """.trimIndent(),
-            isTemplate = true,
+            titleRes = StringsR.string.data_template_gratitude_title,
+            textRes = StringsR.string.data_template_gratitude_text,
         ),
-        WritingPrompt(
+        TemplateEntry(
             id = "tpl_weekly",
-            category = PromptCategory.TEMPLATE,
-            title = "Revisión semanal",
-            text = """
-                ## Logros y momentos clave
-                - 
-
-                ## ¿Qué me dio energía?
-                - 
-
-                ## ¿Qué me drenó energía?
-                - 
-
-                ## Enfoque para la próxima semana
-                - 
-            """.trimIndent(),
-            isTemplate = true,
+            titleRes = StringsR.string.data_template_weekly_title,
+            textRes = StringsR.string.data_template_weekly_text,
         ),
     )
 
@@ -349,13 +286,13 @@ class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
         }
 
         val candidates = promptCatalog.filter { entry ->
-            context.categoryFilter == null || entry.prompt.category == context.categoryFilter
+            context.categoryFilter == null || entry.category == context.categoryFilter
         }
         if (candidates.isEmpty()) return emptyList()
 
         val sorted = candidates.sortedWith(
             compareByDescending<PromptEntry> { score(it, context) }
-                .thenBy { it.prompt.id },
+                .thenBy { it.id },
         )
 
         val offset = context.seedOffset.mod(sorted.size)
@@ -366,10 +303,11 @@ class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
         }
 
         val limit = if (context.categoryFilter == null) DEFAULT_SUGGESTION_LIMIT else rotated.size
-        return rotated.take(limit).map { it.prompt }
+        return rotated.take(limit).map { it.toWritingPrompt(resolveString) }
     }
 
-    override fun getTemplates(): List<WritingPrompt> = templateCatalog
+    override fun getTemplates(): List<WritingPrompt> =
+        templateCatalog.map { it.toWritingPrompt(resolveString) }
 
     private fun score(entry: PromptEntry, context: ReflectionContext): Int {
         var score = 0
@@ -377,8 +315,8 @@ class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
         when (hour) {
             in 5..11 -> {
                 if (entry.morningBoost) score += 3
-                if (entry.prompt.category == PromptCategory.GOALS ||
-                    entry.prompt.category == PromptCategory.ENERGY
+                if (entry.category == PromptCategory.GOALS ||
+                    entry.category == PromptCategory.ENERGY
                 ) {
                     score += 1
                 }
@@ -386,8 +324,8 @@ class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
             in 12..17 -> if (entry.afternoonBoost) score += 3
             else -> {
                 if (entry.eveningBoost) score += 3
-                if (entry.prompt.category == PromptCategory.REFLECTION ||
-                    entry.prompt.category == PromptCategory.GRATITUDE
+                if (entry.category == PromptCategory.REFLECTION ||
+                    entry.category == PromptCategory.GRATITUDE
                 ) {
                     score += 1
                 }
@@ -395,26 +333,26 @@ class LocalReflectionAssistant @Inject constructor() : ReflectionAssistant {
         }
 
         val goalCategories = context.selectedGoals.mapTo(mutableSetOf()) { it.toPromptCategory() }
-        if (entry.prompt.category in goalCategories) {
+        if (entry.category in goalCategories) {
             score += 4
         }
 
         val recentMood = context.recentAverageMood
         if (recentMood != null && recentMood < LOW_MOOD_THRESHOLD) {
             if (entry.gentle) score += 6
-            if (entry.prompt.category == PromptCategory.MINDFULNESS ||
-                entry.prompt.category == PromptCategory.GRATITUDE
+            if (entry.category == PromptCategory.MINDFULNESS ||
+                entry.category == PromptCategory.GRATITUDE
             ) {
                 score += 3
             }
-            if (entry.prompt.category == PromptCategory.GOALS) {
+            if (entry.category == PromptCategory.GOALS) {
                 score -= 2
             }
         }
 
         if (context.currentStreakDays >= 7 &&
-            (entry.prompt.category == PromptCategory.MEMORIES ||
-                entry.prompt.category == PromptCategory.REFLECTION)
+            (entry.category == PromptCategory.MEMORIES ||
+                entry.category == PromptCategory.REFLECTION)
         ) {
             score += 1
         }

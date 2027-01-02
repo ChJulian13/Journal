@@ -210,14 +210,14 @@ class ZipExportGeneratorTest {
         val mdContent = files.entries.first { it.key.startsWith("entries/") && it.key.endsWith(".md") }.value
 
         assertTrue(indexHtml.contains("Sierra de Guadarrama"))
-        assertTrue(indexHtml.contains("12340 pasos"))
-        assertTrue(indexHtml.contains("480 min sueño"))
-        assertTrue(indexHtml.contains("95 min activos"))
+        assertTrue(indexHtml.contains("12340 steps"))
+        assertTrue(indexHtml.contains("480 min sleep"))
+        assertTrue(indexHtml.contains("95 min active"))
         assertTrue(indexHtml.contains("<audio controls src=\"media/"))
 
         assertTrue(mdContent.contains("placeName: \"Sierra de Guadarrama\""))
         assertTrue(mdContent.contains("steps: 12340"))
-        assertTrue(mdContent.contains("[Nota de voz]"))
+        assertTrue(mdContent.contains("[Voice note]"))
 
         val manifest = json.decodeFromString<ExportManifest>(manifestJson)
         val manifestEntry = manifest.entries.single()

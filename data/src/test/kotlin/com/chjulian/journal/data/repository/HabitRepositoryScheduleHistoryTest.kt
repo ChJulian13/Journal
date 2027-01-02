@@ -1,5 +1,6 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
@@ -9,7 +10,9 @@ import com.chjulian.journal.data.local.HabitWithActionPlan
 import com.chjulian.journal.data.mapper.encodeScheduleHistory
 import com.chjulian.journal.data.mapper.encodeScheduledDaysCsv
 import com.chjulian.journal.data.mapper.parseScheduleHistory
+import com.chjulian.journal.data.reminder.HabitReminderScheduler
 import com.chjulian.journal.domain.model.Habit
+import com.chjulian.journal.domain.repository.WidgetSyncNotifier
 import com.chjulian.journal.domain.model.HabitSchedulePeriod
 import com.chjulian.journal.domain.model.HabitType
 import io.mockk.coEvery
@@ -31,7 +34,10 @@ import java.time.ZoneId
 class HabitRepositoryScheduleHistoryTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val context: Context = mockk(relaxed = true)
     private val habitDao: HabitDao = mockk(relaxed = true)
+    private val habitReminderScheduler: HabitReminderScheduler = mockk(relaxed = true)
+    private val widgetSyncNotifier: WidgetSyncNotifier = mockk(relaxed = true)
     private val clock: Clock = mockk()
     private val dispatchers = object : DispatcherProvider {
         override val main: CoroutineDispatcher = testDispatcher
@@ -50,7 +56,7 @@ class HabitRepositoryScheduleHistoryTest {
         val captured = slot<HabitEntity>()
         coEvery { habitDao.upsertHabit(capture(captured)) } returns Unit
 
-        val repo = HabitRepositoryImpl(habitDao, clock, dispatchers)
+        val repo = HabitRepositoryImpl(context, habitDao, habitReminderScheduler, widgetSyncNotifier, clock, dispatchers)
         val result = repo.saveHabit(
             Habit(
                 id = "h1",
@@ -97,7 +103,7 @@ class HabitRepositoryScheduleHistoryTest {
         val captured = slot<HabitEntity>()
         coEvery { habitDao.upsertHabit(capture(captured)) } returns Unit
 
-        val repo = HabitRepositoryImpl(habitDao, clock, dispatchers)
+        val repo = HabitRepositoryImpl(context, habitDao, habitReminderScheduler, widgetSyncNotifier, clock, dispatchers)
         val result = repo.saveHabit(
             Habit(
                 id = "h1",
@@ -141,7 +147,7 @@ class HabitRepositoryScheduleHistoryTest {
         val firstCapture = slot<HabitEntity>()
         coEvery { habitDao.upsertHabit(capture(firstCapture)) } returns Unit
 
-        val repo = HabitRepositoryImpl(habitDao, clock, dispatchers)
+        val repo = HabitRepositoryImpl(context, habitDao, habitReminderScheduler, widgetSyncNotifier, clock, dispatchers)
         repo.saveHabit(
             Habit(
                 id = "h1",

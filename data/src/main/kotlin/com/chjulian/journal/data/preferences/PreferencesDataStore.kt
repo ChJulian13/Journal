@@ -180,6 +180,17 @@ class PreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun setAppLanguageTag(languageTag: String?) {
+        dataStore.edit { prefs ->
+            val normalized = languageTag?.trim()?.takeIf { it.isNotEmpty() }
+            if (normalized == null) {
+                prefs.remove(Keys.APP_LANGUAGE_TAG)
+            } else {
+                prefs[Keys.APP_LANGUAGE_TAG] = normalized
+            }
+        }
+    }
+
     suspend fun setStartDestination(destination: AppStartDestination) {
         dataStore.edit { prefs ->
             prefs[Keys.START_DESTINATION] = destination.name
@@ -336,6 +347,7 @@ class PreferencesDataStore @Inject constructor(
             colorScheme = colorScheme,
             pureBlackDark = this[Keys.PURE_BLACK_DARK] ?: false,
             appFontFamily = appFontFamily,
+            appLanguageTag = this[Keys.APP_LANGUAGE_TAG]?.takeIf { it.isNotBlank() },
             startDestination = startDestination,
             preferredMusicProvider = musicProvider,
             saveCapturedPhotosToGallery = this[Keys.SAVE_CAPTURED_PHOTOS_TO_GALLERY] ?: true,
@@ -390,6 +402,7 @@ class PreferencesDataStore @Inject constructor(
         val COLOR_SCHEME = stringPreferencesKey("color_scheme")
         val PURE_BLACK_DARK = booleanPreferencesKey("pure_black_dark")
         val APP_FONT_FAMILY = stringPreferencesKey("app_font_family")
+        val APP_LANGUAGE_TAG = stringPreferencesKey("app_language_tag")
         val START_DESTINATION = stringPreferencesKey("start_destination")
         val PREFERRED_MUSIC_PROVIDER = stringPreferencesKey("preferred_music_provider")
         val SAVE_CAPTURED_PHOTOS_TO_GALLERY = booleanPreferencesKey("save_captured_photos_to_gallery")

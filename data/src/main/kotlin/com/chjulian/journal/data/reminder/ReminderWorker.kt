@@ -15,8 +15,10 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.repository.ReminderRepository
 import com.chjulian.journal.domain.usecase.ShouldSendReminderTodayUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -52,21 +54,21 @@ class ReminderWorker @AssistedInject constructor(
     private fun ensureNotificationChannel() {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
             as? NotificationManager ?: return
-        val existing = manager.getNotificationChannel(CHANNEL_ID)
-        if (existing != null) return
+        val localized = LocalizedContextHelper.wrap(applicationContext)
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            localized.getString(StringsR.string.notif_reminder_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = CHANNEL_DESCRIPTION
+            description = localized.getString(StringsR.string.notif_reminder_channel_desc)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         manager.createNotificationChannel(channel)
     }
 
     private fun postReminderNotification(slotId: String) {
+        val localized = LocalizedContextHelper.wrap(applicationContext)
         val launchIntent = applicationContext.packageManager
             .getLaunchIntentForPackage(applicationContext.packageName)
             ?.apply {
@@ -85,8 +87,8 @@ class ReminderWorker @AssistedInject constructor(
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_edit)
-            .setContentTitle(NOTIFICATION_TITLE)
-            .setContentText(NOTIFICATION_TEXT)
+            .setContentTitle(localized.getString(StringsR.string.notif_reminder_title))
+            .setContentText(localized.getString(StringsR.string.notif_reminder_text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
@@ -109,10 +111,6 @@ class ReminderWorker @AssistedInject constructor(
         const val CHANNEL_ID = "journal_reminders"
         const val KEY_SLOT_ID = "slot_id"
         const val EXTRA_OPEN_EDITOR_PROMPTS = "com.chjulian.journal.EXTRA_OPEN_EDITOR_PROMPTS"
-        private const val CHANNEL_NAME = "Recordatorios del diario"
-        private const val CHANNEL_DESCRIPTION = "Avisos diarios para reservar un momento de escritura."
-        private const val NOTIFICATION_TITLE = "Tu momento de escribir"
-        private const val NOTIFICATION_TEXT = "Tómate unos minutos para registrar tu día"
         private const val NOTIFICATION_ID_BASE = 4100
     }
 }

@@ -3,6 +3,7 @@ package com.chjulian.journal.domain.usecase
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
+import com.chjulian.journal.domain.i18n.JournalTextProvider
 import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitDailyItem
@@ -12,6 +13,8 @@ import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitJournalSummary
 import com.chjulian.journal.domain.model.HabitLog
 import com.chjulian.journal.domain.model.HabitMoodCorrelation
+import com.chjulian.journal.domain.model.HabitReminderSchedule
+import com.chjulian.journal.domain.model.HabitReminderTime
 import com.chjulian.journal.domain.model.HabitType
 import com.chjulian.journal.domain.model.HabitsOverview
 import com.chjulian.journal.domain.model.JournalEntry
@@ -24,6 +27,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import javax.inject.Inject
@@ -110,6 +114,25 @@ class SaveHabitUseCase @Inject constructor(
         }
         val safeTarget = if (habit.type == HabitType.BINARY) 1 else habit.targetCount.coerceAtLeast(1)
         val cleanUnit = if (habit.type == HabitType.BINARY) "" else habit.unit.trim().take(MAX_UNIT_LENGTH)
+        val normalizedDefaultTime = HabitReminderTime(
+            hour = habit.reminderSchedule.defaultTime.normalizedHour,
+            minute = habit.reminderSchedule.defaultTime.normalizedMinute,
+        )
+        val normalizedCustomTimes = if (habit.reminderSchedule.perDayCustomized) {
+            habit.reminderSchedule.customTimesByDay
+                .filterKeys { it in 1..7 && it in safeDays }
+                .mapValues { (_, time) ->
+                    time?.let { HabitReminderTime(it.normalizedHour, it.normalizedMinute) }
+                }
+        } else {
+            emptyMap()
+        }
+        val normalizedReminder = HabitReminderSchedule(
+            enabled = habit.reminderSchedule.enabled,
+            defaultTime = normalizedDefaultTime,
+            perDayCustomized = habit.reminderSchedule.perDayCustomized,
+            customTimesByDay = normalizedCustomTimes,
+        )
         val now = clock.nowEpochMillis()
         val normalized = habit.copy(
             name = cleanName,
@@ -117,6 +140,7 @@ class SaveHabitUseCase @Inject constructor(
             targetCount = safeTarget,
             unit = cleanUnit,
             scheduledDays = safeDays,
+            reminderSchedule = normalizedReminder,
             createdAtEpochMs = if (habit.createdAtEpochMs <= 0L) now else habit.createdAtEpochMs,
             updatedAtEpochMs = now,
         )
@@ -203,29 +227,93 @@ class DeleteOrArchiveHabitUseCase @Inject constructor(
     suspend fun delete(habitId: String): Try<Unit> = habitRepository.deleteHabit(habitId)
 }
 
-class BuildHabitSummaryForJournalUseCase @Inject constructor() {
+/**
+ * Localized copy for journal reflection prompts generated inside [BuildHabitReflectionForJournalUseCase].
+ */
+data class HabitReflectionCopy(
+    val questionsHeading: String,
+    val quitCueTemplate: String,
+    val quitCueEmpty: String,
+    val quitFrictionTemplate: String,
+    val quitFrictionEmpty: String,
+    val quitMotivationTemplate: String,
+    val quitRewardTemplate: String,
+    val buildCueTemplate: String,
+    val buildCueEmpty: String,
+    val buildFrictionTemplate: String,
+    val buildFrictionEmpty: String,
+    val buildMotivationTemplate: String,
+    val buildRewardTemplate: String,
+    val notesHeading: String,
+) {
+    companion object {
+        // Pure JVM fallback used only when callers omit localized Android resource copy.
+        val Default = HabitReflectionCopy(
+            questionsHeading = "Preguntas para reflexionar",
+            quitCueTemplate = "¿Qué detonó el impulso hoy respecto a «%1\$s»?",
+            quitCueEmpty = "¿Qué situaciones o momentos dispararon hoy el impulso?",
+            quitFrictionTemplate = "¿Qué tan útil fue tu barrera («%1\$s»)?",
+            quitFrictionEmpty = "¿Qué pequeño obstáculo puedes añadir mañana para facilitarte el cambio?",
+            quitMotivationTemplate = "¿Qué ganaste hoy al recordar por qué quieres soltarlo («%1\$s»)?",
+            quitRewardTemplate = "¿Cómo vas a honrar tu compromiso («%1\$s»)?",
+            buildCueTemplate = "¿Funcionó tu señal diaria («%1\$s»)?",
+            buildCueEmpty = "¿Qué momento del día hizo más fácil cumplir con este hábito?",
+            buildFrictionTemplate = "¿Necesitaste usar tu versión mínima («%1\$s»)?",
+            buildFrictionEmpty = "¿Cómo podrías simplificar aún más el primer paso mañana?",
+            buildMotivationTemplate = "¿Cómo conectaste con tu propósito («%1\$s»)?",
+            buildRewardTemplate = "¿Cómo te sentiste al darte tu recompensa («%1\$s»)?",
+            notesHeading = "Mis notas",
+        )
+    }
+}
+
+private object DefaultHabitJournalTextProvider : JournalTextProvider {
+    override fun activeLocale(): Locale = Locale.getDefault()
+    override fun habitSummaryTitle(formattedDate: String): String = "Hábitos del $formattedDate"
+    override fun habitSummaryHeading(completedCount: Int, scheduledCount: Int): String =
+        "Resumen de hábitos ($completedCount/$scheduledCount)"
+    override fun habitSummaryEmpty(): String = "Sin hábitos programados para hoy"
+    override fun habitSummaryLimitExceeded(): String = "límite superado"
+    override fun habitSummaryMaxPrefix(targetCount: Int): String = "máx. $targetCount"
+    override fun habitSummaryReflectionHeading(): String = "Reflexión del día"
+    override fun habitReflectionTitle(habitName: String): String = "Reflexión: $habitName"
+    override fun habitReflectionStatusHeading(): String = "Estado actual"
+    override fun habitReflectionFocus(directionLabel: String): String = "Enfoque: $directionLabel"
+    override fun habitDirectionLabel(isQuit: Boolean): String = if (isQuit) "Dejar o reducir" else "Construir"
+    override fun habitReflectionStreak(streakText: String, bestStreakDays: Int): String =
+        "Racha actual: $streakText (mejor racha: $bestStreakDays)"
+    override fun habitReflectionIdentity(statement: String): String = "Identidad: $statement"
+    override fun formatDays(days: Int): String = if (days == 1) "1 día" else "$days días"
+}
+
+class BuildHabitSummaryForJournalUseCase @Inject constructor(
+    private val textProvider: JournalTextProvider,
+) {
+    constructor() : this(DefaultHabitJournalTextProvider)
+
     operator fun invoke(
         overview: HabitsOverview,
-        locale: Locale = Locale.forLanguageTag("es-ES"),
+        locale: Locale? = null,
     ): HabitJournalSummary {
+        val effectiveLocale = locale ?: textProvider.activeLocale()
         val date = LocalDate.ofEpochDay(overview.selectedEpochDay)
-        val formattedDate = date.format(DateTimeFormatter.ofPattern("d 'de' MMMM", locale))
-        val title = "Hábitos del $formattedDate"
+        val formattedDate = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(effectiveLocale))
+        val title = textProvider.habitSummaryTitle(formattedDate)
         val relevant = overview.items.filter { it.isScheduledForDate || it.completedValue > 0 }
 
         val body = buildString {
-            appendLine("## Resumen de hábitos (${overview.completedTodayCount}/${overview.scheduledTodayCount})")
+            appendLine("## ${textProvider.habitSummaryHeading(overview.completedTodayCount, overview.scheduledTodayCount)}")
             appendLine()
             if (relevant.isEmpty()) {
-                appendLine("- [ ] Sin hábitos programados para hoy")
+                appendLine("- [ ] ${textProvider.habitSummaryEmpty()}")
             } else {
                 for (item in relevant) {
                     val mark = if (item.isCompleted) "x" else " "
                     val progressSuffix = if (item.habit.type == HabitType.QUANTITATIVE) {
                         val unitText = if (item.habit.unit.isNotBlank()) " ${item.habit.unit}" else ""
                         if (item.habit.direction == HabitDirection.QUIT) {
-                            val exceeded = if (item.isLimitExceeded) " · límite superado" else ""
-                            " (${item.completedValue}/máx. ${item.habit.targetCount}$unitText$exceeded)"
+                            val exceeded = if (item.isLimitExceeded) " · ${textProvider.habitSummaryLimitExceeded()}" else ""
+                            " (${item.completedValue}/${textProvider.habitSummaryMaxPrefix(item.habit.targetCount)}$unitText$exceeded)"
                         } else {
                             " (${item.completedValue}/${item.habit.targetCount}$unitText)"
                         }
@@ -236,7 +324,7 @@ class BuildHabitSummaryForJournalUseCase @Inject constructor() {
                 }
             }
             appendLine()
-            appendLine("## Reflexión del día")
+            appendLine("## ${textProvider.habitSummaryReflectionHeading()}")
             appendLine()
         }.trimEnd()
 
@@ -244,60 +332,69 @@ class BuildHabitSummaryForJournalUseCase @Inject constructor() {
     }
 }
 
-class BuildHabitReflectionForJournalUseCase @Inject constructor() {
-    operator fun invoke(detail: HabitDetailData): HabitJournalSummary {
+class BuildHabitReflectionForJournalUseCase @Inject constructor(
+    private val textProvider: JournalTextProvider,
+) {
+    constructor() : this(DefaultHabitJournalTextProvider)
+
+    operator fun invoke(
+        detail: HabitDetailData,
+        copy: HabitReflectionCopy = HabitReflectionCopy.Default,
+    ): HabitJournalSummary {
         val habit = detail.habit
         val plan = habit.actionPlan
         val isQuit = habit.direction == HabitDirection.QUIT
-        val streakText = if (detail.currentStreakDays == 1) "1 día" else "${detail.currentStreakDays} días"
-        val title = "Reflexión: ${habit.name}"
+        val locale = textProvider.activeLocale()
+        val streakText = textProvider.formatDays(detail.currentStreakDays)
+        val directionLabel = textProvider.habitDirectionLabel(isQuit)
+        val title = textProvider.habitReflectionTitle(habit.name)
 
         val body = buildString {
-            appendLine("## Estado actual")
-            appendLine("- Enfoque: ${habit.direction.label}")
-            appendLine("- Racha actual: $streakText (mejor racha: ${detail.bestStreakDays})")
+            appendLine("## ${textProvider.habitReflectionStatusHeading()}")
+            appendLine("- ${textProvider.habitReflectionFocus(directionLabel)}")
+            appendLine("- ${textProvider.habitReflectionStreak(streakText, detail.bestStreakDays)}")
             if (plan.identityStatement.isNotBlank()) {
-                appendLine("- Identidad: ${plan.identityStatement}")
+                appendLine("- ${textProvider.habitReflectionIdentity(plan.identityStatement)}")
             }
             appendLine()
-            appendLine("## Preguntas para reflexionar")
+            appendLine("## ${copy.questionsHeading}")
             if (isQuit) {
                 if (plan.cuePlan.isNotBlank()) {
-                    appendLine("- ¿Qué detonó el impulso hoy respecto a «${plan.cuePlan}»?")
+                    appendLine("- ${String.format(locale, copy.quitCueTemplate, plan.cuePlan)}")
                 } else {
-                    appendLine("- ¿Qué situaciones o momentos dispararon hoy el impulso?")
+                    appendLine("- ${copy.quitCueEmpty}")
                 }
                 if (plan.frictionPlan.isNotBlank()) {
-                    appendLine("- ¿Qué tan útil fue tu barrera («${plan.frictionPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.quitFrictionTemplate, plan.frictionPlan)}")
                 } else {
-                    appendLine("- ¿Qué pequeño obstáculo puedes añadir mañana para facilitarte el cambio?")
+                    appendLine("- ${copy.quitFrictionEmpty}")
                 }
                 if (plan.motivationPlan.isNotBlank()) {
-                    appendLine("- ¿Qué ganaste hoy al recordar por qué quieres soltarlo («${plan.motivationPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.quitMotivationTemplate, plan.motivationPlan)}")
                 }
                 if (plan.rewardPlan.isNotBlank()) {
-                    appendLine("- ¿Cómo vas a honrar tu compromiso («${plan.rewardPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.quitRewardTemplate, plan.rewardPlan)}")
                 }
             } else {
                 if (plan.cuePlan.isNotBlank()) {
-                    appendLine("- ¿Funcionó tu señal diaria («${plan.cuePlan}»)?")
+                    appendLine("- ${String.format(locale, copy.buildCueTemplate, plan.cuePlan)}")
                 } else {
-                    appendLine("- ¿Qué momento del día hizo más fácil cumplir con este hábito?")
+                    appendLine("- ${copy.buildCueEmpty}")
                 }
                 if (plan.frictionPlan.isNotBlank()) {
-                    appendLine("- ¿Necesitaste usar tu versión mínima («${plan.frictionPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.buildFrictionTemplate, plan.frictionPlan)}")
                 } else {
-                    appendLine("- ¿Cómo podrías simplificar aún más el primer paso mañana?")
+                    appendLine("- ${copy.buildFrictionEmpty}")
                 }
                 if (plan.motivationPlan.isNotBlank()) {
-                    appendLine("- ¿Cómo conectaste con tu propósito («${plan.motivationPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.buildMotivationTemplate, plan.motivationPlan)}")
                 }
                 if (plan.rewardPlan.isNotBlank()) {
-                    appendLine("- ¿Cómo te sentiste al darte tu recompensa («${plan.rewardPlan}»)?")
+                    appendLine("- ${String.format(locale, copy.buildRewardTemplate, plan.rewardPlan)}")
                 }
             }
             appendLine()
-            appendLine("## Mis notas")
+            appendLine("## ${copy.notesHeading}")
             appendLine()
         }.trimEnd()
 

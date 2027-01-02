@@ -1,24 +1,20 @@
 package com.chjulian.journal.feature.habits
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
-import com.chjulian.journal.core.time.IdGenerator
 import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitDailyItem
-import com.chjulian.journal.domain.model.HabitDirection
-import com.chjulian.journal.domain.model.HabitIconKey
 import com.chjulian.journal.domain.model.HabitJournalSummary
-import com.chjulian.journal.domain.model.HabitType
 import com.chjulian.journal.domain.model.HabitsOverview
-import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.usecase.BuildHabitSummaryForJournalUseCase
 import com.chjulian.journal.domain.usecase.DeleteOrArchiveHabitUseCase
 import com.chjulian.journal.domain.usecase.ObserveArchivedHabitsUseCase
 import com.chjulian.journal.domain.usecase.ObserveHabitsOverviewUseCase
-import com.chjulian.journal.domain.usecase.SaveHabitUseCase
 import com.chjulian.journal.domain.usecase.ToggleOrIncrementHabitUseCase
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,10 +32,9 @@ data class HabitsUiState(
     val overview: HabitsOverview,
     val archivedHabits: List<Habit> = emptyList(),
     val isLoading: Boolean = true,
-    val showEditorSheet: Boolean = false,
     val showArchivedSheet: Boolean = false,
-    val editingHabit: Habit? = null,
     val statusMessage: String? = null,
+    @StringRes val statusMessageRes: Int? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -47,12 +42,10 @@ data class HabitsUiState(
 class HabitsViewModel @Inject constructor(
     private val observeHabitsOverview: ObserveHabitsOverviewUseCase,
     private val observeArchivedHabits: ObserveArchivedHabitsUseCase,
-    private val saveHabitUseCase: SaveHabitUseCase,
     private val toggleOrIncrementHabit: ToggleOrIncrementHabitUseCase,
     private val deleteOrArchiveHabit: DeleteOrArchiveHabitUseCase,
     private val buildHabitSummary: BuildHabitSummaryForJournalUseCase,
     private val clock: Clock,
-    private val idGenerator: IdGenerator,
 ) : ViewModel() {
 
     private val initialEpochDay: Long = Instant.ofEpochMilli(clock.nowEpochMillis())
@@ -184,102 +177,6 @@ class HabitsViewModel @Inject constructor(
         }
     }
 
-    fun openNewHabitEditor() {
-        _uiState.update {
-            it.copy(
-                showEditorSheet = true,
-                editingHabit = null,
-            )
-        }
-    }
-
-    fun openEditHabitEditor(habit: Habit) {
-        _uiState.update {
-            it.copy(
-                showEditorSheet = true,
-                editingHabit = habit,
-            )
-        }
-    }
-
-    fun dismissEditor() {
-        _uiState.update {
-            it.copy(
-                showEditorSheet = false,
-                editingHabit = null,
-            )
-        }
-    }
-
-    fun saveHabit(
-        name: String,
-        description: String,
-        direction: HabitDirection = HabitDirection.BUILD,
-        type: HabitType,
-        targetCount: Int,
-        unit: String,
-        scheduledDays: Set<Int>,
-        shapeToken: ProfileAvatarShape,
-        colorSeedArgb: Long,
-        iconKey: HabitIconKey,
-    ) {
-        val existing = _uiState.value.editingHabit
-        val now = clock.nowEpochMillis()
-        val habit = if (existing != null) {
-            existing.copy(
-                name = name,
-                description = description,
-                direction = direction,
-                type = type,
-                targetCount = targetCount,
-                unit = unit,
-                scheduledDays = scheduledDays,
-                shapeToken = shapeToken,
-                colorSeedArgb = colorSeedArgb,
-                iconKey = iconKey,
-                updatedAtEpochMs = now,
-            )
-        } else {
-            val nextOrder = (_uiState.value.overview.items.maxOfOrNull { it.habit.sortOrder } ?: -1) + 1
-            Habit(
-                id = idGenerator.newId(),
-                name = name,
-                description = description,
-                direction = direction,
-                type = type,
-                targetCount = targetCount,
-                unit = unit,
-                scheduledDays = scheduledDays,
-                shapeToken = shapeToken,
-                colorSeedArgb = colorSeedArgb,
-                iconKey = iconKey,
-                sortOrder = nextOrder,
-                createdAtEpochMs = now,
-                updatedAtEpochMs = now,
-            )
-        }
-
-        viewModelScope.launch {
-            when (val result = saveHabitUseCase(habit)) {
-                is Try.Success -> _uiState.update {
-                    it.copy(
-                        showEditorSheet = false,
-                        editingHabit = null,
-                        statusMessage = if (existing != null) {
-                            "Hábito actualizado."
-                        } else {
-                            "Hábito creado."
-                        },
-                    )
-                }
-
-                is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
-                }
-            }
-        }
-    }
-
     fun openArchivedSheet() {
         _uiState.update { it.copy(showArchivedSheet = true) }
     }
@@ -292,11 +189,11 @@ class HabitsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteOrArchiveHabit.archive(habitId)) {
                 is Try.Success -> _uiState.update {
-                    it.copy(statusMessage = "Hábito archivado.")
+                    it.copy(statusMessage = null, statusMessageRes = StringsR.string.habits_status_archived)
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = result.error.message, statusMessageRes = null)
                 }
             }
         }
@@ -306,11 +203,11 @@ class HabitsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteOrArchiveHabit.unarchive(habitId)) {
                 is Try.Success -> _uiState.update {
-                    it.copy(statusMessage = "Hábito restaurado.")
+                    it.copy(statusMessage = null, statusMessageRes = StringsR.string.habits_status_restored)
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = result.error.message, statusMessageRes = null)
                 }
             }
         }
@@ -320,11 +217,11 @@ class HabitsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = deleteOrArchiveHabit.delete(habitId)) {
                 is Try.Success -> _uiState.update {
-                    it.copy(statusMessage = "Hábito eliminado.")
+                    it.copy(statusMessage = null, statusMessageRes = StringsR.string.habits_status_deleted)
                 }
 
                 is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
+                    it.copy(statusMessage = result.error.message, statusMessageRes = null)
                 }
             }
         }
@@ -335,6 +232,6 @@ class HabitsViewModel @Inject constructor(
     )
 
     fun clearStatusMessage() {
-        _uiState.update { it.copy(statusMessage = null) }
+        _uiState.update { it.copy(statusMessage = null, statusMessageRes = null) }
     }
 }

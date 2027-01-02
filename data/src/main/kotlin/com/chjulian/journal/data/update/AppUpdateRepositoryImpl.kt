@@ -7,12 +7,14 @@ import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
 import com.chjulian.journal.core.time.Clock
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.preferences.PreferencesDataStore
 import com.chjulian.journal.domain.model.AppReleaseInfo
 import com.chjulian.journal.domain.model.AppUpdatePreferences
 import com.chjulian.journal.domain.model.AppUpdateStatus
 import com.chjulian.journal.domain.repository.AppUpdateRepository
 import com.chjulian.journal.domain.usecase.AppVersionComparator
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -74,6 +76,8 @@ class AppUpdateRepositoryImpl @Inject constructor(
     private val updatesDir: File
         get() = File(context.cacheDir, UPDATES_DIR_NAME).apply { if (!exists()) mkdirs() }
 
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     override fun observeUpdateStatus(): Flow<AppUpdateStatus> = _status.asStateFlow()
 
     override fun observeUpdatePreferences(): Flow<AppUpdatePreferences> =
@@ -81,7 +85,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
     override suspend fun setAutoCheckEnabled(enabled: Boolean): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo guardar la preferencia de actualizaciones.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_update_err_save_pref)) }) {
                 preferencesDataStore.setAutoCheckUpdates(enabled)
             }
         }
@@ -112,7 +116,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                     setRequestProperty("User-Agent", "Journal-Android/${featureFlags.appVersionName}")
                 }
             }.getOrElse {
-                val message = "No se pudo comprobar si hay actualizaciones. Revisa tu conexión."
+                val message = localized().getString(StringsR.string.data_update_err_check_connection)
                 _status.value = if (force) AppUpdateStatus.Error(message) else AppUpdateStatus.Idle
                 return@withContext Try.Failure(AppError.Unknown(message))
             }
@@ -122,11 +126,11 @@ class AppUpdateRepositoryImpl @Inject constructor(
                 if (code !in 200..299) {
                     val message = when (code) {
                         HttpURLConnection.HTTP_NOT_FOUND ->
-                            "Todavía no hay actualizaciones públicas disponibles."
+                            localized().getString(StringsR.string.data_update_err_no_public_release)
                         HttpURLConnection.HTTP_FORBIDDEN,
                         HTTP_TOO_MANY_REQUESTS,
-                        -> "No se pudo comprobar ahora. Inténtalo de nuevo más tarde."
-                        else -> "No se pudo comprobar si hay actualizaciones. Revisa tu conexión."
+                        -> localized().getString(StringsR.string.data_update_err_check_later)
+                        else -> localized().getString(StringsR.string.data_update_err_check_connection)
                     }
                     if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                         preferencesDataStore.saveLastUpdateCheckEpochMs(now)
@@ -183,7 +187,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                val message = "No se pudo comprobar si hay actualizaciones. Revisa tu conexión."
+                val message = localized().getString(StringsR.string.data_update_err_check_connection)
                 _status.value = if (force) AppUpdateStatus.Error(message) else AppUpdateStatus.Idle
                 Try.Failure(AppError.Unknown(message))
             } finally {
@@ -195,7 +199,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         withContext(dispatcherProvider.io) {
             val downloadUrl = release.apkDownloadUrl
             if (downloadUrl.isNullOrBlank() || !isAllowedDownloadUrl(downloadUrl)) {
-                val message = "Esta versión no incluye un archivo instalable seguro."
+                val message = localized().getString(StringsR.string.data_update_err_no_safe_file)
                 _status.value = AppUpdateStatus.Error(message = message, release = release)
                 return@withContext Try.Failure(AppError.Security(message))
             }
@@ -218,7 +222,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                 try {
                     val code = connection.responseCode
                     if (code !in 200..299) {
-                        val message = "No se pudo descargar la actualización."
+                        val message = localized().getString(StringsR.string.data_update_err_download)
                         _status.value = AppUpdateStatus.Error(message = message, release = release)
                         return@withContext Try.Failure(AppError.Unknown(message))
                     }
@@ -234,7 +238,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                             while (true) {
                                 currentCoroutineContext().ensureActive()
                                 if (cancelRequested.get()) {
-                                    throw CancellationException("Descarga cancelada.")
+                                    throw CancellationException(localized().getString(StringsR.string.data_update_err_download_cancelled))
                                 }
                                 val read = input.read(buffer)
                                 if (read == -1) break
@@ -255,7 +259,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
                     if (!hasApkMagicHeader(tempFile)) {
                         tempFile.delete()
-                        val message = "El archivo descargado no es válido."
+                        val message = localized().getString(StringsR.string.data_update_err_invalid_file)
                         _status.value = AppUpdateStatus.Error(message = message, release = release)
                         return@withContext Try.Failure(AppError.Storage(message))
                     }
@@ -263,7 +267,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                     if (targetFile.exists()) targetFile.delete()
                     if (!tempFile.renameTo(targetFile)) {
                         tempFile.delete()
-                        val message = "No se pudo guardar el archivo de actualización."
+                        val message = localized().getString(StringsR.string.data_update_err_save_file)
                         _status.value = AppUpdateStatus.Error(message = message, release = release)
                         return@withContext Try.Failure(AppError.Storage(message))
                     }
@@ -280,10 +284,10 @@ class AppUpdateRepositoryImpl @Inject constructor(
             } catch (_: CancellationException) {
                 if (tempFile.exists()) tempFile.delete()
                 _status.value = AppUpdateStatus.UpdateAvailable(release = release)
-                Try.Failure(AppError.Validation("Descarga cancelada."))
+                Try.Failure(AppError.Validation(localized().getString(StringsR.string.data_update_err_download_cancelled)))
             } catch (_: Exception) {
                 if (tempFile.exists()) tempFile.delete()
-                val message = "No se pudo descargar la actualización. Revisa tu conexión."
+                val message = localized().getString(StringsR.string.data_update_err_download_connection)
                 _status.value = AppUpdateStatus.Error(message = message, release = release)
                 Try.Failure(AppError.Unknown(message))
             }
@@ -298,7 +302,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         var currentUrl = startUrl
         repeat(MAX_REDIRECTS + 1) {
             if (!isAllowedDownloadUrl(currentUrl)) {
-                throw SecurityException("Origen de descarga no permitido.")
+                throw SecurityException(localized().getString(StringsR.string.data_update_err_disallowed_origin))
             }
             val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
@@ -312,14 +316,14 @@ class AppUpdateRepositoryImpl @Inject constructor(
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 if (location.isNullOrBlank()) {
-                    throw IllegalStateException("Redirección sin destino.")
+                    throw IllegalStateException(localized().getString(StringsR.string.data_update_err_redirect_empty))
                 }
                 currentUrl = URI(currentUrl).resolve(location).toString()
             } else {
                 return connection
             }
         }
-        throw IllegalStateException("Demasiadas redirecciones al descargar.")
+        throw IllegalStateException(localized().getString(StringsR.string.data_update_err_too_many_redirects))
     }
 
     private fun apkFileForVersion(versionName: String): File {

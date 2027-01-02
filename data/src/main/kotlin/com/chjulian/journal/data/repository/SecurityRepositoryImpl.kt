@@ -1,14 +1,18 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.preferences.PreferencesDataStore
 import com.chjulian.journal.data.security.PinHasher
 import com.chjulian.journal.domain.model.AutoLockTimeout
 import com.chjulian.journal.domain.model.SecurityConfig
 import com.chjulian.journal.domain.repository.SecurityRepository
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -16,10 +20,13 @@ import javax.inject.Singleton
 
 @Singleton
 class SecurityRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val preferencesDataStore: PreferencesDataStore,
     private val pinHasher: PinHasher,
     private val dispatcherProvider: DispatcherProvider,
 ) : SecurityRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override fun observeSecurityConfig(): Flow<SecurityConfig> =
         preferencesDataStore.securityConfigFlow
@@ -30,7 +37,7 @@ class SecurityRepositoryImpl @Inject constructor(
     override suspend fun savePin(pin: String): Try<Unit> =
         withContext(dispatcherProvider.default) {
             tryCatching(
-                errorMapper = { AppError.Security("No se pudo guardar el PIN de seguridad.") },
+                errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_save_pin)) },
             ) {
                 val hashed = pinHasher.hash(pin)
                 preferencesDataStore.savePin(
@@ -43,7 +50,7 @@ class SecurityRepositoryImpl @Inject constructor(
     override suspend fun verifyPin(pin: String): Try<Boolean> =
         withContext(dispatcherProvider.default) {
             tryCatching(
-                errorMapper = { AppError.Security("No se pudo verificar el PIN.") },
+                errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_verify_pin)) },
             ) {
                 val stored = preferencesDataStore.getStoredPin() ?: return@tryCatching false
                 pinHasher.verify(
@@ -55,22 +62,22 @@ class SecurityRepositoryImpl @Inject constructor(
         }
 
     override suspend fun setAppLockEnabled(enabled: Boolean): Try<Unit> =
-        tryCatching(errorMapper = { AppError.Security("No se pudo actualizar el bloqueo.") }) {
+        tryCatching(errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_app_lock)) }) {
             preferencesDataStore.setAppLockEnabled(enabled)
         }
 
     override suspend fun setBiometricEnabled(enabled: Boolean): Try<Unit> =
-        tryCatching(errorMapper = { AppError.Security("No se pudo actualizar la biometría.") }) {
+        tryCatching(errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_biometric)) }) {
             preferencesDataStore.setBiometricEnabled(enabled)
         }
 
     override suspend fun setAutoLockTimeout(timeout: AutoLockTimeout): Try<Unit> =
-        tryCatching(errorMapper = { AppError.Security("No se pudo actualizar el tiempo de bloqueo.") }) {
+        tryCatching(errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_timeout)) }) {
             preferencesDataStore.setAutoLockTimeout(timeout)
         }
 
     override suspend fun setFlagSecureEnabled(enabled: Boolean): Try<Unit> =
-        tryCatching(errorMapper = { AppError.Security("No se pudo actualizar la privacidad de pantalla.") }) {
+        tryCatching(errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_screen_privacy)) }) {
             preferencesDataStore.setFlagSecureEnabled(enabled)
         }
 
@@ -78,13 +85,13 @@ class SecurityRepositoryImpl @Inject constructor(
         failedAttempts: Int,
         lockoutUntilEpochMs: Long,
     ): Try<Unit> = tryCatching(
-        errorMapper = { AppError.Security("No se pudo registrar el intento de acceso.") },
+        errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_failed_attempts)) },
     ) {
         preferencesDataStore.updateFailedAttempts(failedAttempts, lockoutUntilEpochMs)
     }
 
     override suspend fun clearPin(): Try<Unit> =
-        tryCatching(errorMapper = { AppError.Security("No se pudo eliminar el PIN.") }) {
+        tryCatching(errorMapper = { AppError.Security(localized().getString(StringsR.string.data_security_err_clear_pin)) }) {
             preferencesDataStore.clearPin()
         }
 }

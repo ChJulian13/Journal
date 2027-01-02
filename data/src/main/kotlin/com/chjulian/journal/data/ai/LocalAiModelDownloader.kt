@@ -7,9 +7,11 @@ import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.preferences.PreferencesDataStore
 import com.chjulian.journal.domain.model.LocalAiModelOption
 import com.chjulian.journal.domain.model.LocalAiModelStatus
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +51,8 @@ class LocalAiModelDownloader @Inject constructor(
 
     private val modelsDir: File
         get() = File(context.filesDir, MODELS_DIR_NAME).apply { if (!exists()) mkdirs() }
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     init {
         scope.launch {
@@ -96,7 +100,7 @@ class LocalAiModelDownloader @Inject constructor(
                 try {
                     val responseCode = connection.responseCode
                     if (responseCode !in 200..299) {
-                        val message = "No se pudo descargar el modelo (HTTP $responseCode)."
+                        val message = localized().getString(StringsR.string.data_ai_err_download_status, responseCode)
                         _status.value = LocalAiModelStatus.Error(message)
                         return@withContext Try.Failure(AppError.Storage(message))
                     }
@@ -112,7 +116,7 @@ class LocalAiModelDownloader @Inject constructor(
                             while (true) {
                                 currentCoroutineContext().ensureActive()
                                 if (cancelRequested.get()) {
-                                    throw CancellationException("Descarga cancelada por el usuario.")
+                                    throw CancellationException(localized().getString(StringsR.string.data_ai_err_download_cancelled))
                                 }
                                 val read = input.read(buffer)
                                 if (read == -1) break
@@ -133,7 +137,7 @@ class LocalAiModelDownloader @Inject constructor(
 
                     if (downloadedBytes <= 0L || (contentLength > 0L && downloadedBytes != contentLength)) {
                         tempFile.delete()
-                        val message = "La descarga del modelo quedó incompleta."
+                        val message = localized().getString(StringsR.string.data_ai_err_download_incomplete)
                         _status.value = LocalAiModelStatus.Error(message)
                         return@withContext Try.Failure(AppError.Storage(message))
                     }
@@ -166,7 +170,7 @@ class LocalAiModelDownloader @Inject constructor(
                 throw ce
             } catch (_: Throwable) {
                 tempFile.delete()
-                val message = "No se pudo descargar el modelo. Verifica tu conexión e inténtalo de nuevo."
+                val message = localized().getString(StringsR.string.data_ai_err_download_failed)
                 _status.value = LocalAiModelStatus.Error(message)
                 Try.Failure(AppError.Storage(message))
             }
@@ -183,9 +187,9 @@ class LocalAiModelDownloader @Inject constructor(
 
     suspend fun importLocalModel(sourceUriString: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo importar el archivo del modelo.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_ai_err_import_failed)) }) {
                 val uri = Uri.parse(sourceUriString)
-                val displayName = resolveDisplayName(uri) ?: "modelo_local.litertlm"
+                val displayName = resolveDisplayName(uri) ?: "local_model.litertlm"
                 val sanitizedName = displayName
                     .replace(Regex("[^A-Za-z0-9._-]"), "_")
                     .let { if (it.endsWith(".litertlm", ignoreCase = true)) it else "$it.litertlm" }
@@ -193,7 +197,7 @@ class LocalAiModelDownloader @Inject constructor(
                 val tempFile = File(modelsDir, "$sanitizedName.tmp")
                 val targetFile = File(modelsDir, sanitizedName)
                 val inputStream = context.contentResolver.openInputStream(uri)
-                    ?: error("No se pudo abrir el archivo del modelo seleccionado.")
+                    ?: error(localized().getString(StringsR.string.data_ai_err_import_open))
 
                 try {
                     inputStream.use { input ->
@@ -203,7 +207,7 @@ class LocalAiModelDownloader @Inject constructor(
                         }
                     }
                     if (tempFile.length() <= 0L) {
-                        error("El archivo del modelo está vacío.")
+                        error(localized().getString(StringsR.string.data_ai_err_import_empty))
                     }
                     if (targetFile.exists()) targetFile.delete()
                     if (!tempFile.renameTo(targetFile)) {
@@ -232,7 +236,7 @@ class LocalAiModelDownloader @Inject constructor(
         }
 
     suspend fun deleteModel(): Try<Unit> = withContext(dispatcherProvider.io) {
-        tryCatching(errorMapper = { AppError.Storage("No se pudo eliminar el modelo local.") }) {
+        tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_ai_err_delete_failed)) }) {
             cancelDownload()
             val storedPath = preferencesDataStore.getLocalAiModelPath()
             if (storedPath != null) {
@@ -267,7 +271,7 @@ class LocalAiModelDownloader @Inject constructor(
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 if (location.isNullOrBlank()) {
-                    error("Redirección inválida al descargar el modelo.")
+                    error(localized().getString(StringsR.string.data_ai_err_redirect_invalid))
                 }
                 currentUrl = URL(URL(currentUrl), location).toString()
                 redirects++
@@ -275,7 +279,7 @@ class LocalAiModelDownloader @Inject constructor(
                 return connection
             }
         }
-        error("Demasiadas redirecciones al descargar el modelo.")
+        error(localized().getString(StringsR.string.data_ai_err_too_many_redirects))
     }
 
     private fun resolveDisplayName(uri: Uri): String? = runCatching {

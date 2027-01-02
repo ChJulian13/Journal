@@ -73,7 +73,7 @@ class LocalMediaStore @Inject constructor(
 
         try {
             val inputStream = contentResolver.openInputStream(uri)
-                ?: error("No se pudo abrir el archivo seleccionado.")
+                ?: error("Could not open the selected file.")
             inputStream.use { input ->
                 FileOutputStream(targetFile).use { output ->
                     input.copyTo(output, bufferSize = COPY_BUFFER_SIZE)
@@ -111,9 +111,9 @@ class LocalMediaStore @Inject constructor(
         durationMs: Long,
         displayOrder: Int,
     ): MediaAttachment {
-        require(filePath.isNotBlank()) { "La ruta del archivo de audio está vacía." }
+        require(filePath.isNotBlank()) { "Audio file path is empty." }
         val sourceFile = File(filePath)
-        require(sourceFile.exists() && sourceFile.isFile) { "El archivo de audio no existe." }
+        require(sourceFile.exists() && sourceFile.isFile) { "Audio file does not exist." }
 
         val audioRootCanonical = audioDir.canonicalFile.toPath()
         val sourceCanonical = sourceFile.canonicalFile
@@ -167,9 +167,9 @@ class LocalMediaStore @Inject constructor(
         displayOrder: Int,
         saveToDeviceGallery: Boolean = false,
     ): MediaAttachment {
-        require(tempFilePath.isNotBlank()) { "La ruta temporal de la foto está vacía." }
+        require(tempFilePath.isNotBlank()) { "Temporary photo path is empty." }
         val tempFile = File(tempFilePath)
-        require(tempFile.exists() && tempFile.isFile) { "La foto capturada no existe." }
+        require(tempFile.exists() && tempFile.isFile) { "Captured photo does not exist." }
 
         val attachmentId = idGenerator.newId()
         val targetFileName = "$attachmentId.jpg"
@@ -223,7 +223,7 @@ class LocalMediaStore @Inject constructor(
         val insertedUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
         try {
             val outputStream = resolver.openOutputStream(insertedUri)
-                ?: error("No se pudo abrir la galería para guardar la foto.")
+                ?: error("Could not open gallery to save the photo.")
             outputStream.use { output ->
                 sourceFile.inputStream().use { input ->
                     input.copyTo(output, bufferSize = COPY_BUFFER_SIZE)
@@ -241,7 +241,7 @@ class LocalMediaStore @Inject constructor(
     }
 
     fun importAvatarPhoto(sourceUriString: String): String {
-        require(sourceUriString.isNotBlank()) { "La URI de la foto de perfil está vacía." }
+        require(sourceUriString.isNotBlank()) { "Profile photo URI is empty." }
         val uri = Uri.parse(sourceUriString)
         val tempFile = File.createTempFile("avatar_import_", ".tmp", context.cacheDir)
         val targetFileName = "avatar_${idGenerator.newId()}.jpg"
@@ -249,7 +249,7 @@ class LocalMediaStore @Inject constructor(
 
         try {
             val inputStream = context.contentResolver.openInputStream(uri)
-                ?: error("No se pudo abrir la foto seleccionada.")
+                ?: error("Could not open the selected photo.")
             inputStream.use { input ->
                 FileOutputStream(tempFile).use { output ->
                     input.copyTo(output, bufferSize = COPY_BUFFER_SIZE)
@@ -260,7 +260,7 @@ class LocalMediaStore @Inject constructor(
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(tempFile.absolutePath, bounds)
             require(bounds.outWidth > 0 && bounds.outHeight > 0) {
-                "El archivo seleccionado no es una imagen válida."
+                "Selected file is not a valid image."
             }
 
             val decodeOptions = BitmapFactory.Options().apply {
@@ -268,7 +268,7 @@ class LocalMediaStore @Inject constructor(
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
             val decoded = BitmapFactory.decodeFile(tempFile.absolutePath, decodeOptions)
-                ?: error("No se pudo decodificar la foto seleccionada.")
+                ?: error("Could not decode the selected photo.")
 
             val rotated = try {
                 applyExifOrientation(tempFile, decoded)
@@ -297,8 +297,8 @@ class LocalMediaStore @Inject constructor(
     }
 
     fun importSongArtwork(songId: String, imageBytes: ByteArray): String {
-        require(songId.isNotBlank()) { "El identificador de la canción está vacío." }
-        require(imageBytes.isNotEmpty()) { "La carátula de la canción está vacía." }
+        require(songId.isNotBlank()) { "Song ID is empty." }
+        require(imageBytes.isNotEmpty()) { "Song artwork bytes are empty." }
         val safeSongId = songId.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val targetFileName = "$safeSongId.jpg"
         val targetFile = File(musicDir, targetFileName)
@@ -306,7 +306,7 @@ class LocalMediaStore @Inject constructor(
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, bounds)
         require(bounds.outWidth > 0 && bounds.outHeight > 0) {
-            "La carátula descargada no es una imagen válida."
+            "Downloaded artwork is not a valid image."
         }
 
         val decodeOptions = BitmapFactory.Options().apply {
@@ -314,7 +314,7 @@ class LocalMediaStore @Inject constructor(
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val decoded = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, decodeOptions)
-            ?: error("No se pudo decodificar la carátula de la canción.")
+            ?: error("Could not decode song artwork.")
         val scaled = scaleDownIfNeeded(decoded, THUMBNAIL_MAX_PX)
         try {
             FileOutputStream(targetFile).use { output ->
@@ -372,12 +372,12 @@ class LocalMediaStore @Inject constructor(
      * Throws [SecurityException] if the path attempts directory traversal.
      */
     fun resolveMediaFile(relativePath: String): File {
-        require(relativePath.isNotBlank()) { "La ruta del archivo multimedia está vacía." }
+        require(relativePath.isNotBlank()) { "Media relative path is empty." }
         val normalizedRelative = relativePath.replace('\\', '/').trimStart('/')
         val rootCanonical = mediaRootDir.canonicalFile.toPath()
         val candidateCanonical = File(mediaRootDir, normalizedRelative).canonicalFile
         if (!candidateCanonical.toPath().startsWith(rootCanonical)) {
-            throw SecurityException("Ruta multimedia fuera del almacenamiento privado.")
+            throw SecurityException("Media path escapes private storage.")
         }
         return candidateCanonical
     }

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,14 +83,17 @@ import com.chjulian.journal.domain.model.HabitDayStatus
 import com.chjulian.journal.domain.model.HabitDetailData
 import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitType
+import com.chjulian.journal.domain.usecase.HabitReflectionCopy
 import com.chjulian.journal.domain.usecase.SaveHabitActionPlanUseCase
 import com.chjulian.journal.feature.habits.HabitDetailViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HabitDetailScreen(
     habitId: String,
     onBack: () -> Unit,
+    onEditHabit: (habitId: String) -> Unit,
     onReflectInJournal: (title: String, bodyMarkdown: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HabitDetailViewModel = hiltViewModel(),
@@ -99,21 +106,14 @@ fun HabitDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-    LaunchedEffect(state.statusMessage) {
-        val message = state.statusMessage ?: return@LaunchedEffect
+    val resolvedStatusMessage = state.statusMessageRes?.let { stringResource(it) } ?: state.statusMessage
+    LaunchedEffect(resolvedStatusMessage) {
+        val message = resolvedStatusMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         viewModel.clearStatusMessage()
     }
 
     val detail = state.detail
-    if (state.showEditHabitSheet && detail != null) {
-        HabitEditorSheet(
-            editingHabit = detail.habit,
-            isDark = isDark,
-            onSave = viewModel::saveHabitMetadata,
-            onDismiss = viewModel::dismissEditHabitSheet,
-        )
-    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -124,7 +124,7 @@ fun HabitDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = detail?.habit?.name ?: "Detalle",
+                        text = detail?.habit?.name ?: stringResource(StringsR.string.habits_detail_title_fallback),
                         style = LocalJournalFonts.current.topBarBrand,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -136,7 +136,7 @@ fun HabitDetailScreen(
                 actions = {
                     if (detail != null) {
                         FilledTonalIconButton(
-                            onClick = viewModel::openEditHabitSheet,
+                            onClick = { onEditHabit(habitId) },
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -146,7 +146,7 @@ fun HabitDetailScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Editar hábito",
+                                contentDescription = stringResource(StringsR.string.habits_detail_cd_edit),
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -166,7 +166,7 @@ fun HabitDetailScreen(
             when {
                 state.isLoading -> {
                     ExpressiveLoadingState(
-                        message = "Cargando hábito…",
+                        message = stringResource(StringsR.string.habits_detail_loading),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
@@ -176,9 +176,9 @@ fun HabitDetailScreen(
                 detail == null -> {
                     ExpressiveEmptyState(
                         icon = Icons.Rounded.SelfImprovement,
-                        title = "Hábito no encontrado",
-                        body = "Es posible que haya sido eliminado.",
-                        actionLabel = "Volver",
+                        title = stringResource(StringsR.string.habits_detail_not_found_title),
+                        body = stringResource(StringsR.string.habits_detail_not_found_body),
+                        actionLabel = stringResource(StringsR.string.habits_detail_not_found_action),
                         onAction = onBack,
                         modifier = Modifier
                             .fillMaxSize()
@@ -224,13 +224,17 @@ fun HabitDetailScreen(
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(SegmentedListDefaults.ItemSpacing)) {
-                            SegmentedListSectionHeader(title = "Plan de acción (opcional)")
+                            SegmentedListSectionHeader(
+                                title = stringResource(StringsR.string.habits_detail_plan_section_title),
+                            )
                             Text(
-                                text = if (detail.habit.direction == HabitDirection.QUIT) {
-                                    "Define qué dispara el impulso, cómo ponerle freno y cómo volver si tropiezas."
-                                } else {
-                                    "Prepara cuándo empezar, hazlo sencillo y reconoce tu constancia."
-                                },
+                                text = stringResource(
+                                    if (detail.habit.direction == HabitDirection.QUIT) {
+                                        StringsR.string.habits_detail_plan_subtitle_quit
+                                    } else {
+                                        StringsR.string.habits_detail_plan_subtitle_build
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
@@ -288,14 +292,21 @@ fun HabitDetailScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = if (state.hasUnsavedChanges) "Guardar plan" else "Plan guardado",
+                                text = stringResource(
+                                    if (state.hasUnsavedChanges) {
+                                        StringsR.string.habits_detail_plan_save
+                                    } else {
+                                        StringsR.string.habits_detail_plan_saved
+                                    },
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                         }
 
+                        val reflectionCopy = rememberHabitReflectionCopy()
                         FilledTonalButton(
                             onClick = {
-                                val summary = viewModel.buildReflectionForJournal() ?: return@FilledTonalButton
+                                val summary = viewModel.buildReflectionForJournal(reflectionCopy) ?: return@FilledTonalButton
                                 onReflectInJournal(summary.title, summary.bodyMarkdown)
                             },
                             shapes = ButtonDefaults.shapes(),
@@ -309,7 +320,7 @@ fun HabitDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Reflexionar en el diario",
+                                text = stringResource(StringsR.string.habits_detail_reflect_action),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                         }
@@ -333,17 +344,30 @@ private fun HabitHeroCard(
     isDark: Boolean,
 ) {
     val habit = detail.habit
+    val context = LocalContext.current
+    val resources = context.resources
+    val locale = rememberActiveLocale()
+    val reminderSummary = remember(habit.reminderSchedule, habit.scheduledDays, context) {
+        formatHabitReminderSummary(context, habit)
+    }
     val targetLabel = when {
-        habit.type == HabitType.BINARY && habit.direction == HabitDirection.QUIT -> "Meta: Día sin caer"
-        habit.type == HabitType.BINARY -> "Meta: Sí / No"
+        habit.type == HabitType.BINARY && habit.direction == HabitDirection.QUIT -> {
+            stringResource(StringsR.string.habits_detail_hero_goal_quit_binary)
+        }
+        habit.type == HabitType.BINARY -> {
+            stringResource(StringsR.string.habits_detail_hero_goal_binary)
+        }
         habit.direction == HabitDirection.QUIT -> {
             val unitSuffix = if (habit.unit.isNotBlank()) " ${habit.unit}" else ""
-            "Límite máx.: ${habit.targetCount}$unitSuffix"
+            stringResource(StringsR.string.habits_editor_goal_max_limit, habit.targetCount, unitSuffix)
         }
         else -> {
             val unitSuffix = if (habit.unit.isNotBlank()) " ${habit.unit}" else ""
-            "Meta diaria: ${habit.targetCount}$unitSuffix"
+            stringResource(StringsR.string.habits_editor_goal_daily, habit.targetCount, unitSuffix)
         }
+    }
+    val scheduleSummary = remember(habit.scheduledDays, locale, resources) {
+        formatScheduledDaysSummary(resources, habit.scheduledDays, locale)
     }
 
     Surface(
@@ -394,13 +418,13 @@ private fun HabitHeroCard(
                         },
                     ) {
                         Text(
-                            text = habit.direction.label,
+                            text = stringResource(habit.direction.labelRes()),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                         )
                     }
                     Text(
-                        text = formatScheduledDaysSummary(habit.scheduledDays),
+                        text = scheduleSummary,
                         style = MaterialTheme.typography.labelSmall,
                         color = seededScheme.onPrimaryContainer.copy(alpha = 0.8f),
                         maxLines = 1,
@@ -419,6 +443,26 @@ private fun HabitHeroCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = seededScheme.onPrimaryContainer.copy(alpha = 0.85f),
                 )
+                if (reminderSummary != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsNone,
+                            contentDescription = null,
+                            tint = seededScheme.primary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = reminderSummary,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = seededScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }
@@ -429,8 +473,16 @@ private fun HabitConsistencyCard(
     detail: HabitDetailData,
     seededScheme: ColorScheme,
 ) {
+    val resources = LocalContext.current.resources
+    val locale = rememberActiveLocale()
     val ratePercent = (detail.completionRateLast28Days * 100f).toInt()
     val rows = remember(detail.recentDays) { detail.recentDays.chunked(7) }
+    val currentStreakLabel = remember(detail.currentStreakDays, locale, resources) {
+        formatStreakLabel(resources, detail.currentStreakDays)
+    }
+    val bestStreakLabel = remember(detail.bestStreakDays, locale, resources) {
+        formatStreakLabel(resources, detail.bestStreakDays)
+    }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -442,7 +494,7 @@ private fun HabitConsistencyCard(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                text = "Constancia (últimos 28 días)",
+                text = stringResource(StringsR.string.habits_detail_consistency_title),
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -452,18 +504,18 @@ private fun HabitConsistencyCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MetricTile(
-                    label = "Racha actual",
-                    value = formatStreakLabel(detail.currentStreakDays),
+                    label = stringResource(StringsR.string.habits_detail_metric_current_streak),
+                    value = currentStreakLabel,
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = "Mejor racha",
-                    value = formatStreakLabel(detail.bestStreakDays),
+                    label = stringResource(StringsR.string.habits_detail_metric_best_streak),
+                    value = bestStreakLabel,
                     modifier = Modifier.weight(1f),
                 )
                 MetricTile(
-                    label = "Logrado",
-                    value = "$ratePercent%",
+                    label = stringResource(StringsR.string.habits_detail_metric_rate),
+                    value = stringResource(StringsR.string.habits_percent_value, ratePercent),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -493,13 +545,22 @@ private fun HabitConsistencyCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LegendDot(color = seededScheme.primary, label = "Cumplido")
+                LegendDot(
+                    color = seededScheme.primary,
+                    label = stringResource(StringsR.string.habits_detail_legend_completed),
+                )
                 if (detail.habit.direction == HabitDirection.QUIT &&
                     detail.habit.type == HabitType.QUANTITATIVE
                 ) {
-                    LegendDot(color = MaterialTheme.colorScheme.error, label = "Excedido")
+                    LegendDot(
+                        color = MaterialTheme.colorScheme.error,
+                        label = stringResource(StringsR.string.habits_detail_legend_exceeded),
+                    )
                 }
-                LegendDot(color = MaterialTheme.colorScheme.surfaceContainerHigh, label = "Pendiente")
+                LegendDot(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    label = stringResource(StringsR.string.habits_detail_legend_pending),
+                )
             }
         }
     }
@@ -624,12 +685,12 @@ private fun ActionPlanBlockCard(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = template.title,
+                        text = stringResource(template.titleRes),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = template.subtitle,
+                        text = stringResource(template.subtitleRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -639,7 +700,7 @@ private fun ActionPlanBlockCard(
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
-                placeholder = { Text(text = template.placeholder) },
+                placeholder = { Text(text = stringResource(template.placeholderRes)) },
                 minLines = 1,
                 maxLines = 3,
                 supportingText = {
@@ -652,7 +713,8 @@ private fun ActionPlanBlockCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                template.suggestions.forEach { chipText ->
+                template.suggestionResIds.forEach { chipRes ->
+                    val chipText = stringResource(chipRes)
                     SuggestionChip(
                         onClick = { onSuggestionClick(chipText) },
                         label = {
@@ -668,6 +730,30 @@ private fun ActionPlanBlockCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun rememberHabitReflectionCopy(): HabitReflectionCopy {
+    val resources = LocalContext.current.resources
+    val configuration = LocalConfiguration.current
+    return remember(resources, configuration) {
+        HabitReflectionCopy(
+            questionsHeading = resources.getString(StringsR.string.habits_reflection_questions_heading),
+            quitCueTemplate = resources.getString(StringsR.string.habits_reflection_quit_cue),
+            quitCueEmpty = resources.getString(StringsR.string.habits_reflection_quit_cue_empty),
+            quitFrictionTemplate = resources.getString(StringsR.string.habits_reflection_quit_friction),
+            quitFrictionEmpty = resources.getString(StringsR.string.habits_reflection_quit_friction_empty),
+            quitMotivationTemplate = resources.getString(StringsR.string.habits_reflection_quit_motivation),
+            quitRewardTemplate = resources.getString(StringsR.string.habits_reflection_quit_reward),
+            buildCueTemplate = resources.getString(StringsR.string.habits_reflection_build_cue),
+            buildCueEmpty = resources.getString(StringsR.string.habits_reflection_build_cue_empty),
+            buildFrictionTemplate = resources.getString(StringsR.string.habits_reflection_build_friction),
+            buildFrictionEmpty = resources.getString(StringsR.string.habits_reflection_build_friction_empty),
+            buildMotivationTemplate = resources.getString(StringsR.string.habits_reflection_build_motivation),
+            buildRewardTemplate = resources.getString(StringsR.string.habits_reflection_build_reward),
+            notesHeading = resources.getString(StringsR.string.habits_reflection_notes_heading),
+        )
     }
 }
 

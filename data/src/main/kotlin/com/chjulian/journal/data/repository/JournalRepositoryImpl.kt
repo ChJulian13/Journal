@@ -1,11 +1,13 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import androidx.room.withTransaction
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
 import com.chjulian.journal.core.time.IdGenerator
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.ContextSnapshotDao
 import com.chjulian.journal.data.local.EntrySongDao
 import com.chjulian.journal.data.local.EntrySongEntity
@@ -28,6 +30,8 @@ import com.chjulian.journal.domain.model.Tag
 import com.chjulian.journal.domain.repository.JournalRepository
 import com.chjulian.journal.domain.repository.WidgetSyncNotifier
 import com.chjulian.journal.domain.usecase.FtsQuerySanitizer
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -39,6 +43,7 @@ import javax.inject.Singleton
 
 @Singleton
 class JournalRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val database: JournalDatabase,
     private val journalDao: JournalDao,
     private val mediaAttachmentDao: MediaAttachmentDao,
@@ -51,6 +56,8 @@ class JournalRepositoryImpl @Inject constructor(
     private val idGenerator: IdGenerator,
     private val dispatcherProvider: DispatcherProvider,
 ) : JournalRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override fun observeActiveEntries(filter: EntryFilter): Flow<List<JournalEntry>> {
         val sanitizedQuery = FtsQuerySanitizer.sanitize(filter.query)
@@ -97,12 +104,12 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun getEntryById(entryId: String): Try<JournalEntry> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo leer la entrada.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_read)) }) {
                 journalDao.getEntryById(entryId)?.toDomain()
             }.let { result ->
                 when (result) {
                     is Try.Success -> result.value?.let { Try.Success(it) }
-                        ?: Try.Failure(AppError.NotFound("No se encontró la entrada."))
+                        ?: Try.Failure(AppError.NotFound(localized().getString(StringsR.string.data_entry_err_not_found)))
                     is Try.Failure -> result
                 }
             }
@@ -110,7 +117,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun saveEntry(entry: JournalEntry): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo guardar la entrada.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_save)) }) {
                 val removedMediaPaths = database.withTransaction {
                     val previousAttachments = mediaAttachmentDao.getAttachmentsForEntry(entry.id)
                     val previousDrawings = inkDrawingDao.getDrawingsForEntry(entry.id)
@@ -186,7 +193,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun discardDraft(draftId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo descartar el borrador.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_discard_draft)) }) {
                 val pathsToDelete = database.withTransaction {
                     val draft = journalDao.getEntryById(draftId)
                     if (draft != null && draft.entry.isDraft) {
@@ -209,7 +216,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun setFavorite(entryId: String, isFavorite: Boolean): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo actualizar el estado favorito.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_favorite)) }) {
                 journalDao.setFavorite(entryId, isFavorite)
                 Unit
             }
@@ -217,7 +224,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun moveToTrash(entryId: String, deletedAtEpochMs: Long): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo mover la entrada a la papelera.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_trash)) }) {
                 journalDao.moveToTrash(entryId, deletedAtEpochMs)
                 notifyWidgetChanged()
                 Unit
@@ -226,7 +233,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun restoreFromTrash(entryId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo restaurar la entrada.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_restore)) }) {
                 journalDao.restoreFromTrash(entryId)
                 notifyWidgetChanged()
                 Unit
@@ -235,7 +242,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun deletePermanently(entryId: String): Try<List<String>> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo eliminar la entrada definitivamente.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_delete)) }) {
                 val mediaPaths = database.withTransaction {
                     val entry = journalDao.getEntryById(entryId)
                     val paths = buildList {
@@ -253,7 +260,7 @@ class JournalRepositoryImpl @Inject constructor(
 
     override suspend fun purgeExpiredTrash(cutoffEpochMs: Long): Try<Int> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Database("No se pudo vaciar la papelera expirada.") }) {
+            tryCatching(errorMapper = { AppError.Database(localized().getString(StringsR.string.data_entry_err_purge_trash)) }) {
                 val (deletedCount, pathsToDelete) = database.withTransaction {
                     val expired = journalDao.getExpiredTrashEntries(cutoffEpochMs)
                     val paths = expired.flatMap { entry ->

@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.time.Clock
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.CollectionDao
+import com.chjulian.journal.resources.R as StringsR
 import com.chjulian.journal.data.local.HabitDao
 import com.chjulian.journal.data.local.JournalDao
 import com.chjulian.journal.data.local.ProfileDao
@@ -122,6 +124,9 @@ internal suspend fun buildMemoriesAndHabitsExportData(
             unit = entity.unit,
             scheduledDaysCsv = entity.scheduledDaysCsv,
             scheduleHistory = entity.scheduleHistory,
+            reminderEnabled = entity.reminderEnabled,
+            reminderDefaultMinutes = entity.reminderDefaultMinutes,
+            reminderPerDayConfig = entity.reminderPerDayConfig,
             shapeToken = entity.shapeToken,
             colorSeedArgb = entity.colorSeedArgb,
             iconKey = entity.iconKey,
@@ -193,8 +198,9 @@ class ExportRepositoryImpl @Inject constructor(
             )
 
             val destinationUri = Uri.parse(options.destinationUriString)
+            val localized = LocalizedContextHelper.wrap(context)
             val outputStream = context.contentResolver.openOutputStream(destinationUri)
-                ?: error("No se pudo abrir el archivo de destino para la exportación.")
+                ?: error(localized.getString(StringsR.string.data_export_err_open_destination))
 
             val summary = outputStream.use { stream ->
                 zipExportGenerator.writeExport(
@@ -219,9 +225,10 @@ class ExportRepositoryImpl @Inject constructor(
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
+            val localized = LocalizedContextHelper.wrap(context)
             emit(
                 ExportProgress.Failed(
-                    message = t.message ?: "No se pudo completar la exportación del diario."
+                    message = t.message ?: localized.getString(StringsR.string.data_export_err_failed),
                 )
             )
         }

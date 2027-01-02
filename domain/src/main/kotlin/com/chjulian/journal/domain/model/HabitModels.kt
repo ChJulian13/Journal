@@ -52,6 +52,46 @@ data class HabitSchedulePeriod(
     val scheduledDays: Set<Int>,
 )
 
+data class HabitReminderTime(
+    val hour: Int,
+    val minute: Int,
+) {
+    val normalizedHour: Int get() = hour.coerceIn(0, 23)
+    val normalizedMinute: Int get() = minute.coerceIn(0, 59)
+
+    fun toMinutesOfDay(): Int = normalizedHour * 60 + normalizedMinute
+
+    companion object {
+        const val DEFAULT_MINUTES_OF_DAY = 9 * 60
+
+        fun fromMinutesOfDay(minutesOfDay: Int): HabitReminderTime {
+            val clamped = minutesOfDay.coerceIn(0, 23 * 60 + 59)
+            return HabitReminderTime(hour = clamped / 60, minute = clamped % 60)
+        }
+    }
+}
+
+// Not annotated @Immutable / @Stable because customTimesByDay is a Map.
+data class HabitReminderSchedule(
+    val enabled: Boolean = false,
+    val defaultTime: HabitReminderTime = HabitReminderTime(hour = 9, minute = 0),
+    val perDayCustomized: Boolean = false,
+    val customTimesByDay: Map<Int, HabitReminderTime?> = emptyMap(),
+) {
+    /**
+     * Returns the reminder time for [isoDay] (1 = Mon .. 7 = Sun) if active, or null if
+     * reminders are disabled, the habit is not scheduled on [isoDay], or [isoDay] is muted.
+     */
+    fun timeForDay(isoDay: Int, scheduledDays: Set<Int>): HabitReminderTime? {
+        if (!enabled || isoDay !in scheduledDays) return null
+        if (!perDayCustomized) return defaultTime
+        return if (isoDay in customTimesByDay) customTimesByDay[isoDay] else defaultTime
+    }
+
+    fun hasAnyActiveReminder(scheduledDays: Set<Int>): Boolean =
+        enabled && scheduledDays.any { day -> timeForDay(day, scheduledDays) != null }
+}
+
 // Not annotated @Immutable / @Stable because scheduledDays is a Set and scheduleHistory is a List.
 data class Habit(
     val id: String,
@@ -63,6 +103,7 @@ data class Habit(
     val unit: String = "",
     val scheduledDays: Set<Int> = ALL_WEEK_DAYS,
     val scheduleHistory: List<HabitSchedulePeriod> = emptyList(),
+    val reminderSchedule: HabitReminderSchedule = HabitReminderSchedule(),
     val shapeToken: ProfileAvatarShape = ProfileAvatarShape.CLOVER_4,
     val colorSeedArgb: Long = 0xFF82D5C7L,
     val iconKey: HabitIconKey = HabitIconKey.CHECK_CIRCLE,

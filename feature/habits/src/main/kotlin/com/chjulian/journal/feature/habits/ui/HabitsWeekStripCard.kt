@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -48,12 +48,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 import java.time.LocalDate
 
 private val WeekStripCardShape = RoundedCornerShape(28.dp)
@@ -71,9 +75,11 @@ internal fun HabitsWeekStripCard(
     onSummarizeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val resources = LocalContext.current.resources
+    val locale = rememberActiveLocale()
     val weekDays = remember(selectedEpochDay) { weekEpochDaysFor(selectedEpochDay) }
-    val dateLabel = remember(selectedEpochDay, todayEpochDay) {
-        formatHabitDateHeader(selectedEpochDay, todayEpochDay)
+    val dateLabel = remember(selectedEpochDay, todayEpochDay, locale, resources) {
+        formatHabitDateHeader(resources, selectedEpochDay, todayEpochDay, locale)
     }
     val progressTarget = if (scheduledCount <= 0) {
         0f
@@ -139,7 +145,7 @@ internal fun HabitsWeekStripCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Resumir mi día en el diario",
+                    text = stringResource(StringsR.string.habits_summarize_action),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -181,7 +187,12 @@ private fun WeekStripHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "$completedCount de $scheduledCount hábitos",
+                    text = pluralStringResource(
+                        StringsR.plurals.habits_daily_progress_count,
+                        scheduledCount,
+                        completedCount,
+                        scheduledCount,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -208,7 +219,7 @@ private fun WeekStripHeader(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                text = "Completo",
+                                text = stringResource(StringsR.string.habits_status_all_done),
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
@@ -223,8 +234,8 @@ private fun WeekStripHeader(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronLeft,
-                    contentDescription = "Semana anterior",
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = stringResource(StringsR.string.habits_cd_previous_week),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -233,8 +244,8 @@ private fun WeekStripHeader(
                 modifier = Modifier.size(36.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = "Semana siguiente",
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = stringResource(StringsR.string.habits_cd_next_week),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -279,9 +290,16 @@ private fun WeekDayPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locale = rememberActiveLocale()
     val date = remember(epochDay) { LocalDate.ofEpochDay(epochDay) }
-    val initial = remember(date) { weekdayInitialFor(date.dayOfWeek.value) }
+    val initial = remember(date, locale) { weekdayInitialFor(date.dayOfWeek.value, locale) }
     val dayNumber = remember(date) { date.dayOfMonth.toString() }
+    val dayContentDescription = stringResource(
+        StringsR.string.habits_cd_day_completion,
+        initial,
+        dayNumber,
+        (completionRatio * 100).toInt(),
+    )
 
     val backgroundColor by animateColorAsState(
         targetValue = if (isSelected) {
@@ -325,7 +343,7 @@ private fun WeekDayPill(
             .clip(DayCellShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = "Día $initial $dayNumber, ${(completionRatio * 100).toInt()}% completado"
+                contentDescription = dayContentDescription
             },
     ) {
         Column(

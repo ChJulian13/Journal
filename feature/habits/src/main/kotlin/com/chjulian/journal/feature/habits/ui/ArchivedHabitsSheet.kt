@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.chjulian.journal.designsystem.component.ExpressiveEmptyState
 import com.chjulian.journal.designsystem.component.SegmentedListDefaults
@@ -38,6 +40,7 @@ import com.chjulian.journal.designsystem.component.toMaterialShape
 import com.chjulian.journal.designsystem.theme.buildSeededColorScheme
 import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitType
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,12 +66,12 @@ internal fun ArchivedHabitsSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Hábitos archivados",
+                    text = stringResource(StringsR.string.habits_archived_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Su historial se conserva intacto. Puedes restaurarlos en cualquier momento o eliminarlos definitivamente.",
+                    text = stringResource(StringsR.string.habits_archived_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -77,8 +80,8 @@ internal fun ArchivedHabitsSheet(
             if (archivedHabits.isEmpty()) {
                 ExpressiveEmptyState(
                     icon = Icons.Rounded.Archive,
-                    title = "Sin hábitos archivados",
-                    body = "Cuando archives un hábito aparecerá aquí con todo su historial intacto para restaurarlo cuando quieras.",
+                    title = stringResource(StringsR.string.habits_archived_empty_title),
+                    body = stringResource(StringsR.string.habits_archived_empty_body),
                     modifier = Modifier.padding(vertical = 20.dp),
                 )
             } else {
@@ -121,11 +124,18 @@ private fun ArchivedHabitRow(
         buildSeededColorScheme(seedColor = Color(habit.colorSeedArgb), darkTheme = isDark)
     }
     val shape = habit.shapeToken.toExpressiveShapeToken().toMaterialShape()
-    val subtitle = remember(habit.scheduledDays, habit.type, habit.targetCount, habit.unit) {
-        val daysText = formatScheduledDaysSummary(habit.scheduledDays)
+    val resources = LocalContext.current.resources
+    val locale = rememberActiveLocale()
+    val subtitle = remember(habit.scheduledDays, habit.type, habit.targetCount, habit.unit, locale, resources) {
+        val daysText = formatScheduledDaysSummary(resources, habit.scheduledDays, locale)
         if (habit.type == HabitType.QUANTITATIVE) {
             val unitSuffix = if (habit.unit.isNotBlank()) " ${habit.unit}" else ""
-            "$daysText · Meta: ${habit.targetCount}$unitSuffix"
+            resources.getString(
+                StringsR.string.habits_archived_goal_summary,
+                daysText,
+                habit.targetCount,
+                unitSuffix,
+            )
         } else {
             daysText
         }
@@ -161,13 +171,13 @@ private fun ArchivedHabitRow(
                 FilledTonalIconButton(onClick = onRestore) {
                     Icon(
                         imageVector = Icons.Rounded.Unarchive,
-                        contentDescription = "Restaurar hábito",
+                        contentDescription = stringResource(StringsR.string.habits_cd_restore),
                     )
                 }
                 IconButton(onClick = onRequestDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Eliminar hábito",
+                        contentDescription = stringResource(StringsR.string.habits_cd_delete),
                         tint = MaterialTheme.colorScheme.error,
                     )
                 }

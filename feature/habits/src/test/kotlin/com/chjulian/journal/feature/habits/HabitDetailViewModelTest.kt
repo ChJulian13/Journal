@@ -13,6 +13,7 @@ import com.chjulian.journal.domain.usecase.ObserveHabitDetailUseCase
 import com.chjulian.journal.domain.usecase.SaveHabitActionPlanUseCase
 import com.chjulian.journal.domain.usecase.SaveHabitUseCase
 import com.chjulian.journal.feature.habits.ui.ActionPlanField
+import com.chjulian.journal.resources.R as StringsR
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -47,7 +48,6 @@ class HabitDetailViewModelTest {
     private val detailFlow = MutableStateFlow<HabitDetailData?>(null)
     private val observeHabitDetail: ObserveHabitDetailUseCase = mockk()
     private val saveHabitActionPlan: SaveHabitActionPlanUseCase = mockk()
-    private val saveHabitUseCase: SaveHabitUseCase = mockk()
     private val buildHabitReflection: BuildHabitReflectionForJournalUseCase = mockk()
     private val clock: Clock = mockk()
 
@@ -66,7 +66,6 @@ class HabitDetailViewModelTest {
     private fun createViewModel() = HabitDetailViewModel(
         observeHabitDetail = observeHabitDetail,
         saveHabitActionPlan = saveHabitActionPlan,
-        saveHabitUseCase = saveHabitUseCase,
         buildHabitReflection = buildHabitReflection,
         clock = clock,
     )
@@ -119,7 +118,7 @@ class HabitDetailViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.hasUnsavedChanges)
-        assertEquals("Plan de acción guardado.", viewModel.uiState.value.statusMessage)
+        assertEquals(StringsR.string.habits_status_plan_saved, viewModel.uiState.value.statusMessageRes)
         coVerify(exactly = 1) {
             saveHabitActionPlan(
                 "h-1",

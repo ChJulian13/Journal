@@ -1,10 +1,12 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
 import com.chjulian.journal.core.time.Clock
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.CollectionDao
 import com.chjulian.journal.data.local.EntryCollectionCrossRef
 import com.chjulian.journal.data.local.JournalDao
@@ -15,6 +17,8 @@ import com.chjulian.journal.domain.model.JournalCollection
 import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.MediaType
 import com.chjulian.journal.domain.repository.CollectionRepository
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -25,11 +29,14 @@ import javax.inject.Singleton
 
 @Singleton
 class CollectionRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val collectionDao: CollectionDao,
     private val journalDao: JournalDao,
     private val clock: Clock,
     private val dispatcherProvider: DispatcherProvider,
 ) : CollectionRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override fun observeCollections(): Flow<List<JournalCollection>> =
         combine(
@@ -74,7 +81,7 @@ class CollectionRepositoryImpl @Inject constructor(
 
     override suspend fun saveCollection(collection: JournalCollection): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo guardar la colección.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_collection_err_save)) }) {
                 val nowMs = clock.nowEpochMillis()
                 val normalized = collection.copy(
                     name = collection.name.trim(),
@@ -88,7 +95,7 @@ class CollectionRepositoryImpl @Inject constructor(
 
     override suspend fun deleteCollection(collectionId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo eliminar la colección.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_collection_err_delete)) }) {
                 collectionDao.deleteCollectionById(collectionId)
                 Unit
             }
@@ -98,7 +105,7 @@ class CollectionRepositoryImpl @Inject constructor(
         entryId: String,
         collectionIds: Set<String>,
     ): Try<Unit> = withContext(dispatcherProvider.io) {
-        tryCatching(errorMapper = { AppError.Storage("No se pudieron actualizar las colecciones de la entrada.") }) {
+        tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_collection_err_update_entry_list)) }) {
             val nowMs = clock.nowEpochMillis()
             val crossRefs = collectionIds.map { collectionId ->
                 EntryCollectionCrossRef(
@@ -115,7 +122,7 @@ class CollectionRepositoryImpl @Inject constructor(
         entryId: String,
         collectionId: String,
     ): Try<Boolean> = withContext(dispatcherProvider.io) {
-        tryCatching(errorMapper = { AppError.Storage("No se pudo actualizar la entrada en la colección.") }) {
+        tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_collection_err_toggle_entry)) }) {
             if (collectionDao.hasCrossRef(entryId, collectionId)) {
                 collectionDao.deleteCrossRef(entryId, collectionId)
                 false

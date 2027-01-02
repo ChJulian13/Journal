@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,11 +69,14 @@ import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitDailyItem
 import com.chjulian.journal.feature.habits.HabitsUiState
 import com.chjulian.journal.feature.habits.HabitsViewModel
+import com.chjulian.journal.resources.R as StringsR
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HabitsScreen(
     onOpenHabitDetail: (habitId: String) -> Unit,
+    onCreateHabit: () -> Unit,
+    onEditHabit: (habitId: String) -> Unit,
     onCreateJournalSummary: (title: String, bodyMarkdown: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HabitsViewModel = hiltViewModel(),
@@ -83,8 +87,9 @@ fun HabitsScreen(
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     var habitPendingDeletion by remember { mutableStateOf<Habit?>(null) }
 
-    LaunchedEffect(state.statusMessage) {
-        val message = state.statusMessage ?: return@LaunchedEffect
+    val resolvedStatusMessage = state.statusMessageRes?.let { stringResource(it) } ?: state.statusMessage
+    LaunchedEffect(resolvedStatusMessage) {
+        val message = resolvedStatusMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         viewModel.clearStatusMessage()
     }
@@ -102,13 +107,13 @@ fun HabitsScreen(
         },
         floatingActionButton = {
             MediumFloatingActionButton(
-                onClick = viewModel::openNewHabitEditor,
+                onClick = onCreateHabit,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
-                    contentDescription = "Nuevo hábito",
+                    contentDescription = stringResource(StringsR.string.habits_action_new),
                     modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
                 )
             }
@@ -132,13 +137,13 @@ fun HabitsScreen(
                     val summary = viewModel.buildJournalSummary()
                     onCreateJournalSummary(summary.title, summary.bodyMarkdown)
                 },
-                onCreateFirstHabit = viewModel::openNewHabitEditor,
+                onCreateFirstHabit = onCreateHabit,
                 onOpenHabitDetail = onOpenHabitDetail,
                 onToggleBinary = viewModel::toggleBinaryHabit,
                 onToggleQuantitativeComplete = viewModel::toggleCompleteQuantitativeHabit,
                 onIncrement = viewModel::incrementQuantitativeHabit,
                 onDecrement = viewModel::decrementQuantitativeHabit,
-                onEditHabit = viewModel::openEditHabitEditor,
+                onEditHabit = { habit -> onEditHabit(habit.id) },
                 onArchiveHabit = { habit -> viewModel.archiveHabit(habit.id) },
                 onRequestDeleteHabit = { habit -> habitPendingDeletion = habit },
                 modifier = Modifier.progressiveTopBlur(
@@ -155,15 +160,6 @@ fun HabitsScreen(
         }
     }
 
-    if (state.showEditorSheet) {
-        HabitEditorSheet(
-            editingHabit = state.editingHabit,
-            isDark = isDark,
-            onSave = viewModel::saveHabit,
-            onDismiss = viewModel::dismissEditor,
-        )
-    }
-
     if (state.showArchivedSheet) {
         ArchivedHabitsSheet(
             archivedHabits = state.archivedHabits,
@@ -177,9 +173,9 @@ fun HabitsScreen(
     val pendingDelete = habitPendingDeletion
     if (pendingDelete != null) {
         ExpressiveConfirmDialog(
-            title = "Eliminar hábito",
-            message = "¿Quieres eliminar \"${pendingDelete.name}\" y todo su historial? Esta acción no se puede deshacer.",
-            confirmLabel = "Eliminar",
+            title = stringResource(StringsR.string.habits_delete_dialog_title),
+            message = stringResource(StringsR.string.habits_delete_dialog_message, pendingDelete.name),
+            confirmLabel = stringResource(StringsR.string.common_delete),
             isDestructive = true,
             onConfirm = {
                 habitPendingDeletion = null
@@ -199,7 +195,7 @@ private fun HabitsTopBar(
     TopAppBar(
         title = {
             Text(
-                text = "Hábitos",
+                text = stringResource(StringsR.string.habits_title),
                 style = LocalJournalFonts.current.topBarBrand,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -220,7 +216,7 @@ private fun HabitsTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Archive,
-                        contentDescription = "Hábitos archivados",
+                        contentDescription = stringResource(StringsR.string.habits_action_archived),
                     )
                 }
             }
@@ -281,7 +277,7 @@ private fun HabitsContent(
             state.isLoading -> {
                 item(key = "habits_loading", contentType = "loading_state") {
                     ExpressiveLoadingState(
-                        message = "Cargando tus hábitos…",
+                        message = stringResource(StringsR.string.habits_loading),
                         contained = true,
                         modifier = Modifier.padding(top = 64.dp),
                     )
@@ -292,9 +288,9 @@ private fun HabitsContent(
                 item(key = "habits_empty", contentType = "empty_state") {
                     ExpressiveEmptyState(
                         icon = Icons.Rounded.SelfImprovement,
-                        title = "Construye tus rutinas",
-                        body = "Registra hábitos diarios o por cantidad, sigue tus rachas y llévalos a tu diario con un toque.",
-                        actionLabel = "Crea tu primer hábito",
+                        title = stringResource(StringsR.string.habits_empty_title),
+                        body = stringResource(StringsR.string.habits_empty_body),
+                        actionLabel = stringResource(StringsR.string.habits_empty_action),
                         onAction = onCreateFirstHabit,
                         modifier = Modifier.padding(top = 48.dp),
                     )
@@ -316,11 +312,13 @@ private fun HabitsContent(
 
                 item(key = "scheduled_header", contentType = "section_header") {
                     SectionHeaderRow(
-                        title = if (state.overview.selectedEpochDay == todayEpochDay) {
-                            "Programados para hoy"
-                        } else {
-                            "Programados para este día"
-                        },
+                        title = stringResource(
+                            if (state.overview.selectedEpochDay == todayEpochDay) {
+                                StringsR.string.habits_section_scheduled_today
+                            } else {
+                                StringsR.string.habits_section_scheduled_day
+                            },
+                        ),
                         count = scheduledItems.size,
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -329,7 +327,7 @@ private fun HabitsContent(
                 if (scheduledItems.isEmpty()) {
                     item(key = "no_scheduled_note", contentType = "info_note") {
                         Text(
-                            text = "No tienes hábitos programados para este día. Puedes registrar cualquiera desde «Otros días».",
+                            text = stringResource(StringsR.string.habits_no_scheduled_note),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
@@ -343,6 +341,7 @@ private fun HabitsContent(
                     ) { item ->
                         HabitCheckInCard(
                             item = item,
+                            selectedEpochDay = state.overview.selectedEpochDay,
                             isDark = isDark,
                             onOpenDetail = { onOpenHabitDetail(item.habit.id) },
                             onCompletionHaptic = onCompletionHaptic,
@@ -360,7 +359,7 @@ private fun HabitsContent(
                 if (otherDayItems.isNotEmpty()) {
                     item(key = "other_days_header", contentType = "collapsible_header") {
                         CollapsibleSectionHeader(
-                            title = "Otros días",
+                            title = stringResource(StringsR.string.habits_section_other_days),
                             count = otherDayItems.size,
                             expanded = showOtherDays,
                             onToggle = { showOtherDays = !showOtherDays },
@@ -376,6 +375,7 @@ private fun HabitsContent(
                         ) { item ->
                             HabitCheckInCard(
                                 item = item,
+                                selectedEpochDay = state.overview.selectedEpochDay,
                                 isDark = isDark,
                                 onOpenDetail = { onOpenHabitDetail(item.habit.id) },
                                 onCompletionHaptic = onCompletionHaptic,
@@ -439,13 +439,16 @@ private fun CollapsibleSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "$title ($count)",
+            text = stringResource(StringsR.string.habits_section_other_days_count, title, count),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Icon(
             imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-            contentDescription = if (expanded) "Contraer $title" else "Expandir $title",
+            contentDescription = stringResource(
+                if (expanded) StringsR.string.habits_cd_collapse_section else StringsR.string.habits_cd_expand_section,
+                title,
+            ),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

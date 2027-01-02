@@ -25,7 +25,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HabitLogEntity::class,
         EntrySongEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class JournalDatabase : RoomDatabase() {
@@ -322,6 +322,20 @@ abstract class JournalDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "ALTER TABLE `habits` ADD COLUMN `scheduleHistory` TEXT NOT NULL DEFAULT ''",
+                )
+            }
+        }
+
+        val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `habits` ADD COLUMN `reminderEnabled` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `habits` ADD COLUMN `reminderDefaultMinutes` INTEGER NOT NULL DEFAULT 540",
+                )
+                db.execSQL(
+                    "ALTER TABLE `habits` ADD COLUMN `reminderPerDayConfig` TEXT NOT NULL DEFAULT ''",
                 )
             }
         }

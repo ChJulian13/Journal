@@ -75,23 +75,23 @@ class SqlCipherKeyManager @Inject constructor(
         }
         if (destination.exists() && !destination.delete()) {
             tempFile.delete()
-            error("No se pudo reemplazar el archivo de clave cifrada.")
+            error("Could not replace encrypted key file.")
         }
         if (!tempFile.renameTo(destination)) {
             tempFile.delete()
-            error("No se pudo persistir el archivo de clave cifrada.")
+            error("Could not persist encrypted key file.")
         }
     }
 
     private fun unwrapPassphrase(source: File): ByteArray {
         val (iv, encrypted) = DataInputStream(FileInputStream(source)).use { input ->
             val ivLength = input.readInt()
-            require(ivLength in 1..MAX_IV_BYTES) { "Longitud de IV inválida." }
+            require(ivLength in 1..MAX_IV_BYTES) { "Invalid IV length." }
             val ivBytes = ByteArray(ivLength)
             input.readFully(ivBytes)
 
             val cipherLength = input.readInt()
-            require(cipherLength in 1..MAX_CIPHERTEXT_BYTES) { "Longitud de clave cifrada inválida." }
+            require(cipherLength in 1..MAX_CIPHERTEXT_BYTES) { "Invalid ciphertext length." }
             val cipherBytes = ByteArray(cipherLength)
             input.readFully(cipherBytes)
 
@@ -99,7 +99,7 @@ class SqlCipherKeyManager @Inject constructor(
         }
 
         val secretKey = getExistingMasterKey()
-            ?: error("No se encontró la clave maestra en Android Keystore.")
+            ?: error("Master key not found.")
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
         return cipher.doFinal(encrypted)

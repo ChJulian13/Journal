@@ -16,6 +16,7 @@ import com.chjulian.journal.data.assistant.LocalReflectionAssistant
 import com.chjulian.journal.data.backup.BackupRepositoryImpl
 import com.chjulian.journal.data.export.ExportRepositoryImpl
 import com.chjulian.journal.data.health.HealthConnectRepositoryImpl
+import com.chjulian.journal.data.i18n.JournalTextProviderImpl
 import com.chjulian.journal.data.local.CollectionDao
 import com.chjulian.journal.data.local.ContextSnapshotDao
 import com.chjulian.journal.data.local.EntrySongDao
@@ -41,6 +42,7 @@ import com.chjulian.journal.data.repository.SecurityRepositoryImpl
 import com.chjulian.journal.data.repository.TimeCapsuleRepositoryImpl
 import com.chjulian.journal.data.security.SqlCipherKeyManager
 import com.chjulian.journal.data.update.AppUpdateRepositoryImpl
+import com.chjulian.journal.domain.i18n.JournalTextProvider
 import com.chjulian.journal.domain.repository.AppUpdateRepository
 import com.chjulian.journal.domain.repository.BackupRepository
 import com.chjulian.journal.domain.repository.CollectionRepository
@@ -126,6 +128,7 @@ object DataProvidesModule {
                 JournalDatabase.MIGRATION_8_9,
                 JournalDatabase.MIGRATION_9_10,
                 JournalDatabase.MIGRATION_10_11,
+                JournalDatabase.MIGRATION_11_12,
             )
             .build()
     }
@@ -250,4 +253,8 @@ abstract class DataBindingsModule {
     @Binds
     @Singleton
     abstract fun bindAppUpdateRepository(impl: AppUpdateRepositoryImpl): AppUpdateRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindJournalTextProvider(impl: JournalTextProviderImpl): JournalTextProvider
 }

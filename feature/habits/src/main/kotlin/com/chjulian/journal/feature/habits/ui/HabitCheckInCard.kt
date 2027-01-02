@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenu
@@ -52,6 +53,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,8 @@ import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitDailyItem
 import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitType
+import com.chjulian.journal.resources.R as StringsR
+import java.time.LocalDate
 
 private val HabitCardShape = RoundedCornerShape(24.dp)
 
@@ -68,6 +73,7 @@ private val HabitCardShape = RoundedCornerShape(24.dp)
 @Composable
 internal fun HabitCheckInCard(
     item: HabitDailyItem,
+    selectedEpochDay: Long,
     isDark: Boolean,
     onOpenDetail: () -> Unit,
     onCompletionHaptic: () -> Unit,
@@ -130,6 +136,7 @@ internal fun HabitCheckInCard(
 
                 HabitCardMeta(
                     item = item,
+                    selectedEpochDay = selectedEpochDay,
                     seededScheme = seededScheme,
                     modifier = Modifier.weight(1f),
                 )
@@ -211,6 +218,7 @@ private fun HabitShapeBadge(
 @Composable
 private fun HabitCardMeta(
     item: HabitDailyItem,
+    selectedEpochDay: Long,
     seededScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
@@ -253,7 +261,13 @@ private fun HabitCardMeta(
                     },
                 ) {
                     Text(
-                        text = if (habit.type == HabitType.BINARY) "Dejar" else "Reducir",
+                        text = stringResource(
+                            if (habit.type == HabitType.BINARY) {
+                                StringsR.string.habits_badge_quit
+                            } else {
+                                StringsR.string.habits_badge_reduce
+                            },
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
@@ -292,18 +306,66 @@ private fun HabitCardMeta(
             )
         }
 
-        if (!item.isScheduledForDate) {
-            Text(
-                text = formatScheduledDaysSummary(habit.scheduledDays),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (item.isCompleted) {
-                    seededScheme.onPrimaryContainer.copy(alpha = 0.72f)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val context = LocalContext.current
+        val selectedDayReminderTime = remember(habit.reminderSchedule, habit.scheduledDays, selectedEpochDay) {
+            val isoDay = LocalDate.ofEpochDay(selectedEpochDay).dayOfWeek.value
+            habit.reminderSchedule.timeForDay(isoDay, habit.scheduledDays)
+        }
+        val formattedReminderTime = remember(selectedDayReminderTime, context) {
+            selectedDayReminderTime?.let { formatHabitReminderTime(context, it) }
+        }
+
+        if (formattedReminderTime != null || !item.isScheduledForDate) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (formattedReminderTime != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsNone,
+                            contentDescription = null,
+                            tint = when {
+                                item.isLimitExceeded -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.78f)
+                                item.isCompleted -> seededScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = formattedReminderTime,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = when {
+                                item.isLimitExceeded -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.78f)
+                                item.isCompleted -> seededScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (!item.isScheduledForDate) {
+                    val resources = context.resources
+                    val locale = rememberActiveLocale()
+                    val scheduleSummary = remember(habit.scheduledDays, locale, resources) {
+                        formatScheduledDaysSummary(resources, habit.scheduledDays, locale)
+                    }
+                    Text(
+                        text = scheduleSummary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (item.isCompleted) {
+                            seededScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -337,8 +399,13 @@ private fun StreakPill(
                 contentDescription = null,
                 modifier = Modifier.size(13.dp),
             )
+            val resources = LocalContext.current.resources
+            val locale = rememberActiveLocale()
+            val streakLabel = remember(streakDays, locale, resources) {
+                formatStreakLabel(resources, streakDays)
+            }
             Text(
-                text = formatStreakLabel(streakDays),
+                text = streakLabel,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
             )
@@ -373,11 +440,10 @@ private fun HabitCompleteCheckButton(
     ) {
         Icon(
             imageVector = Icons.Rounded.Check,
-            contentDescription = if (completed) {
-                "Desmarcar $habitName"
-            } else {
-                "Completar $habitName"
-            },
+            contentDescription = stringResource(
+                if (completed) StringsR.string.habits_cd_uncheck else StringsR.string.habits_cd_complete,
+                habitName,
+            ),
             modifier = Modifier.size(20.dp),
         )
     }
@@ -399,8 +465,10 @@ private fun QuantitativeStepperRow(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "habit_quant_progress",
     )
-    val progressText = remember(item.completedValue, target, habit.unit, habit.direction) {
-        formatQuantitativeProgress(item.completedValue, target, habit.unit, habit.direction)
+    val resources = LocalContext.current.resources
+    val locale = rememberActiveLocale()
+    val progressText = remember(item.completedValue, target, habit.unit, habit.direction, locale, resources) {
+        formatQuantitativeProgress(resources, item.completedValue, target, habit.unit, habit.direction)
     }
     val barColor = if (item.isLimitExceeded) {
         MaterialTheme.colorScheme.error
@@ -429,7 +497,7 @@ private fun QuantitativeStepperRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Remove,
-                contentDescription = "Restar ${habit.name}",
+                contentDescription = stringResource(StringsR.string.habits_cd_decrement, habit.name),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -454,9 +522,9 @@ private fun QuantitativeStepperRow(
                 )
                 Text(
                     text = if (item.isLimitExceeded) {
-                        "Límite superado"
+                        stringResource(StringsR.string.habits_limit_exceeded)
                     } else {
-                        "${(fraction * 100).toInt()}%"
+                        stringResource(StringsR.string.habits_percent_value, (fraction * 100).toInt())
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
@@ -493,7 +561,7 @@ private fun QuantitativeStepperRow(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Add,
-                contentDescription = "Sumar ${habit.name}",
+                contentDescription = stringResource(StringsR.string.habits_cd_increment, habit.name),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -515,7 +583,7 @@ private fun HabitOverflowMenu(
         ) {
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
-                contentDescription = "Más opciones",
+                contentDescription = stringResource(StringsR.string.habits_cd_more_options),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -526,7 +594,7 @@ private fun HabitOverflowMenu(
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuItem(
-                text = { Text("Editar") },
+                text = { Text(stringResource(StringsR.string.habits_menu_edit)) },
                 leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                 onClick = {
                     expanded = false
@@ -534,7 +602,7 @@ private fun HabitOverflowMenu(
                 },
             )
             DropdownMenuItem(
-                text = { Text("Archivar") },
+                text = { Text(stringResource(StringsR.string.habits_menu_archive)) },
                 leadingIcon = { Icon(Icons.Rounded.Archive, contentDescription = null) },
                 onClick = {
                     expanded = false
@@ -544,7 +612,7 @@ private fun HabitOverflowMenu(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = "Eliminar",
+                        text = stringResource(StringsR.string.habits_menu_delete),
                         color = MaterialTheme.colorScheme.error,
                     )
                 },

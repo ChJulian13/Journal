@@ -1,18 +1,24 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
 import com.chjulian.journal.core.time.Clock
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.HabitDao
 import com.chjulian.journal.data.mapper.toDomain
 import com.chjulian.journal.data.mapper.toEntity
+import com.chjulian.journal.data.reminder.HabitReminderScheduler
 import com.chjulian.journal.domain.model.Habit
 import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitLog
 import com.chjulian.journal.domain.model.HabitSchedulePeriod
 import com.chjulian.journal.domain.repository.HabitRepository
+import com.chjulian.journal.domain.repository.WidgetSyncNotifier
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -24,10 +30,15 @@ import javax.inject.Singleton
 
 @Singleton
 class HabitRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val habitDao: HabitDao,
+    private val habitReminderScheduler: HabitReminderScheduler,
+    private val widgetSyncNotifier: WidgetSyncNotifier,
     private val clock: Clock,
     private val dispatcherProvider: DispatcherProvider,
 ) : HabitRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override fun observeActiveHabits(): Flow<List<Habit>> =
         habitDao.observeActiveHabits()
@@ -61,7 +72,7 @@ class HabitRepositoryImpl @Inject constructor(
 
     override suspend fun saveHabit(habit: Habit): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo guardar el hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_save)) }) {
                 val nowMs = clock.nowEpochMillis()
                 val zoneId = ZoneId.systemDefault()
                 val todayEpochDay = Instant.ofEpochMilli(nowMs).atZone(zoneId).toLocalDate().toEpochDay()
@@ -85,6 +96,9 @@ class HabitRepositoryImpl @Inject constructor(
                     updatedAtEpochMs = nowMs,
                 )
                 habitDao.upsertHabit(normalized.toEntity())
+                runCatching { habitReminderScheduler.rescheduleHabit(normalized) }
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
+                Unit
             }
         }
 
@@ -123,7 +137,7 @@ class HabitRepositoryImpl @Inject constructor(
         habitId: String,
         actionPlan: HabitActionPlan,
     ): Try<Unit> = withContext(dispatcherProvider.io) {
-        tryCatching(errorMapper = { AppError.Storage("No se pudo guardar el plan de acción.") }) {
+        tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_save_plan)) }) {
             if (actionPlan.hasAnyContent) {
                 habitDao.upsertActionPlan(
                     actionPlan.toEntity(
@@ -140,44 +154,57 @@ class HabitRepositoryImpl @Inject constructor(
 
     override suspend fun archiveHabit(habitId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo archivar el hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_archive)) }) {
                 habitDao.archiveHabit(habitId, clock.nowEpochMillis())
+                runCatching { habitReminderScheduler.cancelHabit(habitId) }
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
                 Unit
             }
         }
 
     override suspend fun unarchiveHabit(habitId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo restaurar el hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_unarchive)) }) {
                 habitDao.unarchiveHabit(habitId, clock.nowEpochMillis())
+                runCatching {
+                    habitDao.getHabitById(habitId)?.toDomain()?.let {
+                        habitReminderScheduler.rescheduleHabit(it)
+                    }
+                }
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
                 Unit
             }
         }
 
     override suspend fun deleteHabit(habitId: String): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo eliminar el hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_delete)) }) {
                 habitDao.deleteHabitById(habitId)
+                runCatching { habitReminderScheduler.cancelHabit(habitId) }
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
                 Unit
             }
         }
 
     override suspend fun upsertHabitLog(log: HabitLog): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo registrar el hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_log)) }) {
                 val nowMs = clock.nowEpochMillis()
                 val normalized = log.copy(
                     completedValue = log.completedValue.coerceAtLeast(0),
                     updatedAtEpochMs = log.updatedAtEpochMs.takeIf { it > 0L } ?: nowMs,
                 )
                 habitDao.upsertLog(normalized.toEntity())
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
+                Unit
             }
         }
 
     override suspend fun deleteHabitLog(habitId: String, epochDay: Long): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo actualizar el registro del hábito.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_habit_err_update_log)) }) {
                 habitDao.deleteLog(habitId, epochDay)
+                runCatching { widgetSyncNotifier.notifyHabitsChanged() }
                 Unit
             }
         }

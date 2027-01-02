@@ -28,6 +28,8 @@ import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitDirection
 import com.chjulian.journal.domain.model.HabitIconKey
 import com.chjulian.journal.domain.model.HabitLog
+import com.chjulian.journal.domain.model.HabitReminderSchedule
+import com.chjulian.journal.domain.model.HabitReminderTime
 import com.chjulian.journal.domain.model.HabitSchedulePeriod
 import com.chjulian.journal.domain.model.HabitType
 import com.chjulian.journal.domain.model.HealthSnapshot
@@ -361,6 +363,65 @@ fun encodeScheduleHistory(periods: List<HabitSchedulePeriod>): String {
         }
 }
 
+private const val REMINDER_CUSTOM_PREFIX = "custom|"
+private const val REMINDER_DAY_MUTED = "off"
+
+fun encodeHabitReminderPerDayConfig(schedule: HabitReminderSchedule): String {
+    if (!schedule.perDayCustomized) return ""
+    val encodedEntries = schedule.customTimesByDay.entries
+        .filter { it.key in 1..7 }
+        .sortedBy { it.key }
+        .joinToString(";") { (day, time) ->
+            if (time == null) {
+                "$day=$REMINDER_DAY_MUTED"
+            } else {
+                "$day=${time.toMinutesOfDay()}"
+            }
+        }
+    return "$REMINDER_CUSTOM_PREFIX$encodedEntries"
+}
+
+fun parseHabitReminderSchedule(
+    enabled: Boolean,
+    defaultMinutes: Int,
+    perDayConfig: String,
+): HabitReminderSchedule {
+    val defaultTime = HabitReminderTime.fromMinutesOfDay(defaultMinutes)
+    if (!perDayConfig.startsWith(REMINDER_CUSTOM_PREFIX)) {
+        return HabitReminderSchedule(
+            enabled = enabled,
+            defaultTime = defaultTime,
+            perDayCustomized = false,
+            customTimesByDay = emptyMap(),
+        )
+    }
+    val payload = perDayConfig.removePrefix(REMINDER_CUSTOM_PREFIX)
+    val customTimes = linkedMapOf<Int, HabitReminderTime?>()
+    if (payload.isNotBlank()) {
+        payload.split(';').forEach { segment ->
+            val sepIndex = segment.indexOf('=')
+            if (sepIndex <= 0) return@forEach
+            val day = segment.substring(0, sepIndex).trim().toIntOrNull() ?: return@forEach
+            if (day !in 1..7) return@forEach
+            val rawValue = segment.substring(sepIndex + 1).trim()
+            if (rawValue.equals(REMINDER_DAY_MUTED, ignoreCase = true)) {
+                customTimes[day] = null
+            } else {
+                val mins = rawValue.toIntOrNull() ?: return@forEach
+                if (mins in 0..(23 * 60 + 59)) {
+                    customTimes[day] = HabitReminderTime.fromMinutesOfDay(mins)
+                }
+            }
+        }
+    }
+    return HabitReminderSchedule(
+        enabled = enabled,
+        defaultTime = defaultTime,
+        perDayCustomized = true,
+        customTimesByDay = customTimes,
+    )
+}
+
 fun HabitActionPlanEntity.toDomain(): HabitActionPlan = HabitActionPlan(
     identityStatement = identityStatement,
     cuePlan = cuePlan,
@@ -397,6 +458,11 @@ fun HabitEntity.toDomain(actionPlan: HabitActionPlan = HabitActionPlan()): Habit
     unit = unit,
     scheduledDays = parseScheduledDaysCsv(scheduledDaysCsv),
     scheduleHistory = parseScheduleHistory(scheduleHistory),
+    reminderSchedule = parseHabitReminderSchedule(
+        enabled = reminderEnabled,
+        defaultMinutes = reminderDefaultMinutes,
+        perDayConfig = reminderPerDayConfig,
+    ),
     shapeToken = ProfileAvatarShape.entries.firstOrNull { it.name == shapeToken }
         ?: ProfileAvatarShape.CLOVER_4,
     colorSeedArgb = colorSeedArgb,
@@ -419,6 +485,9 @@ fun Habit.toEntity(): HabitEntity = HabitEntity(
     unit = unit,
     scheduledDaysCsv = encodeScheduledDaysCsv(scheduledDays),
     scheduleHistory = encodeScheduleHistory(scheduleHistory),
+    reminderEnabled = reminderSchedule.enabled,
+    reminderDefaultMinutes = reminderSchedule.defaultTime.toMinutesOfDay(),
+    reminderPerDayConfig = encodeHabitReminderPerDayConfig(reminderSchedule),
     shapeToken = shapeToken.name,
     colorSeedArgb = colorSeedArgb,
     iconKey = iconKey.name,

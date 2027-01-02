@@ -1,9 +1,10 @@
 package com.chjulian.journal.feature.habits.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Handshake
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.chjulian.journal.domain.model.HabitDirection
+import com.chjulian.journal.resources.R as StringsR
 
 internal enum class ActionPlanField {
     IDENTITY,
@@ -23,11 +25,11 @@ internal enum class ActionPlanField {
 
 internal data class ActionPlanFieldTemplate(
     val field: ActionPlanField,
-    val title: String,
-    val subtitle: String,
-    val placeholder: String,
+    @StringRes val titleRes: Int,
+    @StringRes val subtitleRes: Int,
+    @StringRes val placeholderRes: Int,
     val icon: ImageVector,
-    val suggestions: List<String>,
+    val suggestionResIds: List<Int>,
 )
 
 internal fun actionPlanTemplatesFor(direction: HabitDirection): List<ActionPlanFieldTemplate> =
@@ -35,63 +37,63 @@ internal fun actionPlanTemplatesFor(direction: HabitDirection): List<ActionPlanF
         HabitDirection.BUILD -> listOf(
             ActionPlanFieldTemplate(
                 field = ActionPlanField.IDENTITY,
-                title = "Quién quiero ser",
-                subtitle = "Define la identidad que refuerza este hábito",
-                placeholder = "Ej. Soy una persona que cuida su mente cada día",
+                titleRes = StringsR.string.habits_plan_build_identity_title,
+                subtitleRes = StringsR.string.habits_plan_build_identity_subtitle,
+                placeholderRes = StringsR.string.habits_plan_build_identity_placeholder,
                 icon = Icons.Rounded.Person,
-                suggestions = listOf(
-                    "Cuido mi energía cada día",
-                    "Soy constante con lo que empiezo",
-                    "Priorizo mi bienestar",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_build_identity_s1,
+                    StringsR.string.habits_plan_build_identity_s2,
+                    StringsR.string.habits_plan_build_identity_s3,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.CUE,
-                title = "Cuándo y dónde",
-                subtitle = "Qué rutina previa o señal visible lo activa",
-                placeholder = "Ej. Después de desayunar, libro sobre la mesa",
+                titleRes = StringsR.string.habits_plan_build_cue_title,
+                subtitleRes = StringsR.string.habits_plan_build_cue_subtitle,
+                placeholderRes = StringsR.string.habits_plan_build_cue_placeholder,
                 icon = Icons.Rounded.LocationOn,
-                suggestions = listOf(
-                    "Justo al despertar",
-                    "Después de desayunar",
-                    "Al terminar de trabajar",
-                    "Antes de dormir",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_build_cue_s1,
+                    StringsR.string.habits_plan_build_cue_s2,
+                    StringsR.string.habits_plan_build_cue_s3,
+                    StringsR.string.habits_plan_build_cue_s4,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.MOTIVATION,
-                title = "Por qué importa",
-                subtitle = "Qué lo hace disfrutable o valioso para ti",
-                placeholder = "Ej. Me ayuda a despejar la mente y dormir mejor",
+                titleRes = StringsR.string.habits_plan_build_motivation_title,
+                subtitleRes = StringsR.string.habits_plan_build_motivation_subtitle,
+                placeholderRes = StringsR.string.habits_plan_build_motivation_placeholder,
                 icon = Icons.Rounded.Favorite,
-                suggestions = listOf(
-                    "Me da calma mental",
-                    "Acompañarlo con música",
-                    "Ver crecer mi constancia",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_build_motivation_s1,
+                    StringsR.string.habits_plan_build_motivation_s2,
+                    StringsR.string.habits_plan_build_motivation_s3,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.FRICTION,
-                title = "Versión mínima",
-                subtitle = "Tu paso de 2 minutos para días con poca energía",
-                placeholder = "Ej. Leer solo una página o estirar 2 minutos",
+                titleRes = StringsR.string.habits_plan_build_friction_title,
+                subtitleRes = StringsR.string.habits_plan_build_friction_subtitle,
+                placeholderRes = StringsR.string.habits_plan_build_friction_placeholder,
                 icon = Icons.Rounded.Bolt,
-                suggestions = listOf(
-                    "Solo 2 minutos",
-                    "Empezar con una página",
-                    "Dejar todo listo la noche anterior",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_build_friction_s1,
+                    StringsR.string.habits_plan_build_friction_s2,
+                    StringsR.string.habits_plan_build_friction_s3,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.REWARD,
-                title = "Recompensa inmediata",
-                subtitle = "Cómo reconocer tu esfuerzo justo al terminar",
-                placeholder = "Ej. Preparar mi té favorito y marcar el día",
+                titleRes = StringsR.string.habits_plan_build_reward_title,
+                subtitleRes = StringsR.string.habits_plan_build_reward_subtitle,
+                placeholderRes = StringsR.string.habits_plan_build_reward_placeholder,
                 icon = Icons.Rounded.Celebration,
-                suggestions = listOf(
-                    "Marcar el día en la app",
-                    "Un café o té tranquilo",
-                    "5 minutos de descanso libre",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_build_reward_s1,
+                    StringsR.string.habits_plan_build_reward_s2,
+                    StringsR.string.habits_plan_build_reward_s3,
                 ),
             ),
         )
@@ -99,64 +101,64 @@ internal fun actionPlanTemplatesFor(direction: HabitDirection): List<ActionPlanF
         HabitDirection.QUIT -> listOf(
             ActionPlanFieldTemplate(
                 field = ActionPlanField.IDENTITY,
-                title = "Quién quiero ser",
-                subtitle = "Define cómo te ves al soltar o reducir esto",
-                placeholder = "Ej. Soy una persona que elige cómo usar su tiempo",
+                titleRes = StringsR.string.habits_plan_quit_identity_title,
+                subtitleRes = StringsR.string.habits_plan_quit_identity_subtitle,
+                placeholderRes = StringsR.string.habits_plan_quit_identity_placeholder,
                 icon = Icons.Rounded.Person,
-                suggestions = listOf(
-                    "Elijo con calma cómo actuar",
-                    "Cuido mi atención y mi descanso",
-                    "No dependo de este impulso",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_quit_identity_s1,
+                    StringsR.string.habits_plan_quit_identity_s2,
+                    StringsR.string.habits_plan_quit_identity_s3,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.CUE,
-                title = "Qué evitar",
-                subtitle = "Qué detona el impulso y cómo quitarlo de tu vista",
-                placeholder = "Ej. Dejar el teléfono fuera del cuarto al dormir",
+                titleRes = StringsR.string.habits_plan_quit_cue_title,
+                subtitleRes = StringsR.string.habits_plan_quit_cue_subtitle,
+                placeholderRes = StringsR.string.habits_plan_quit_cue_placeholder,
                 icon = Icons.Rounded.VisibilityOff,
-                suggestions = listOf(
-                    "Silenciar notificaciones",
-                    "Dejarlo fuera de mi alcance",
-                    "Evitarlo cuando estoy cansado",
-                    "Cambiar de habitación al sentir ganas",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_quit_cue_s1,
+                    StringsR.string.habits_plan_quit_cue_s2,
+                    StringsR.string.habits_plan_quit_cue_s3,
+                    StringsR.string.habits_plan_quit_cue_s4,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.MOTIVATION,
-                title = "Por qué soltarlo",
-                subtitle = "Qué te quita hoy y qué ganas al dejarlo",
-                placeholder = "Ej. Duermo mejor y tengo más foco al despertar",
+                titleRes = StringsR.string.habits_plan_quit_motivation_title,
+                subtitleRes = StringsR.string.habits_plan_quit_motivation_subtitle,
+                placeholderRes = StringsR.string.habits_plan_quit_motivation_placeholder,
                 icon = Icons.Rounded.AutoAwesome,
-                suggestions = listOf(
-                    "Dormir mejor",
-                    "Más tiempo para lo importante",
-                    "Menos ansiedad y culpa",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_quit_motivation_s1,
+                    StringsR.string.habits_plan_quit_motivation_s2,
+                    StringsR.string.habits_plan_quit_motivation_s3,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.FRICTION,
-                title = "Barrera de freno",
-                subtitle = "Qué obstáculo pondrás para hacerlo más difícil",
-                placeholder = "Ej. Cerrar sesión siempre al terminar",
+                titleRes = StringsR.string.habits_plan_quit_friction_title,
+                subtitleRes = StringsR.string.habits_plan_quit_friction_subtitle,
+                placeholderRes = StringsR.string.habits_plan_quit_friction_placeholder,
                 icon = Icons.Rounded.Block,
-                suggestions = listOf(
-                    "Esperar 10 minutos antes",
-                    "Cerrar sesión al terminar",
-                    "Usar un temporizador límite",
-                    "Sustituir por tomar agua",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_quit_friction_s1,
+                    StringsR.string.habits_plan_quit_friction_s2,
+                    StringsR.string.habits_plan_quit_friction_s3,
+                    StringsR.string.habits_plan_quit_friction_s4,
                 ),
             ),
             ActionPlanFieldTemplate(
                 field = ActionPlanField.REWARD,
-                title = "Compromiso",
-                subtitle = "Qué recordarás o harás si aparece el impulso",
-                placeholder = "Ej. Escribir cómo me sentí en mi diario",
+                titleRes = StringsR.string.habits_plan_quit_reward_title,
+                subtitleRes = StringsR.string.habits_plan_quit_reward_subtitle,
+                placeholderRes = StringsR.string.habits_plan_quit_reward_placeholder,
                 icon = Icons.Rounded.Handshake,
-                suggestions = listOf(
-                    "Anotar qué detonó el impulso",
-                    "Contárselo a alguien de confianza",
-                    "Volver mañana sin castigarme",
+                suggestionResIds = listOf(
+                    StringsR.string.habits_plan_quit_reward_s1,
+                    StringsR.string.habits_plan_quit_reward_s2,
+                    StringsR.string.habits_plan_quit_reward_s3,
                 ),
             ),
         )

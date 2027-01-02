@@ -3,6 +3,7 @@ package com.chjulian.journal.data.assistant
 import com.chjulian.journal.domain.model.PromptCategory
 import com.chjulian.journal.domain.model.ReflectionContext
 import com.chjulian.journal.domain.model.UserGoal
+import com.chjulian.journal.resources.R as StringsR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -11,7 +12,16 @@ import org.junit.Test
 
 class LocalReflectionAssistantTest {
 
-    private val assistant = LocalReflectionAssistant()
+    private val templateTitles = mapOf(
+        StringsR.string.data_template_morning_title to "Mañana intencional",
+        StringsR.string.data_template_evening_title to "Cierre nocturno",
+        StringsR.string.data_template_gratitude_title to "Gratitud rápida",
+        StringsR.string.data_template_weekly_title to "Revisión semanal",
+    )
+
+    private val assistant = LocalReflectionAssistant { resId ->
+        templateTitles[resId] ?: "## Prompt $resId\n- "
+    }
 
     @Test
     fun `getTemplates returns 4 non-empty structured markdown templates`() {

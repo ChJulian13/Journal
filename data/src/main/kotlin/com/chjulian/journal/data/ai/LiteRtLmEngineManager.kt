@@ -1,7 +1,9 @@
 package com.chjulian.journal.data.ai
 
 import android.content.Context
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.model.AiGenerationState
+import com.chjulian.journal.resources.R as StringsR
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
@@ -64,16 +66,17 @@ class LiteRtLmEngineManager @Inject constructor(
             mutex.withLock {
                 try {
                     val file = File(modelPath)
+                    val res = LocalizedContextHelper.wrap(context)
                     if (!file.exists() || !file.isFile || file.length() == 0L) {
                         trySend(
-                            AiGenerationState.Error("El archivo del modelo local no se encuentra disponible."),
+                            AiGenerationState.Error(res.getString(StringsR.string.data_ai_err_model_unavailable)),
                         )
                         close()
                         return@withLock
                     }
 
                     if (engine == null || loadedModelPath != modelPath) {
-                        trySend(AiGenerationState.LoadingModel("Cargando modelo local..."))
+                        trySend(AiGenerationState.LoadingModel(res.getString(StringsR.string.data_ai_loading_model)))
                         releaseLocked()
                         val initializedEngine = initializeEngineWithFallback(modelPath)
                         engine = initializedEngine
@@ -127,7 +130,7 @@ class LiteRtLmEngineManager @Inject constructor(
                     releaseLocked()
                     trySend(
                         AiGenerationState.Error(
-                            "No se pudo generar la respuesta con el modelo local.",
+                            LocalizedContextHelper.wrap(context).getString(StringsR.string.data_ai_err_generate),
                         ),
                     )
                     close()

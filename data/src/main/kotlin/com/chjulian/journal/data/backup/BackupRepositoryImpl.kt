@@ -12,7 +12,9 @@ import com.chjulian.journal.data.export.ZipExportGenerator
 import com.chjulian.journal.data.export.buildExportManifestPreferences
 import com.chjulian.journal.data.export.buildExportManifestProfile
 import com.chjulian.journal.data.export.buildMemoriesAndHabitsExportData
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.CollectionDao
+import com.chjulian.journal.resources.R as StringsR
 import com.chjulian.journal.data.local.HabitDao
 import com.chjulian.journal.data.local.JournalDao
 import com.chjulian.journal.data.local.ProfileDao
@@ -59,12 +61,14 @@ class BackupRepositoryImpl @Inject constructor(
     private val dispatcherProvider: DispatcherProvider,
 ) : BackupRepository {
 
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     override fun observeCloudBackupConfig(): Flow<CloudBackupConfig> =
         preferencesDataStore.cloudBackupConfigFlow
 
     override suspend fun updateCloudBackupConfig(config: CloudBackupConfig): Try<Unit> =
         withContext(dispatcherProvider.io) {
-            tryCatching(errorMapper = { AppError.Storage("No se pudo guardar la configuración de copia en la nube.") }) {
+            tryCatching(errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_backup_err_save_config)) }) {
                 if (!featureFlags.cloudBackupEnabled) {
                     cloudBackupScheduler.cancel()
                     preferencesDataStore.saveCloudBackupConfig(
@@ -91,7 +95,7 @@ class BackupRepositoryImpl @Inject constructor(
             tryCatching(errorMapper = ::mapBackupError) {
                 val uri = Uri.parse(sourceUriString)
                 val inputStream = context.contentResolver.openInputStream(uri)
-                    ?: error("No se pudo abrir el archivo de respaldo seleccionado.")
+                    ?: error(localized().getString(StringsR.string.data_backup_err_open_file))
                 val mediaRootDir = File(context.filesDir, LocalMediaStore.MEDIA_ROOT_DIR)
                 val summary = inputStream.use { stream ->
                     zipBackupImporter.importFromStream(
@@ -111,14 +115,14 @@ class BackupRepositoryImpl @Inject constructor(
         passphrase: String,
     ): Try<Long> = withContext(dispatcherProvider.io) {
         tryCatching(errorMapper = ::mapBackupError) {
-            require(passphrase.isNotBlank()) { "Debes introducir una contraseña para cifrar la copia." }
+            require(passphrase.isNotBlank()) { localized().getString(StringsR.string.data_backup_err_passphrase_required) }
             val nowMs = clock.nowEpochMillis()
             val tempZipFile = File.createTempFile("journal_drive_backup_", ".zip", context.cacheDir)
             var backupCompleted = false
             try {
                 notificationHelper.showProgress(
-                    title = "Copia de seguridad",
-                    message = "Preparando tus entradas y archivos…",
+                    title = localized().getString(StringsR.string.notif_backup_title),
+                    message = localized().getString(StringsR.string.notif_backup_preparing),
                     progress = 15,
                     max = 100,
                     indeterminate = false,
@@ -152,8 +156,8 @@ class BackupRepositoryImpl @Inject constructor(
                 }
 
                 notificationHelper.showProgress(
-                    title = "Copia de seguridad",
-                    message = "Protegiendo tu copia…",
+                    title = localized().getString(StringsR.string.notif_backup_title),
+                    message = localized().getString(StringsR.string.notif_backup_protecting),
                     progress = 55,
                     max = 100,
                     indeterminate = false,
@@ -164,8 +168,8 @@ class BackupRepositoryImpl @Inject constructor(
                 )
 
                 notificationHelper.showProgress(
-                    title = "Copia de seguridad",
-                    message = "Subiendo copia a Google Drive…",
+                    title = localized().getString(StringsR.string.notif_backup_title),
+                    message = localized().getString(StringsR.string.notif_backup_uploading),
                     progress = 80,
                     max = 100,
                     indeterminate = false,
@@ -188,7 +192,7 @@ class BackupRepositoryImpl @Inject constructor(
                     cloudBackupScheduler.syncSchedule(updatedConfig)
                 }
                 backupCompleted = true
-                notificationHelper.showCompleted("Tu diario se respaldó en Google Drive.")
+                notificationHelper.showCompleted(localized().getString(StringsR.string.notif_backup_completed_msg))
                 nowMs
             } finally {
                 if (!backupCompleted) {
@@ -216,7 +220,7 @@ class BackupRepositoryImpl @Inject constructor(
             }
             return Try.Failure(
                 AppError.Security(
-                    "No se encontró tu contraseña guardada en este teléfono. Crea una nueva para continuar.",
+                    localized().getString(StringsR.string.data_backup_err_saved_passphrase_missing),
                 ),
             )
         }
@@ -228,7 +232,7 @@ class BackupRepositoryImpl @Inject constructor(
         passphrase: String,
     ): Try<BackupImportSummary> = withContext(dispatcherProvider.io) {
         tryCatching(errorMapper = ::mapBackupError) {
-            require(passphrase.isNotBlank()) { "Debes introducir la contraseña de la copia de seguridad." }
+            require(passphrase.isNotBlank()) { localized().getString(StringsR.string.data_backup_err_restore_passphrase_required) }
             val encryptedBytes = googleDriveAppDataClient.downloadBackup(accessToken)
             val decryptedZipBytes = BackupCrypto.decrypt(encryptedBytes, passphrase)
             val mediaRootDir = File(context.filesDir, LocalMediaStore.MEDIA_ROOT_DIR)
@@ -270,19 +274,31 @@ class BackupRepositoryImpl @Inject constructor(
     private fun mapBackupError(throwable: Throwable): AppError = when (throwable) {
         is DriveHttpException -> throwable.appError
         is BackupCryptoException -> AppError.Security(
-            throwable.message ?: "No se pudo descifrar la copia de seguridad.",
+            when (throwable.error) {
+                BackupCryptoError.CORRUPTED_OR_INCOMPLETE ->
+                    localized().getString(StringsR.string.data_backup_crypto_corrupted)
+                BackupCryptoError.INVALID_FORMAT ->
+                    localized().getString(StringsR.string.data_backup_crypto_invalid_format)
+                BackupCryptoError.UNSUPPORTED_VERSION ->
+                    localized().getString(StringsR.string.data_backup_crypto_unsupported_version)
+                BackupCryptoError.DECRYPT_FAILED ->
+                    localized().getString(StringsR.string.data_backup_crypto_decrypt_failed)
+                BackupCryptoError.INTEGRITY_FAILED ->
+                    localized().getString(StringsR.string.data_backup_crypto_integrity_failed)
+                null -> throwable.message ?: localized().getString(StringsR.string.data_backup_err_decrypt)
+            },
         )
 
         is SecurityException -> AppError.Security(
-            throwable.message ?: "Archivo de respaldo no seguro.",
+            localized().getString(StringsR.string.data_backup_err_unsafe_file),
         )
 
         is IllegalArgumentException -> AppError.Validation(
-            throwable.message ?: "Datos inválidos para la copia de seguridad.",
+            throwable.message ?: localized().getString(StringsR.string.data_backup_err_invalid_data),
         )
 
         else -> AppError.Export(
-            throwable.message ?: "No se pudo completar la operación de respaldo.",
+            throwable.message ?: localized().getString(StringsR.string.data_backup_err_generic),
         )
     }
 }

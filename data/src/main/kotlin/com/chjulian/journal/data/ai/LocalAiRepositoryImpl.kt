@@ -1,11 +1,15 @@
 package com.chjulian.journal.data.ai
 
+import android.content.Context
 import com.chjulian.journal.core.result.Try
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.model.AiGenerationState
 import com.chjulian.journal.domain.model.AutoFormatStyle
 import com.chjulian.journal.domain.model.LocalAiModelOption
 import com.chjulian.journal.domain.model.LocalAiModelStatus
 import com.chjulian.journal.domain.repository.LocalAiRepository
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -14,9 +18,12 @@ import javax.inject.Singleton
 
 @Singleton
 class LocalAiRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val modelDownloader: LocalAiModelDownloader,
     private val engineManager: LiteRtLmEngineManager,
 ) : LocalAiRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override fun observeModelStatus(): Flow<LocalAiModelStatus> = modelDownloader.status
 
@@ -36,24 +43,25 @@ class LocalAiRepositoryImpl @Inject constructor(
     }
 
     override fun streamReflection(entryText: String): Flow<AiGenerationState> = flow {
+        val res = localized()
         val modelPath = modelDownloader.getReadyModelPath()
         if (modelPath == null) {
             emit(
                 AiGenerationState.Error(
-                    "No hay ningún modelo de IA local instalado. Descárgalo o impórtalo desde Ajustes.",
+                    res.getString(StringsR.string.data_ai_err_no_model),
                 ),
             )
             return@flow
         }
         val prompt = entryText.trim()
         if (prompt.isBlank()) {
-            emit(AiGenerationState.Error("Escribe primero un poco en tu entrada para reflexionar."))
+            emit(AiGenerationState.Error(res.getString(StringsR.string.data_ai_err_empty_reflection)))
             return@flow
         }
         emitAll(
             engineManager.streamCompletion(
                 modelPath = modelPath,
-                systemPrompt = REFLECTION_SYSTEM_PROMPT,
+                systemPrompt = res.getString(StringsR.string.ai_prompt_reflection_system),
                 userPrompt = prompt,
                 temperature = REFLECTION_TEMPERATURE,
             ),
@@ -64,23 +72,24 @@ class LocalAiRepositoryImpl @Inject constructor(
         entryText: String,
         style: AutoFormatStyle,
     ): Flow<AiGenerationState> = flow {
+        val res = localized()
         val modelPath = modelDownloader.getReadyModelPath()
         if (modelPath == null) {
             emit(
                 AiGenerationState.Error(
-                    "No hay ningún modelo de IA local instalado. Descárgalo o impórtalo desde Ajustes.",
+                    res.getString(StringsR.string.data_ai_err_no_model),
                 ),
             )
             return@flow
         }
         val prompt = entryText.trim()
         if (prompt.isBlank()) {
-            emit(AiGenerationState.Error("Escribe primero texto en la entrada para auto-formatearlo."))
+            emit(AiGenerationState.Error(res.getString(StringsR.string.data_ai_err_empty_format)))
             return@flow
         }
         val systemPrompt = when (style) {
-            AutoFormatStyle.SIMPLE -> AUTO_FORMAT_SIMPLE_PROMPT
-            AutoFormatStyle.EXPRESSIVE -> AUTO_FORMAT_EXPRESSIVE_PROMPT
+            AutoFormatStyle.SIMPLE -> res.getString(StringsR.string.ai_prompt_auto_format_simple)
+            AutoFormatStyle.EXPRESSIVE -> res.getString(StringsR.string.ai_prompt_auto_format_expressive)
         }
         emitAll(
             engineManager.streamCompletion(
@@ -103,23 +112,5 @@ class LocalAiRepositoryImpl @Inject constructor(
     companion object {
         private const val REFLECTION_TEMPERATURE = 0.75
         private const val AUTO_FORMAT_TEMPERATURE = 0.45
-
-        private const val REFLECTION_SYSTEM_PROMPT =
-            "Eres un compañero de diario personal respetuoso y empático. " +
-                "Responde siempre en español con 1 o 2 preguntas reflexivas breves y amables " +
-                "que ayuden al usuario a explorar lo que escribió. " +
-                "No des consejos médicos, diagnósticos ni recomendaciones terapéuticas."
-
-        private const val AUTO_FORMAT_SIMPLE_PROMPT =
-            "Eres un editor silencioso de diario personal en español. " +
-                "Organiza el texto en párrafos claros y corrige ortografía y puntuación " +
-                "manteniendo exactamente el significado y la voz personal del autor. " +
-                "No inventes datos ni agregues comentarios extra; devuelve solo el texto editado."
-
-        private const val AUTO_FORMAT_EXPRESSIVE_PROMPT =
-            "Eres un editor literario de diario personal en español. " +
-                "Mejora la fluidez y el tono reflexivo, organiza en párrafos agradables y " +
-                "añade subtítulos Markdown breves y suaves si el texto es largo. " +
-                "No inventes hechos ni agregues explicaciones fuera del texto; devuelve solo la entrada editada."
     }
 }

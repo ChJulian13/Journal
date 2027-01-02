@@ -12,6 +12,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,6 +22,8 @@ import javax.inject.Singleton
 class BackupNotificationHelper @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     fun showProgress(
         title: String,
         message: String,
@@ -54,7 +58,7 @@ class BackupNotificationHelper @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
-            .setContentTitle("Copia de seguridad completa")
+            .setContentTitle(localized().getString(StringsR.string.notif_backup_completed_title))
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
@@ -77,7 +81,7 @@ class BackupNotificationHelper @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle("Copia de seguridad pendiente")
+            .setContentTitle(localized().getString(StringsR.string.notif_backup_pending_title))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -112,14 +116,14 @@ class BackupNotificationHelper @Inject constructor(
     private fun ensureNotificationChannel() {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
             as? NotificationManager ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val res = localized()
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            res.getString(StringsR.string.notif_backup_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = CHANNEL_DESCRIPTION
+            description = res.getString(StringsR.string.notif_backup_channel_desc)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         manager.createNotificationChannel(channel)
@@ -143,7 +147,5 @@ class BackupNotificationHelper @Inject constructor(
     companion object {
         const val CHANNEL_ID = "journal_cloud_backup"
         const val NOTIFICATION_ID = 4200
-        private const val CHANNEL_NAME = "Copia de seguridad"
-        private const val CHANNEL_DESCRIPTION = "Muestra el progreso y estado de tus copias en Google Drive."
     }
 }

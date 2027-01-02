@@ -2,6 +2,7 @@ package com.chjulian.journal.data.local
 
 import androidx.room.ColumnInfo
 import androidx.room.Embedded
+import com.chjulian.journal.domain.model.HabitReminderTime
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Fts4
@@ -274,6 +275,12 @@ data class HabitEntity(
     val scheduledDaysCsv: String,
     @ColumnInfo(defaultValue = "''")
     val scheduleHistory: String = "",
+    @ColumnInfo(defaultValue = "0")
+    val reminderEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "540")
+    val reminderDefaultMinutes: Int = HabitReminderTime.DEFAULT_MINUTES_OF_DAY,
+    @ColumnInfo(defaultValue = "''")
+    val reminderPerDayConfig: String = "",
     val shapeToken: String,
     val colorSeedArgb: Long,
     val iconKey: String,

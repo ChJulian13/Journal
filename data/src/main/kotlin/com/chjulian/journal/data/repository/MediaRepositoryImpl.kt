@@ -1,21 +1,28 @@
 package com.chjulian.journal.data.repository
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.media.LocalMediaStore
 import com.chjulian.journal.domain.model.MediaAttachment
 import com.chjulian.journal.domain.repository.MediaRepository
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class MediaRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val localMediaStore: LocalMediaStore,
     private val dispatcherProvider: DispatcherProvider,
 ) : MediaRepository {
+
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
 
     override suspend fun importMedia(
         entryId: String,
@@ -23,7 +30,7 @@ class MediaRepositoryImpl @Inject constructor(
         displayOrder: Int,
     ): Try<MediaAttachment> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Storage("No se pudo importar el archivo multimedia.") },
+            errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_media_err_import)) },
         ) {
             localMediaStore.importMedia(
                 entryId = entryId,
@@ -40,7 +47,7 @@ class MediaRepositoryImpl @Inject constructor(
         displayOrder: Int,
     ): Try<MediaAttachment> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Storage("No se pudo registrar la nota de voz.") },
+            errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_media_err_audio)) },
         ) {
             localMediaStore.registerRecordedAudio(
                 entryId = entryId,
@@ -58,7 +65,7 @@ class MediaRepositoryImpl @Inject constructor(
         saveToDeviceGallery: Boolean,
     ): Try<MediaAttachment> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Storage("No se pudo importar la foto capturada.") },
+            errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_media_err_photo)) },
         ) {
             localMediaStore.importCapturedPhoto(
                 entryId = entryId,
@@ -72,7 +79,7 @@ class MediaRepositoryImpl @Inject constructor(
     override suspend fun deleteMediaFiles(relativePaths: List<String>): Try<Unit> =
         withContext(dispatcherProvider.io) {
             tryCatching(
-                errorMapper = { AppError.Storage("No se pudieron eliminar algunos archivos multimedia.") },
+                errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_media_err_delete)) },
             ) {
                 localMediaStore.deleteMediaFiles(relativePaths)
             }

@@ -35,6 +35,7 @@ room {
 dependencies {
     implementation(project(":domain"))
     implementation(project(":core"))
+    implementation(project(":resources"))
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

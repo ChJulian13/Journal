@@ -1,21 +1,19 @@
 package com.chjulian.journal.feature.habits
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.domain.model.HabitActionPlan
 import com.chjulian.journal.domain.model.HabitDetailData
-import com.chjulian.journal.domain.model.HabitDirection
-import com.chjulian.journal.domain.model.HabitIconKey
 import com.chjulian.journal.domain.model.HabitJournalSummary
-import com.chjulian.journal.domain.model.HabitType
-import com.chjulian.journal.domain.model.ProfileAvatarShape
 import com.chjulian.journal.domain.usecase.BuildHabitReflectionForJournalUseCase
+import com.chjulian.journal.domain.usecase.HabitReflectionCopy
 import com.chjulian.journal.domain.usecase.ObserveHabitDetailUseCase
 import com.chjulian.journal.domain.usecase.SaveHabitActionPlanUseCase
-import com.chjulian.journal.domain.usecase.SaveHabitUseCase
 import com.chjulian.journal.feature.habits.ui.ActionPlanField
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,8 +31,8 @@ data class HabitDetailUiState(
     val draftPlan: HabitActionPlan = HabitActionPlan(),
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
-    val showEditHabitSheet: Boolean = false,
     val statusMessage: String? = null,
+    @StringRes val statusMessageRes: Int? = null,
 ) {
     val hasUnsavedChanges: Boolean
         get() = detail != null && draftPlan != detail.habit.actionPlan
@@ -44,7 +42,6 @@ data class HabitDetailUiState(
 class HabitDetailViewModel @Inject constructor(
     private val observeHabitDetail: ObserveHabitDetailUseCase,
     private val saveHabitActionPlan: SaveHabitActionPlanUseCase,
-    private val saveHabitUseCase: SaveHabitUseCase,
     private val buildHabitReflection: BuildHabitReflectionForJournalUseCase,
     private val clock: Clock,
 ) : ViewModel() {
@@ -195,7 +192,8 @@ class HabitDetailViewModel @Inject constructor(
                         detail = state.detail?.copy(
                             habit = state.detail.habit.copy(actionPlan = normalized),
                         ),
-                        statusMessage = "Plan de acción guardado.",
+                        statusMessage = null,
+                        statusMessageRes = StringsR.string.habits_status_plan_saved,
                     )
                 }
 
@@ -203,71 +201,26 @@ class HabitDetailViewModel @Inject constructor(
                     it.copy(
                         isSaving = false,
                         statusMessage = result.error.message,
+                        statusMessageRes = null,
                     )
                 }
             }
         }
     }
 
-    fun openEditHabitSheet() {
-        _uiState.update { it.copy(showEditHabitSheet = true) }
-    }
-
-    fun dismissEditHabitSheet() {
-        _uiState.update { it.copy(showEditHabitSheet = false) }
-    }
-
-    fun saveHabitMetadata(
-        name: String,
-        description: String,
-        direction: HabitDirection,
-        type: HabitType,
-        targetCount: Int,
-        unit: String,
-        scheduledDays: Set<Int>,
-        shapeToken: ProfileAvatarShape,
-        colorSeedArgb: Long,
-        iconKey: HabitIconKey,
-    ) {
-        val existing = _uiState.value.detail?.habit ?: return
-        val updated = existing.copy(
-            name = name,
-            description = description,
-            direction = direction,
-            type = type,
-            targetCount = targetCount,
-            unit = unit,
-            scheduledDays = scheduledDays,
-            shapeToken = shapeToken,
-            colorSeedArgb = colorSeedArgb,
-            iconKey = iconKey,
-            updatedAtEpochMs = clock.nowEpochMillis(),
-        )
-        viewModelScope.launch {
-            when (val result = saveHabitUseCase(updated)) {
-                is Try.Success -> _uiState.update {
-                    it.copy(
-                        showEditHabitSheet = false,
-                        statusMessage = "Hábito actualizado.",
-                    )
-                }
-
-                is Try.Failure -> _uiState.update {
-                    it.copy(statusMessage = result.error.message)
-                }
-            }
-        }
-    }
-
-    fun buildReflectionForJournal(): HabitJournalSummary? {
+    fun buildReflectionForJournal(copy: HabitReflectionCopy? = null): HabitJournalSummary? {
         val detail = _uiState.value.detail ?: return null
         val mergedDetail = detail.copy(
             habit = detail.habit.copy(actionPlan = _uiState.value.draftPlan),
         )
-        return buildHabitReflection(mergedDetail)
+        return if (copy != null) {
+            buildHabitReflection(mergedDetail, copy)
+        } else {
+            buildHabitReflection(mergedDetail)
+        }
     }
 
     fun clearStatusMessage() {
-        _uiState.update { it.copy(statusMessage = null) }
+        _uiState.update { it.copy(statusMessage = null, statusMessageRes = null) }
     }
 }

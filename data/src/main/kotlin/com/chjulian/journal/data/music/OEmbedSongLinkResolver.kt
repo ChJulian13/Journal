@@ -27,7 +27,10 @@ class OEmbedSongLinkResolver @Inject constructor(
     fun resolve(rawUrl: String): ResolvedSongDraft {
         val trimmed = rawUrl.trim()
         val provider = MusicUrlBuilder.detectProviderFromUrl(trimmed)
-            ?: error("Solo se admiten enlaces de Spotify o YouTube Music.")
+            ?: throw SongLinkException(
+                reason = SongLinkError.UNSUPPORTED_LINK,
+                message = "Only Spotify or YouTube Music links are supported.",
+            )
 
         return when (provider) {
             MusicProvider.SPOTIFY -> resolveSpotify(trimmed)
@@ -52,7 +55,10 @@ class OEmbedSongLinkResolver @Inject constructor(
 
     private fun resolveYouTube(rawUrl: String): ResolvedSongDraft {
         val watchUrl = MusicUrlBuilder.normalizeYouTubeWatchUrl(rawUrl)
-            ?: error("No se pudo identificar el video en el enlace de YouTube Music.")
+            ?: throw SongLinkException(
+                reason = SongLinkError.YOUTUBE_VIDEO_NOT_FOUND,
+                message = "Could not find the video in the YouTube Music link.",
+            )
         val encoded = URLEncoder.encode(watchUrl, StandardCharsets.UTF_8.name())
         val oEmbedBody = httpGetText("$YOUTUBE_OEMBED_URL?url=$encoded&format=json")
         return parseYouTubeOEmbed(oEmbedBody, rawUrl)
@@ -143,7 +149,11 @@ class OEmbedSongLinkResolver @Inject constructor(
         return try {
             val code = connection.responseCode
             if (code !in 200..299) {
-                error("No se pudo obtener la información del enlace (HTTP $code).")
+                throw SongLinkException(
+                    reason = SongLinkError.REQUEST_FAILED,
+                    message = "Could not load link information (code $code).",
+                    statusCode = code,
+                )
             }
             connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { reader ->
                 val buffer = CharArray(4096)
@@ -172,3 +182,15 @@ class OEmbedSongLinkResolver @Inject constructor(
         )
     }
 }
+
+enum class SongLinkError {
+    UNSUPPORTED_LINK,
+    YOUTUBE_VIDEO_NOT_FOUND,
+    REQUEST_FAILED,
+}
+
+class SongLinkException(
+    val reason: SongLinkError,
+    message: String,
+    val statusCode: Int? = null,
+) : IllegalStateException(message)

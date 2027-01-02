@@ -15,7 +15,9 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.local.TimeCapsuleDao
+import com.chjulian.journal.resources.R as StringsR
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -51,20 +53,21 @@ class TimeCapsuleUnlockWorker @AssistedInject constructor(
     private fun ensureNotificationChannel() {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE)
             as? NotificationManager ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val localized = LocalizedContextHelper.wrap(applicationContext)
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            localized.getString(StringsR.string.notif_capsule_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = CHANNEL_DESCRIPTION
+            description = localized.getString(StringsR.string.notif_capsule_channel_desc)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }
         manager.createNotificationChannel(channel)
     }
 
     private fun postUnlockNotification(capsuleId: String) {
+        val localized = LocalizedContextHelper.wrap(applicationContext)
         val launchIntent = applicationContext.packageManager
             .getLaunchIntentForPackage(applicationContext.packageName)
             ?.apply {
@@ -83,8 +86,8 @@ class TimeCapsuleUnlockWorker @AssistedInject constructor(
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(NOTIFICATION_TITLE)
-            .setContentText(NOTIFICATION_TEXT)
+            .setContentTitle(localized.getString(StringsR.string.notif_capsule_title))
+            .setContentText(localized.getString(StringsR.string.notif_capsule_text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
@@ -107,10 +110,6 @@ class TimeCapsuleUnlockWorker @AssistedInject constructor(
         const val CHANNEL_ID = "journal_capsules"
         const val KEY_CAPSULE_ID = "capsule_id"
         const val EXTRA_OPEN_MEMORIES_CAPSULES = "com.chjulian.journal.EXTRA_OPEN_MEMORIES_CAPSULES"
-        private const val CHANNEL_NAME = "Cápsulas del tiempo"
-        private const val CHANNEL_DESCRIPTION = "Avisos cuando una cápsula del tiempo está lista para abrirse."
-        private const val NOTIFICATION_TITLE = "Tu cápsula del tiempo ya se puede abrir"
-        private const val NOTIFICATION_TEXT = "Tienes un recuerdo listo para descubrir en Recuerdos"
         private const val NOTIFICATION_ID_BASE = 4500
     }
 }

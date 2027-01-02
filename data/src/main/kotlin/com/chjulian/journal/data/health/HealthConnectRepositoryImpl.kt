@@ -13,10 +13,12 @@ import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.model.HealthConnectAvailability
 import com.chjulian.journal.domain.model.HealthSnapshot
 import com.chjulian.journal.domain.model.HealthSource
 import com.chjulian.journal.domain.repository.HealthRepository
+import com.chjulian.journal.resources.R as StringsR
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
 import java.time.Duration
@@ -43,7 +45,11 @@ class HealthConnectRepositoryImpl @Inject constructor(
         epochDayEndMs: Long,
     ): Try<HealthSnapshot?> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Unknown("No se pudieron leer los datos de salud.") },
+            errorMapper = {
+                AppError.Unknown(
+                    LocalizedContextHelper.wrap(context).getString(StringsR.string.data_health_err_read),
+                )
+            },
         ) {
             if (checkAvailability() != HealthConnectAvailability.AVAILABLE) {
                 return@tryCatching null

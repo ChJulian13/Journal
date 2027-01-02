@@ -36,6 +36,7 @@ import com.chjulian.journal.data.local.UserProfileEntity
 import com.chjulian.journal.data.local.WeeklyGoalHistoryEntity
 import com.chjulian.journal.data.preferences.PreferencesDataStore
 import com.chjulian.journal.data.reminder.ReminderConfigDto
+import com.chjulian.journal.data.reminder.HabitReminderScheduler
 import com.chjulian.journal.data.reminder.ReminderScheduler
 import com.chjulian.journal.data.reminder.ReminderSlotDto
 import com.chjulian.journal.domain.model.AppColorScheme
@@ -111,6 +112,7 @@ class ZipBackupImporterTest {
     private val habitDao = mockk<HabitDao>(relaxed = true)
     private val timeCapsuleScheduler = mockk<TimeCapsuleScheduler>(relaxed = true)
     private val reminderScheduler = mockk<ReminderScheduler>(relaxed = true)
+    private val habitReminderScheduler = mockk<HabitReminderScheduler>(relaxed = true)
     private val preferencesDataStore = mockk<PreferencesDataStore>(relaxed = true)
 
     private val importer = ZipBackupImporter(
@@ -127,6 +129,7 @@ class ZipBackupImporterTest {
         habitDao = habitDao,
         timeCapsuleScheduler = timeCapsuleScheduler,
         reminderScheduler = reminderScheduler,
+        habitReminderScheduler = habitReminderScheduler,
         preferencesDataStore = preferencesDataStore,
         idGenerator = fakeIdGenerator,
         json = json,

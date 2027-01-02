@@ -39,7 +39,7 @@ object BackupCrypto {
     private val secureRandom = SecureRandom()
 
     fun encrypt(plaintext: ByteArray, passphrase: String): ByteArray {
-        require(passphrase.isNotEmpty()) { "La frase de paso no puede estar vacía." }
+        require(passphrase.isNotEmpty()) { "The password cannot be empty." }
 
         val salt = ByteArray(SALT_LENGTH).also(secureRandom::nextBytes)
         val iv = ByteArray(IV_LENGTH).also(secureRandom::nextBytes)
@@ -77,9 +77,12 @@ object BackupCrypto {
     }
 
     fun decrypt(payload: ByteArray, passphrase: String): ByteArray {
-        require(passphrase.isNotEmpty()) { "La frase de paso no puede estar vacía." }
+        require(passphrase.isNotEmpty()) { "The password cannot be empty." }
         if (payload.size <= HEADER_LENGTH) {
-            throw BackupCryptoException("El archivo de copia de seguridad está incompleto o dañado.")
+            throw BackupCryptoException(
+                message = "The backup file is incomplete or damaged.",
+                error = BackupCryptoError.CORRUPTED_OR_INCOMPLETE,
+            )
         }
 
         val header = payload.copyOfRange(0, HEADER_LENGTH)
@@ -87,11 +90,17 @@ object BackupCrypto {
 
         val magicMatches = header.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
         if (!magicMatches) {
-            throw BackupCryptoException("El formato del archivo de copia no es válido.")
+            throw BackupCryptoException(
+                message = "The backup file format is not valid.",
+                error = BackupCryptoError.INVALID_FORMAT,
+            )
         }
         val version = header[MAGIC.size]
         if (version != VERSION) {
-            throw BackupCryptoException("La versión de la copia de seguridad no es compatible.")
+            throw BackupCryptoException(
+                message = "This backup version is not supported.",
+                error = BackupCryptoError.UNSUPPORTED_VERSION,
+            )
         }
 
         var offset = MAGIC.size + 1
@@ -113,7 +122,8 @@ object BackupCrypto {
             cipher.doFinal(ciphertext)
         } catch (_: GeneralSecurityException) {
             throw BackupCryptoException(
-                "No se pudo descifrar la copia. Verifica la contraseña o la integridad del archivo.",
+                message = "Could not unlock the backup. Check the password or file integrity.",
+                error = BackupCryptoError.DECRYPT_FAILED,
             )
         } finally {
             keyBytes.fill(0)
@@ -122,7 +132,10 @@ object BackupCrypto {
         val actualHash = sha256(plaintext)
         if (!MessageDigest.isEqual(expectedHash, actualHash)) {
             plaintext.fill(0)
-            throw BackupCryptoException("La verificación de integridad de la copia falló.")
+            throw BackupCryptoException(
+                message = "The backup integrity check failed.",
+                error = BackupCryptoError.INTEGRITY_FAILED,
+            )
         }
         return plaintext
     }
@@ -145,4 +158,15 @@ object BackupCrypto {
         MessageDigest.getInstance("SHA-256").digest(bytes)
 }
 
-class BackupCryptoException(message: String) : SecurityException(message)
+enum class BackupCryptoError {
+    CORRUPTED_OR_INCOMPLETE,
+    INVALID_FORMAT,
+    UNSUPPORTED_VERSION,
+    DECRYPT_FAILED,
+    INTEGRITY_FAILED,
+}
+
+class BackupCryptoException(
+    message: String,
+    val error: BackupCryptoError? = null,
+) : SecurityException(message)

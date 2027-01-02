@@ -29,15 +29,18 @@ import com.chjulian.journal.data.local.TimeCapsuleDao
 import com.chjulian.journal.data.local.TimeCapsuleEntity
 import com.chjulian.journal.data.local.UserProfileEntity
 import com.chjulian.journal.data.local.WeeklyGoalHistoryEntity
+import com.chjulian.journal.data.mapper.encodeHabitReminderPerDayConfig
 import com.chjulian.journal.data.mapper.encodeScheduleHistory
 import com.chjulian.journal.data.mapper.encodeScheduledDaysCsv
 import com.chjulian.journal.data.mapper.normalizeTagName
+import com.chjulian.journal.data.mapper.parseHabitReminderSchedule
 import com.chjulian.journal.data.mapper.parseScheduleHistory
 import com.chjulian.journal.data.mapper.parseScheduledDaysCsv
 import com.chjulian.journal.data.mapper.toDomain
 import com.chjulian.journal.data.mapper.toEntity
 import com.chjulian.journal.data.media.LocalMediaStore
 import com.chjulian.journal.data.preferences.PreferencesDataStore
+import com.chjulian.journal.data.reminder.HabitReminderScheduler
 import com.chjulian.journal.data.reminder.ReminderConfigDto
 import com.chjulian.journal.data.reminder.ReminderScheduler
 import com.chjulian.journal.data.reminder.toDomain
@@ -107,6 +110,7 @@ class ZipBackupImporter @Inject constructor(
     private val habitDao: HabitDao,
     private val timeCapsuleScheduler: TimeCapsuleScheduler,
     private val reminderScheduler: ReminderScheduler,
+    private val habitReminderScheduler: HabitReminderScheduler,
     private val preferencesDataStore: PreferencesDataStore,
     private val idGenerator: IdGenerator,
     private val json: Json,
@@ -193,6 +197,12 @@ class ZipBackupImporter @Inject constructor(
             val restoredReminders = incomingReminders.toDomain()
             preferencesDataStore.saveReminderConfig(restoredReminders)
             runCatching { reminderScheduler.rescheduleAll(restoredReminders) }
+        }
+
+        if (parsed.memoriesAndHabits.habits.isNotEmpty()) {
+            runCatching {
+                habitReminderScheduler.rescheduleAll(habitDao.getAllHabits().map { it.toDomain() })
+            }
         }
 
         return BackupImportSummary(
@@ -290,6 +300,11 @@ class ZipBackupImporter @Inject constructor(
                 val safeIcon = HabitIconKey.entries
                     .firstOrNull { it.name == item.iconKey }
                     ?: HabitIconKey.CHECK_CIRCLE
+                val sanitizedReminder = parseHabitReminderSchedule(
+                    enabled = item.reminderEnabled,
+                    defaultMinutes = item.reminderDefaultMinutes,
+                    perDayConfig = item.reminderPerDayConfig,
+                )
                 HabitEntity(
                     id = item.id,
                     name = item.name.trim(),
@@ -300,6 +315,9 @@ class ZipBackupImporter @Inject constructor(
                     unit = item.unit.trim(),
                     scheduledDaysCsv = encodeScheduledDaysCsv(parseScheduledDaysCsv(item.scheduledDaysCsv)),
                     scheduleHistory = encodeScheduleHistory(parseScheduleHistory(item.scheduleHistory)),
+                    reminderEnabled = sanitizedReminder.enabled,
+                    reminderDefaultMinutes = sanitizedReminder.defaultTime.toMinutesOfDay(),
+                    reminderPerDayConfig = encodeHabitReminderPerDayConfig(sanitizedReminder),
                     shapeToken = safeShape.name,
                     colorSeedArgb = item.colorSeedArgb,
                     iconKey = safeIcon.name,
@@ -451,7 +469,7 @@ class ZipBackupImporter @Inject constructor(
                                     val stagingRoot = stagingDir.canonicalFile.toPath()
                                     val targetFile = File(stagingDir, relativeFileName).canonicalFile
                                     if (!targetFile.toPath().startsWith(stagingRoot)) {
-                                        throw SecurityException("Ruta de archivo fuera del directorio permitido.")
+                                        throw SecurityException("Archive entry path escapes staging directory.")
                                     }
                                     targetFile.parentFile?.mkdirs()
                                     FileOutputStream(targetFile).use { output ->
@@ -482,7 +500,7 @@ class ZipBackupImporter @Inject constructor(
                 val targetDir = File(mediaRootDir, targetFolder).apply { mkdirs() }
                 val destination = File(targetDir, safeFileName).canonicalFile
                 if (!destination.toPath().startsWith(mediaRootCanonical)) {
-                    throw SecurityException("Ruta de destino fuera del almacenamiento privado.")
+                    throw SecurityException("Archive destination path escapes private storage.")
                 }
                 if (tempFile.absolutePath != destination.absolutePath) {
                     tempFile.copyTo(destination, overwrite = true)
@@ -763,11 +781,11 @@ class ZipBackupImporter @Inject constructor(
         fun validateArchiveEntryPath(rawName: String): String {
             val normalized = rawName.replace('\\', '/')
             if (normalized.startsWith("/") || normalized.contains(':')) {
-                throw SecurityException("Ruta absoluta no permitida dentro del archivo ZIP.")
+                throw SecurityException("Absolute paths are not allowed inside the ZIP archive.")
             }
             val segments = normalized.split('/')
             if (segments.any { it == ".." }) {
-                throw SecurityException("Intento de path traversal detectado en el archivo ZIP.")
+                throw SecurityException("Path traversal detected in the ZIP archive.")
             }
             return segments.filter { it.isNotBlank() && it != "." }.joinToString("/")
         }
@@ -807,11 +825,17 @@ class ZipBackupImporter @Inject constructor(
                 body = ""
             }
             body = stripGeneratedFooterSection(body, "\n## Música\n")
+            body = stripGeneratedFooterSection(body, "\n## Music\n")
             body = stripGeneratedFooterSection(body, "\n## Dibujos\n")
+            body = stripGeneratedFooterSection(body, "\n## Drawings\n")
             body = stripGeneratedFooterSection(body, "\n## Archivos adjuntos\n")
+            body = stripGeneratedFooterSection(body, "\n## Attachments\n")
             if (body.startsWith("## Música\n") ||
+                body.startsWith("## Music\n") ||
                 body.startsWith("## Dibujos\n") ||
-                body.startsWith("## Archivos adjuntos\n")
+                body.startsWith("## Drawings\n") ||
+                body.startsWith("## Archivos adjuntos\n") ||
+                body.startsWith("## Attachments\n")
             ) {
                 body = ""
             }

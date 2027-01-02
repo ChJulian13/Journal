@@ -58,11 +58,11 @@ class CloudBackupPassphraseStore @Inject constructor(
                 }
                 if (destination.exists() && !destination.delete()) {
                     tempFile.delete()
-                    error("No se pudo reemplazar la clave protegida de respaldo.")
+                    error("Could not replace protected backup key file.")
                 }
                 if (!tempFile.renameTo(destination)) {
                     tempFile.delete()
-                    error("No se pudo guardar la clave protegida de respaldo.")
+                    error("Could not save protected backup key file.")
                 }
             } finally {
                 plaintext.fill(0)
@@ -76,12 +76,12 @@ class CloudBackupPassphraseStore @Inject constructor(
         return@synchronized runCatching {
             val (iv, encrypted) = DataInputStream(FileInputStream(source)).use { input ->
                 val ivLength = input.readInt()
-                require(ivLength in 1..MAX_IV_BYTES) { "Longitud de IV inválida." }
+                require(ivLength in 1..MAX_IV_BYTES) { "Invalid IV length." }
                 val ivBytes = ByteArray(ivLength)
                 input.readFully(ivBytes)
 
                 val cipherLength = input.readInt()
-                require(cipherLength in 1..MAX_CIPHERTEXT_BYTES) { "Longitud de clave cifrada inválida." }
+                require(cipherLength in 1..MAX_CIPHERTEXT_BYTES) { "Invalid ciphertext length." }
                 val cipherBytes = ByteArray(cipherLength)
                 input.readFully(cipherBytes)
 

@@ -1,11 +1,13 @@
 package com.chjulian.journal.data.music
 
+import android.content.Context
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
 import com.chjulian.journal.core.result.tryCatching
 import com.chjulian.journal.core.time.Clock
 import com.chjulian.journal.core.time.IdGenerator
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.media.LocalMediaStore
 import com.chjulian.journal.domain.model.MusicProvider
 import com.chjulian.journal.domain.model.ResolvedSongDraft
@@ -13,6 +15,8 @@ import com.chjulian.journal.domain.model.SongReference
 import com.chjulian.journal.domain.model.SongSearchCandidate
 import com.chjulian.journal.domain.repository.MusicRepository
 import com.chjulian.journal.domain.usecase.MusicUrlBuilder
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
@@ -21,6 +25,7 @@ import javax.inject.Singleton
 
 @Singleton
 class MusicRepositoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val deezerSearchClient: DeezerSearchClient,
     private val odesliLinkResolver: OdesliLinkResolver,
     private val oEmbedSongLinkResolver: OEmbedSongLinkResolver,
@@ -31,11 +36,13 @@ class MusicRepositoryImpl @Inject constructor(
     private val dispatcherProvider: DispatcherProvider,
 ) : MusicRepository {
 
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     override suspend fun searchTracks(query: String): Try<List<SongSearchCandidate>> =
         withContext(dispatcherProvider.io) {
             tryCatching(
                 errorMapper = {
-                    AppError.Storage("No se pudo buscar en Deezer. Revisa tu conexión o usa el modo Manual.")
+                    AppError.Storage(localized().getString(StringsR.string.data_music_err_search))
                 },
             ) {
                 deezerSearchClient.searchTracks(query)
@@ -46,9 +53,22 @@ class MusicRepositoryImpl @Inject constructor(
         withContext(dispatcherProvider.io) {
             tryCatching(
                 errorMapper = { throwable ->
-                    AppError.Validation(
-                        throwable.message ?: "No se pudieron obtener los datos del enlace.",
-                    )
+                    val message = when (throwable) {
+                        is SongLinkException -> when (throwable.reason) {
+                            SongLinkError.UNSUPPORTED_LINK ->
+                                localized().getString(StringsR.string.data_music_err_unsupported_link)
+                            SongLinkError.YOUTUBE_VIDEO_NOT_FOUND ->
+                                localized().getString(StringsR.string.data_music_err_youtube_id)
+                            SongLinkError.REQUEST_FAILED ->
+                                localized().getString(
+                                    StringsR.string.data_music_err_link_status,
+                                    throwable.statusCode ?: 0,
+                                )
+                        }
+                        else -> throwable.message
+                            ?: localized().getString(StringsR.string.data_music_err_link_data)
+                    }
+                    AppError.Validation(message)
                 },
             ) {
                 oEmbedSongLinkResolver.resolve(rawUrl)
@@ -62,7 +82,7 @@ class MusicRepositoryImpl @Inject constructor(
         displayOrder: Int,
     ): Try<SongReference> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Storage("No se pudo adjuntar la canción.") },
+            errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_music_err_attach)) },
         ) {
             val songId = idGenerator.newId()
             val (resolvedUrl, artworkBytes) = coroutineScope {
@@ -114,7 +134,7 @@ class MusicRepositoryImpl @Inject constructor(
         displayOrder: Int,
     ): Try<SongReference> = withContext(dispatcherProvider.io) {
         tryCatching(
-            errorMapper = { AppError.Storage("No se pudo adjuntar la canción.") },
+            errorMapper = { AppError.Storage(localized().getString(StringsR.string.data_music_err_attach)) },
         ) {
             val songId = idGenerator.newId()
             val artworkPath = draft.artworkUrl

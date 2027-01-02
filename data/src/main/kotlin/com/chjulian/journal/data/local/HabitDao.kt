@@ -56,6 +56,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit_logs WHERE habitId = :habitId ORDER BY epochDay ASC")
     fun observeLogsForHabit(habitId: String): Flow<List<HabitLogEntity>>
 
+    @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND epochDay = :epochDay LIMIT 1")
+    suspend fun getLogForHabitOnDay(habitId: String, epochDay: Long): HabitLogEntity?
+
     @Query("SELECT * FROM habit_logs ORDER BY epochDay ASC")
     fun observeAllLogs(): Flow<List<HabitLogEntity>>
 

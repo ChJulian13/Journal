@@ -56,7 +56,7 @@ class DeezerSearchClient @Inject constructor(
         return try {
             val code = connection.responseCode
             if (code !in 200..299) {
-                error("Deezer Search respondió con código HTTP $code.")
+                error("Deezer Search returned HTTP $code.")
             }
             val body = connection.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
             parseSearchResponse(body)

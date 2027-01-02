@@ -1,6 +1,10 @@
 package com.chjulian.journal.data.backup
 
+import android.content.Context
 import com.chjulian.journal.core.result.AppError
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
@@ -33,10 +37,13 @@ class DriveHttpException(val appError: AppError) : RuntimeException(appError.mes
  */
 @Singleton
 class GoogleDriveAppDataClient @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val json: Json,
 ) {
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     fun uploadBackup(accessToken: String, encryptedBytes: ByteArray): Long {
-        require(accessToken.isNotBlank()) { "No hay una sesión activa de Google Drive." }
+        require(accessToken.isNotBlank()) { localized().getString(StringsR.string.data_drive_err_no_session) }
         val existingFileId = findBackupFileId(accessToken)
         if (existingFileId != null) {
             updateExistingBackup(accessToken, existingFileId, encryptedBytes)
@@ -47,10 +54,10 @@ class GoogleDriveAppDataClient @Inject constructor(
     }
 
     fun downloadBackup(accessToken: String): ByteArray {
-        require(accessToken.isNotBlank()) { "No hay una sesión activa de Google Drive." }
+        require(accessToken.isNotBlank()) { localized().getString(StringsR.string.data_drive_err_no_session) }
         val fileId = findBackupFileId(accessToken)
             ?: throw DriveHttpException(
-                AppError.NotFound("No se encontró ninguna copia de seguridad en Google Drive."),
+                AppError.NotFound(localized().getString(StringsR.string.data_drive_err_not_found)),
             )
         val url = URL("$FILES_BASE_URL/$fileId?alt=media")
         val connection = openConnection(url, "GET", accessToken)
@@ -70,7 +77,7 @@ class GoogleDriveAppDataClient @Inject constructor(
     }
 
     fun deleteBackup(accessToken: String): Boolean {
-        require(accessToken.isNotBlank()) { "No hay una sesión activa de Google Drive." }
+        require(accessToken.isNotBlank()) { localized().getString(StringsR.string.data_drive_err_no_session) }
         val fileId = findBackupFileId(accessToken) ?: return false
         val url = URL("$FILES_BASE_URL/$fileId")
         val connection = openConnection(url, "DELETE", accessToken)
@@ -179,22 +186,24 @@ class GoogleDriveAppDataClient @Inject constructor(
     private fun mapHttpError(code: Int): DriveHttpException {
         val error = when (code) {
             HttpURLConnection.HTTP_UNAUTHORIZED -> AppError.Security(
-                "La sesión de Google Drive expiró. Vuelve a conectar tu cuenta.",
+                localized().getString(StringsR.string.data_drive_err_session_expired),
             )
 
             HttpURLConnection.HTTP_FORBIDDEN -> AppError.Security(
-                "No tienes permisos para acceder a la copia privada en Google Drive.",
+                localized().getString(StringsR.string.data_drive_err_forbidden),
             )
 
             HTTP_INSUFFICIENT_STORAGE -> AppError.Storage(
-                "No hay espacio suficiente en tu cuenta de Google Drive.",
+                localized().getString(StringsR.string.data_drive_err_no_space),
             )
 
             HttpURLConnection.HTTP_NOT_FOUND -> AppError.NotFound(
-                "No se encontró ninguna copia de seguridad en Google Drive.",
+                localized().getString(StringsR.string.data_drive_err_not_found),
             )
 
-            else -> AppError.Unknown("Error de comunicación con Google Drive (código $code).")
+            else -> AppError.Unknown(
+                localized().getString(StringsR.string.data_drive_err_communication, code),
+            )
         }
         return DriveHttpException(error)
     }

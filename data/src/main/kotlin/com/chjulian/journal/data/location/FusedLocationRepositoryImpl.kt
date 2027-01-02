@@ -12,8 +12,10 @@ import androidx.core.content.ContextCompat
 import com.chjulian.journal.core.coroutines.DispatcherProvider
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.domain.model.LocationSnapshot
 import com.chjulian.journal.domain.repository.LocationRepository
+import com.chjulian.journal.resources.R as StringsR
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -33,18 +35,20 @@ class FusedLocationRepositoryImpl @Inject constructor(
     private val dispatcherProvider: DispatcherProvider,
 ) : LocationRepository {
 
+    private fun localized(): Context = LocalizedContextHelper.wrap(context)
+
     override suspend fun getCurrentLocation(): Try<LocationSnapshot> {
         if (!hasLocationPermission()) {
-            return Try.Failure(AppError.Security("Permiso de ubicación no concedido."))
+            return Try.Failure(AppError.Security(localized().getString(StringsR.string.data_location_err_no_permission)))
         }
 
         val location = try {
             awaitCurrentLocation()
         } catch (_: SecurityException) {
-            return Try.Failure(AppError.Security("Permiso de ubicación revocado."))
+            return Try.Failure(AppError.Security(localized().getString(StringsR.string.data_location_err_revoked)))
         } catch (_: Exception) {
-            return Try.Failure(AppError.Unknown("No se pudo obtener la ubicación actual."))
-        } ?: return Try.Failure(AppError.NotFound("No se pudo determinar la ubicación actual."))
+            return Try.Failure(AppError.Unknown(localized().getString(StringsR.string.data_location_err_unavailable)))
+        } ?: return Try.Failure(AppError.NotFound(localized().getString(StringsR.string.data_location_err_not_found)))
 
         val placeName = reverseGeocodeOrFallback(location.latitude, location.longitude)
         return Try.Success(
@@ -97,7 +101,7 @@ class FusedLocationRepositoryImpl @Inject constructor(
 
         val address = withTimeoutOrNull(GEOCODER_TIMEOUT_MS) {
             runCatching {
-                val geocoder = Geocoder(context, Locale.getDefault())
+                val geocoder = Geocoder(context, LocalizedContextHelper.activeLocale(context))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     suspendCancellableCoroutine<Address?> { continuation ->
                         geocoder.getFromLocation(

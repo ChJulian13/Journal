@@ -1,10 +1,15 @@
 package com.chjulian.journal.data.export
 
+import android.content.Context
+import android.text.format.DateFormat
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.reminder.ReminderConfigDto
 import com.chjulian.journal.domain.model.ExportSummary
 import com.chjulian.journal.domain.model.JournalEntry
 import com.chjulian.journal.domain.model.MediaAttachment
 import com.chjulian.journal.domain.model.MediaType
+import com.chjulian.journal.resources.R as StringsR
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
@@ -17,6 +22,7 @@ import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -109,6 +115,9 @@ data class ExportManifestHabit(
     val unit: String = "",
     val scheduledDaysCsv: String = "1,2,3,4,5,6,7",
     val scheduleHistory: String = "",
+    val reminderEnabled: Boolean = false,
+    val reminderDefaultMinutes: Int = 540,
+    val reminderPerDayConfig: String = "",
     val shapeToken: String = "CLOVER_4",
     val colorSeedArgb: Long = 0xFF82D5C7L,
     val iconKey: String = "CHECK_CIRCLE",
@@ -231,16 +240,49 @@ data class ExportManifestDrawing(
 )
 
 @Singleton
-class ZipExportGenerator @Inject constructor(
+class ZipExportGenerator internal constructor(
     private val json: Json,
+    private val contextProvider: (() -> Context)?,
 ) {
+    @Inject
+    constructor(
+        json: Json,
+        @ApplicationContext context: Context,
+    ) : this(json = json, contextProvider = { context })
+
+    constructor(json: Json) : this(json = json, contextProvider = null)
+
     private val fileDateFormatter: DateTimeFormatter = DateTimeFormatter
         .ofPattern("yyyy-MM-dd", Locale.US)
         .withZone(ZoneId.systemDefault())
 
-    private val displayDateFormatter: DateTimeFormatter = DateTimeFormatter
-        .ofPattern("dd MMM yyyy, HH:mm", Locale.forLanguageTag("es"))
-        .withZone(ZoneId.systemDefault())
+    private fun resolveLocalizedContext(): Context? =
+        contextProvider?.invoke()?.let { LocalizedContextHelper.wrap(it) }
+
+    private fun resolveActiveLocale(): Locale =
+        contextProvider?.invoke()?.let { LocalizedContextHelper.activeLocale(it) }
+            ?: Locale.getDefault()
+
+    private fun createDisplayDateFormatter(locale: Locale): DateTimeFormatter =
+        try {
+            val pattern = DateFormat.getBestDateTimePattern(locale, "yMMMdHm")
+            DateTimeFormatter.ofPattern(pattern, locale)
+        } catch (_: Throwable) {
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(locale)
+        }.withZone(ZoneId.systemDefault())
+
+    private fun text(ctx: Context?, resId: Int, fallback: String): String =
+        ctx?.getString(resId) ?: fallback
+
+    private fun quantityText(
+        ctx: Context?,
+        pluralsId: Int,
+        quantity: Int,
+        singularFallback: String,
+        otherFallback: String,
+    ): String = ctx?.resources?.getQuantityString(pluralsId, quantity, quantity)
+        ?: if (quantity == 1) singularFallback else otherFallback
 
     suspend fun writeExport(
         entries: List<JournalEntry>,
@@ -255,6 +297,9 @@ class ZipExportGenerator @Inject constructor(
         preferences: ExportManifestPreferences? = null,
         reminders: ReminderConfigDto? = null,
     ): ExportSummary {
+        val localized = resolveLocalizedContext()
+        val activeLocale = resolveActiveLocale()
+        val displayDateFormatter = createDisplayDateFormatter(activeLocale)
         val countingStream = CountingOutputStream(outputStream)
         val hasAvatarCandidate = includeMedia && !avatarPhotoRelativePath.isNullOrBlank()
         val totalMediaCandidates = if (includeMedia) {
@@ -315,7 +360,11 @@ class ZipExportGenerator @Inject constructor(
                             mediaLinksForEntry.add(attachment to candidatePath)
                         }
                         processed++
-                        onProgress(processed, totalSteps, "Empaquetando archivos multimedia...")
+                        onProgress(
+                            processed,
+                            totalSteps,
+                            text(localized, StringsR.string.export_progress_media, "Packaging media files…"),
+                        )
                     }
 
                     exportedAttachments.add(
@@ -377,7 +426,11 @@ class ZipExportGenerator @Inject constructor(
                             exportedMediaCount++
                         }
                         processed++
-                        onProgress(processed, totalSteps, "Empaquetando dibujos...")
+                        onProgress(
+                            processed,
+                            totalSteps,
+                            text(localized, StringsR.string.export_progress_drawings, "Packaging drawings…"),
+                        )
                     }
 
                     exportedDrawings.add(
@@ -416,7 +469,11 @@ class ZipExportGenerator @Inject constructor(
                             }
                         }
                         processed++
-                        onProgress(processed, totalSteps, "Empaquetando carátulas musicales...")
+                        onProgress(
+                            processed,
+                            totalSteps,
+                            text(localized, StringsR.string.export_progress_music, "Packaging song artwork…"),
+                        )
                     }
                     exportedSongs.add(
                         ExportManifestSong(
@@ -434,7 +491,12 @@ class ZipExportGenerator @Inject constructor(
                     )
                 }
 
-                val markdownContent = buildEntryMarkdown(entry, mediaLinksForEntry, drawingPreviewLinks)
+                val markdownContent = buildEntryMarkdown(
+                    entry = entry,
+                    mediaLinks = mediaLinksForEntry,
+                    drawingPreviewLinks = drawingPreviewLinks,
+                    localized = localized,
+                )
                 writeTextZipEntry(zip, markdownPath, markdownContent)
 
                 manifestEntries.add(
@@ -476,10 +538,23 @@ class ZipExportGenerator @Inject constructor(
                     )
                 )
 
-                htmlCards.add(buildEntryHtmlCard(entry, markdownPath, mediaLinksForEntry, drawingPreviewLinks))
+                htmlCards.add(
+                    buildEntryHtmlCard(
+                        entry = entry,
+                        markdownPath = markdownPath,
+                        mediaLinks = mediaLinksForEntry,
+                        drawingPreviewLinks = drawingPreviewLinks,
+                        localized = localized,
+                        displayDateFormatter = displayDateFormatter,
+                    ),
+                )
 
                 processed++
-                onProgress(processed, totalSteps, "Exportando entradas...")
+                onProgress(
+                    processed,
+                    totalSteps,
+                    text(localized, StringsR.string.export_progress_entries, "Exporting entries…"),
+                )
             }
 
             currentCoroutineContext().ensureActive()
@@ -501,7 +576,11 @@ class ZipExportGenerator @Inject constructor(
                     exportedMediaCount++
                 }
                 processed++
-                onProgress(processed, totalSteps, "Empaquetando foto de perfil...")
+                onProgress(
+                    processed,
+                    totalSteps,
+                    text(localized, StringsR.string.export_progress_avatar, "Packaging profile photo…"),
+                )
             }
             val effectiveProfile = if (avatarPhotoArchivePath != null) {
                 profile?.copy(avatarPhotoArchivePath = avatarPhotoArchivePath)
@@ -529,7 +608,11 @@ class ZipExportGenerator @Inject constructor(
             )
             writeTextZipEntry(zip, MANIFEST_FILE_NAME, json.encodeToString(manifest))
             processed++
-            onProgress(processed, totalSteps, "Generando manifiesto...")
+            onProgress(
+                processed,
+                totalSteps,
+                text(localized, StringsR.string.export_progress_manifest, "Creating backup summary…"),
+            )
 
             currentCoroutineContext().ensureActive()
             val indexHtml = buildIndexHtml(
@@ -537,10 +620,17 @@ class ZipExportGenerator @Inject constructor(
                 entryCount = entries.size,
                 mediaCount = exportedMediaCount,
                 cardsHtml = htmlCards.joinToString("\n"),
+                localized = localized,
+                activeLocale = activeLocale,
+                displayDateFormatter = displayDateFormatter,
             )
             writeTextZipEntry(zip, INDEX_FILE_NAME, indexHtml)
             processed++
-            onProgress(processed, totalSteps, "Generando índice HTML...")
+            onProgress(
+                processed,
+                totalSteps,
+                text(localized, StringsR.string.export_progress_index, "Creating HTML index…"),
+            )
             zip.finish()
         }
 
@@ -556,6 +646,7 @@ class ZipExportGenerator @Inject constructor(
         entry: JournalEntry,
         mediaLinks: List<Pair<MediaAttachment, String>>,
         drawingPreviewLinks: List<String> = emptyList(),
+        localized: Context? = null,
     ): String {
         val createdIso = Instant.ofEpochMilli(entry.createdAtEpochMs).toString()
         val updatedIso = Instant.ofEpochMilli(entry.updatedAtEpochMs).toString()
@@ -609,28 +700,32 @@ class ZipExportGenerator @Inject constructor(
                 appendLine()
             }
             if (mediaLinks.isNotEmpty()) {
-                appendLine("## Archivos adjuntos")
+                appendLine("## ${text(localized, StringsR.string.export_section_attachments, "Attachments")}")
                 appendLine()
                 mediaLinks.forEach { (attachment, path) ->
                     val relativeFromEntries = "../$path"
                     when (attachment.type) {
-                        MediaType.IMAGE -> appendLine("![Imagen adjunta]($relativeFromEntries)")
-                        MediaType.VIDEO -> appendLine("[Video adjunto]($relativeFromEntries)")
-                        MediaType.AUDIO -> appendLine("[Nota de voz]($relativeFromEntries)")
+                        MediaType.IMAGE ->
+                            appendLine("![${text(localized, StringsR.string.export_media_image_alt, "Attached image")}]($relativeFromEntries)")
+                        MediaType.VIDEO ->
+                            appendLine("[${text(localized, StringsR.string.export_media_video_label, "Attached video")}]($relativeFromEntries)")
+                        MediaType.AUDIO ->
+                            appendLine("[${text(localized, StringsR.string.export_media_audio_label, "Voice note")}]($relativeFromEntries)")
                     }
                 }
             }
             if (drawingPreviewLinks.isNotEmpty()) {
                 appendLine()
-                appendLine("## Dibujos")
+                appendLine("## ${text(localized, StringsR.string.export_section_drawings, "Drawings")}")
                 appendLine()
+                val drawingLabel = text(localized, StringsR.string.export_drawing_label, "Drawing")
                 drawingPreviewLinks.forEach { path ->
-                    appendLine("![Dibujo](../$path)")
+                    appendLine("![$drawingLabel](../$path)")
                 }
             }
             if (entry.songs.isNotEmpty()) {
                 appendLine()
-                appendLine("## Música")
+                appendLine("## ${text(localized, StringsR.string.export_section_music, "Music")}")
                 appendLine()
                 entry.songs.forEach { song ->
                     val artistPart = if (song.artist.isNotBlank()) " — ${song.artist}" else ""
@@ -646,19 +741,23 @@ class ZipExportGenerator @Inject constructor(
         markdownPath: String,
         mediaLinks: List<Pair<MediaAttachment, String>>,
         drawingPreviewLinks: List<String> = emptyList(),
+        localized: Context? = null,
+        displayDateFormatter: DateTimeFormatter,
     ): String {
-        val displayTitle = entry.title.ifBlank { "Entrada sin título" }
+        val displayTitle = entry.title.ifBlank {
+            text(localized, StringsR.string.export_untitled_entry, "Untitled entry")
+        }
         val formattedDate = displayDateFormatter.format(Instant.ofEpochMilli(entry.createdAtEpochMs))
         val moodHtml = entry.mood?.let {
             """<span class="badge mood">${escapeHtml(it.emoji)} ${escapeHtml(it.label)}</span>"""
         }.orEmpty()
         val favoriteHtml = if (entry.isFavorite) {
-            """<span class="badge fav">★ Favorita</span>"""
+            """<span class="badge fav">★ ${escapeHtml(text(localized, StringsR.string.export_badge_favorite, "Favorite"))}</span>"""
         } else {
             ""
         }
         val trashHtml = if (entry.deletedAtEpochMs != null) {
-            """<span class="badge trash">Papelera</span>"""
+            """<span class="badge trash">${escapeHtml(text(localized, StringsR.string.export_badge_trash, "Trash"))}</span>"""
         } else {
             ""
         }
@@ -670,11 +769,13 @@ class ZipExportGenerator @Inject constructor(
             ""
         }
         val mediaHtml = if (mediaLinks.isNotEmpty() || drawingPreviewLinks.isNotEmpty()) {
+            val imageAlt = escapeHtml(text(localized, StringsR.string.export_media_image_alt, "Attached image"))
+            val drawingAlt = escapeHtml(text(localized, StringsR.string.export_drawing_alt, "Freehand drawing"))
             val attachmentItems = mediaLinks.map { (attachment, archivePath) ->
                 val escapedPath = escapeHtml(archivePath)
                 when (attachment.type) {
                     MediaType.IMAGE ->
-                        """<figure class="media-item"><img src="$escapedPath" alt="Imagen adjunta" loading="lazy"></figure>"""
+                        """<figure class="media-item"><img src="$escapedPath" alt="$imageAlt" loading="lazy"></figure>"""
                     MediaType.VIDEO ->
                         """<figure class="media-item"><video controls preload="metadata" src="$escapedPath"></video></figure>"""
                     MediaType.AUDIO ->
@@ -683,7 +784,7 @@ class ZipExportGenerator @Inject constructor(
             }
             val drawingItems = drawingPreviewLinks.map { archivePath ->
                 val escapedPath = escapeHtml(archivePath)
-                """<figure class="media-item"><img src="$escapedPath" alt="Dibujo a mano alzada" loading="lazy"></figure>"""
+                """<figure class="media-item"><img src="$escapedPath" alt="$drawingAlt" loading="lazy"></figure>"""
             }
             """<div class="media-grid">${(attachmentItems + drawingItems).joinToString("\n")}</div>"""
         } else {
@@ -695,9 +796,29 @@ class ZipExportGenerator @Inject constructor(
         }.orEmpty()
         val healthHtml = entry.health?.takeIf { it.hasData }?.let { h ->
             val parts = buildList {
-                if (h.stepsCount > 0) add("${h.stepsCount} pasos")
-                if (h.sleepMinutes > 0) add("${h.sleepMinutes} min sueño")
-                if (h.activeMinutes > 0) add("${h.activeMinutes} min activos")
+                if (h.stepsCount > 0) {
+                    add(
+                        quantityText(
+                            localized,
+                            StringsR.plurals.export_health_steps,
+                            h.stepsCount,
+                            "${h.stepsCount} step",
+                            "${h.stepsCount} steps",
+                        ),
+                    )
+                }
+                if (h.sleepMinutes > 0) {
+                    add(
+                        localized?.getString(StringsR.string.export_health_sleep, h.sleepMinutes)
+                            ?: "${h.sleepMinutes} min sleep",
+                    )
+                }
+                if (h.activeMinutes > 0) {
+                    add(
+                        localized?.getString(StringsR.string.export_health_active, h.activeMinutes)
+                            ?: "${h.activeMinutes} min active",
+                    )
+                }
             }
             """<span class="context-chip">❤️ ${escapeHtml(parts.joinToString(" · "))}</span>"""
         }.orEmpty()
@@ -707,6 +828,7 @@ class ZipExportGenerator @Inject constructor(
             ""
         }
         val escapedBody = escapeHtml(entry.bodyMarkdown).replace("\n", "<br>\n")
+        val viewMarkdownLabel = escapeHtml(text(localized, StringsR.string.export_link_markdown, "View Markdown"))
 
         return """
         <article class="card">
@@ -722,7 +844,7 @@ class ZipExportGenerator @Inject constructor(
           $mediaHtml
           <footer class="card-footer">
             <div class="tags">$tagsHtml</div>
-            <a class="md-link" href="${escapeHtml(markdownPath)}">Ver Markdown</a>
+            <a class="md-link" href="${escapeHtml(markdownPath)}">$viewMarkdownLabel</a>
           </footer>
         </article>
         """.trimIndent()
@@ -733,20 +855,46 @@ class ZipExportGenerator @Inject constructor(
         entryCount: Int,
         mediaCount: Int,
         cardsHtml: String,
+        localized: Context? = null,
+        activeLocale: Locale = Locale.getDefault(),
+        displayDateFormatter: DateTimeFormatter,
     ): String {
         val exportedDate = displayDateFormatter.format(Instant.ofEpochMilli(exportedAtEpochMs))
+        val entriesLabel = quantityText(
+            localized,
+            StringsR.plurals.export_entries_count,
+            entryCount,
+            "$entryCount entry",
+            "$entryCount entries",
+        )
+        val mediaLabel = quantityText(
+            localized,
+            StringsR.plurals.export_media_count,
+            mediaCount,
+            "$mediaCount media file",
+            "$mediaCount media files",
+        )
+        val summaryMeta = localized?.getString(
+            StringsR.string.export_summary_meta,
+            exportedDate,
+            entriesLabel,
+            mediaLabel,
+        ) ?: "Exported on $exportedDate · $entriesLabel · $mediaLabel"
+        val htmlTitle = escapeHtml(text(localized, StringsR.string.export_html_title, "Exported Journal"))
+        val htmlHeading = escapeHtml(text(localized, StringsR.string.export_html_heading, "My Journal"))
+        val emptyText = escapeHtml(text(localized, StringsR.string.export_empty, "No entries were found in this export."))
         val content = if (cardsHtml.isBlank()) {
-            """<p class="empty">No se encontraron entradas en esta exportación.</p>"""
+            """<p class="empty">$emptyText</p>"""
         } else {
             cardsHtml
         }
         return """
         <!DOCTYPE html>
-        <html lang="es">
+        <html lang="${escapeHtml(activeLocale.toLanguageTag())}">
         <head>
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Diario exportado</title>
+          <title>$htmlTitle</title>
           <style>
             :root {
               color-scheme: light dark;
@@ -880,8 +1028,8 @@ class ZipExportGenerator @Inject constructor(
         <body>
           <main>
             <header class="page-header">
-              <h1>Mi Diario</h1>
-              <p class="meta">Exportado el ${escapeHtml(exportedDate)} · $entryCount entradas · $mediaCount archivos multimedia</p>
+              <h1>$htmlHeading</h1>
+              <p class="meta">${escapeHtml(summaryMeta)}</p>
             </header>
             $content
           </main>

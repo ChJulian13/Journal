@@ -8,9 +8,11 @@ import androidx.work.WorkerParameters
 import com.chjulian.journal.core.config.JournalFeatureFlags
 import com.chjulian.journal.core.result.AppError
 import com.chjulian.journal.core.result.Try
+import com.chjulian.journal.data.i18n.LocalizedContextHelper
 import com.chjulian.journal.data.preferences.PreferencesDataStore
 import com.chjulian.journal.data.security.CloudBackupPassphraseStore
 import com.chjulian.journal.domain.repository.BackupRepository
+import com.chjulian.journal.resources.R as StringsR
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
@@ -43,17 +45,18 @@ class CloudBackupWorker @AssistedInject constructor(
             return Result.success()
         }
 
+        val localized = LocalizedContextHelper.wrap(applicationContext)
         val passphrase = passphraseStore.load()
         if (passphrase.isNullOrBlank()) {
             notificationHelper.showActionRequired(
-                "Abre Journal para reactivar tu copia de seguridad automática.",
+                localized.getString(StringsR.string.notif_backup_action_reactivate),
             )
             return Result.success()
         }
 
         notificationHelper.showProgress(
-            title = "Copia de seguridad automática",
-            message = "Conectando con Google Drive…",
+            title = localized.getString(StringsR.string.notif_backup_auto_title),
+            message = localized.getString(StringsR.string.notif_backup_connecting_drive),
             indeterminate = true,
         )
 
@@ -61,7 +64,7 @@ class CloudBackupWorker @AssistedInject constructor(
             is SilentTokenResult.Token -> tokenResult.accessToken
             SilentTokenResult.RequiresUserAction -> {
                 notificationHelper.showActionRequired(
-                    "Tu sesión de Google Drive venció. Abre Journal para renovarla.",
+                    localized.getString(StringsR.string.notif_backup_action_session_expired),
                 )
                 return Result.success()
             }
@@ -76,13 +79,13 @@ class CloudBackupWorker @AssistedInject constructor(
             is Try.Failure -> when (result.error) {
                 is AppError.Security -> {
                     notificationHelper.showActionRequired(
-                        "Tu sesión de Google Drive venció. Abre Journal para reconectar.",
+                        localized.getString(StringsR.string.notif_backup_action_reconnect),
                     )
                     Result.success()
                 }
                 is AppError.Storage -> {
                     notificationHelper.showActionRequired(
-                        "No hay espacio suficiente en tu cuenta de Google Drive.",
+                        localized.getString(StringsR.string.notif_backup_action_no_space),
                     )
                     Result.success()
                 }
