@@ -4,7 +4,9 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import com.chjulian.journal.resources.R as StringsR
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,12 +55,15 @@ class JournalGlanceWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val localizedContext = WidgetLocaleHelper.wrap(context)
+        val strings = WidgetStrings.from(localizedContext)
         provideContent {
             val size = LocalSize.current
             GlanceTheme {
                 AdaptiveJournalWidget(
                     width = size.width,
                     height = size.height,
+                    strings = strings,
                 )
             }
         }
@@ -70,7 +75,13 @@ class JournalGlanceWidget : GlanceAppWidget() {
         appWidgetId: Int,
         throwable: Throwable,
     ) {
-        val fallback = RemoteViews(context.packageName, R.layout.widget_error_fallback)
+        val localizedContext = WidgetLocaleHelper.wrap(context)
+        val fallback = RemoteViews(context.packageName, R.layout.widget_error_fallback).apply {
+            setTextViewText(
+                R.id.widget_fallback_text,
+                localizedContext.getString(StringsR.string.widget_fallback_open),
+            )
+        }
         AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, fallback)
     }
 
@@ -78,10 +89,34 @@ class JournalGlanceWidget : GlanceAppWidget() {
         val KEY_STREAK_DAYS = intPreferencesKey("widget_streak_days")
         val KEY_ENTRIES_TODAY = intPreferencesKey("widget_entries_today")
         val KEY_PROMPT_TEXT = stringPreferencesKey("widget_prompt_text")
-
-        const val DEFAULT_PROMPT = "¿Qué momento de hoy te gustaría recordar?"
     }
 }
+
+private data class WidgetStrings(
+    val newEntry: String,
+    val openJournal: String,
+    val actions: List<ResolvedQuickAction>,
+) {
+    companion object {
+        fun from(context: Context): WidgetStrings = WidgetStrings(
+            newEntry = context.getString(StringsR.string.widget_action_new_entry),
+            openJournal = context.getString(StringsR.string.widget_action_open_journal),
+            actions = QUICK_ACTIONS.map { action ->
+                ResolvedQuickAction(
+                    iconRes = action.iconRes,
+                    contentDescription = context.getString(action.contentDescriptionRes),
+                    quickAction = action.quickAction,
+                )
+            },
+        )
+    }
+}
+
+private data class ResolvedQuickAction(
+    @DrawableRes val iconRes: Int,
+    val contentDescription: String,
+    val quickAction: String,
+)
 
 private enum class JournalWidgetLayoutMode {
     MINI_COOKIE,
@@ -103,29 +138,29 @@ private enum class JournalWidgetLayoutMode {
 
 private data class QuickWidgetAction(
     @DrawableRes val iconRes: Int,
-    val contentDescription: String,
+    @StringRes val contentDescriptionRes: Int,
     val quickAction: String,
 )
 
 private val QUICK_ACTIONS = listOf(
     QuickWidgetAction(
         iconRes = R.drawable.ic_widget_checklist,
-        contentDescription = "Nueva lista",
+        contentDescriptionRes = StringsR.string.widget_action_new_list,
         quickAction = QUICK_ACTION_CHECKLIST,
     ),
     QuickWidgetAction(
         iconRes = R.drawable.ic_widget_mic,
-        contentDescription = "Grabar audio",
+        contentDescriptionRes = StringsR.string.widget_action_record_audio,
         quickAction = QUICK_ACTION_AUDIO,
     ),
     QuickWidgetAction(
         iconRes = R.drawable.ic_widget_draw,
-        contentDescription = "Nuevo dibujo",
+        contentDescriptionRes = StringsR.string.widget_action_new_drawing,
         quickAction = QUICK_ACTION_DRAWING,
     ),
     QuickWidgetAction(
         iconRes = R.drawable.ic_widget_camera,
-        contentDescription = "Tomar foto",
+        contentDescriptionRes = StringsR.string.widget_action_take_photo,
         quickAction = QUICK_ACTION_CAMERA,
     ),
 )
@@ -134,13 +169,14 @@ private val QUICK_ACTIONS = listOf(
 private fun AdaptiveJournalWidget(
     width: Dp,
     height: Dp,
+    strings: WidgetStrings,
 ) {
     when (JournalWidgetLayoutMode.resolve(width = width, height = height)) {
-        JournalWidgetLayoutMode.MINI_COOKIE -> MiniCookieWidget(width = width, height = height)
-        JournalWidgetLayoutMode.COMPACT_PILL -> CompactBrandPillWidget(height = height)
-        JournalWidgetLayoutMode.SLIM_TOOLBAR -> SlimToolbarWidget(width = width)
-        JournalWidgetLayoutMode.TILED_TOOLBAR -> TiledToolbarWidget(width = width)
-        JournalWidgetLayoutMode.EXPRESSIVE_COOKIE -> ExpressiveCookieWidget(width = width, height = height)
+        JournalWidgetLayoutMode.MINI_COOKIE -> MiniCookieWidget(width = width, height = height, strings = strings)
+        JournalWidgetLayoutMode.COMPACT_PILL -> CompactBrandPillWidget(height = height, strings = strings)
+        JournalWidgetLayoutMode.SLIM_TOOLBAR -> SlimToolbarWidget(width = width, strings = strings)
+        JournalWidgetLayoutMode.TILED_TOOLBAR -> TiledToolbarWidget(width = width, strings = strings)
+        JournalWidgetLayoutMode.EXPRESSIVE_COOKIE -> ExpressiveCookieWidget(width = width, height = height, strings = strings)
     }
 }
 
@@ -151,6 +187,7 @@ private fun AdaptiveJournalWidget(
 private fun MiniCookieWidget(
     width: Dp,
     height: Dp,
+    strings: WidgetStrings,
 ) {
     val context = LocalContext.current
     val cookieSize = width.coerceAtMost(height)
@@ -167,7 +204,7 @@ private fun MiniCookieWidget(
                     imageProvider = ImageProvider(R.drawable.four_side_cookie_background),
                     colorFilter = ColorFilter.tint(GlanceTheme.colors.primaryContainer),
                 )
-                .semantics { contentDescription = "Nueva entrada" }
+                .semantics { contentDescription = strings.newEntry }
                 .clickable(
                     actionStartActivity(
                         createLaunchIntent(
@@ -191,7 +228,10 @@ private fun MiniCookieWidget(
  * 2x1 / 3x1 compact pill quick-action bar.
  */
 @Composable
-private fun CompactBrandPillWidget(height: Dp) {
+private fun CompactBrandPillWidget(
+    height: Dp,
+    strings: WidgetStrings,
+) {
     val context = LocalContext.current
     val plusSize = if (height >= 88.dp) 48.dp else 40.dp
     val barHeight = if (height >= 88.dp) 68.dp else 56.dp
@@ -215,7 +255,7 @@ private fun CompactBrandPillWidget(height: Dp) {
                 modifier = GlanceModifier
                     .defaultWeight()
                     .fillMaxHeight()
-                    .semantics { contentDescription = "Abrir Journal" }
+                    .semantics { contentDescription = strings.openJournal }
                     .clickable(
                         actionStartActivity(
                             createLaunchIntent(
@@ -245,7 +285,7 @@ private fun CompactBrandPillWidget(height: Dp) {
             Spacer(modifier = GlanceModifier.width(6.dp))
             RoundIconActionButton(
                 iconRes = R.drawable.ic_widget_add,
-                contentDescription = "Nueva entrada",
+                contentDescription = strings.newEntry,
                 buttonSize = plusSize,
                 iconSize = 22.dp,
                 cornerRadius = 100.dp,
@@ -266,9 +306,12 @@ private fun CompactBrandPillWidget(height: Dp) {
  * 4x1 / 5x1 slim horizontal toolbar pill.
  */
 @Composable
-private fun SlimToolbarWidget(width: Dp) {
+private fun SlimToolbarWidget(
+    width: Dp,
+    strings: WidgetStrings,
+) {
     val context = LocalContext.current
-    val visibleActions = if (width < 290.dp) QUICK_ACTIONS.take(3) else QUICK_ACTIONS
+    val visibleActions = if (width < 290.dp) strings.actions.take(3) else strings.actions
 
     Box(
         contentAlignment = Alignment.Center,
@@ -285,7 +328,7 @@ private fun SlimToolbarWidget(width: Dp) {
         ) {
             RoundIconActionButton(
                 iconRes = R.drawable.ic_widget_add,
-                contentDescription = "Nueva entrada",
+                contentDescription = strings.newEntry,
                 buttonSize = 44.dp,
                 iconSize = 24.dp,
                 cornerRadius = 16.dp,
@@ -332,9 +375,12 @@ private fun SlimToolbarWidget(width: Dp) {
  * 4x2 / 5x2 tall tiled horizontal quick-action toolbar.
  */
 @Composable
-private fun TiledToolbarWidget(width: Dp) {
+private fun TiledToolbarWidget(
+    width: Dp,
+    strings: WidgetStrings,
+) {
     val context = LocalContext.current
-    val visibleActions = if (width < 300.dp) QUICK_ACTIONS.take(3) else QUICK_ACTIONS
+    val visibleActions = if (width < 300.dp) strings.actions.take(3) else strings.actions
 
     Box(
         contentAlignment = Alignment.Center,
@@ -356,7 +402,7 @@ private fun TiledToolbarWidget(width: Dp) {
                     .fillMaxHeight()
                     .cornerRadius(100.dp)
                     .background(GlanceTheme.colors.primary)
-                    .semantics { contentDescription = "Nueva entrada" }
+                    .semantics { contentDescription = strings.newEntry }
                     .clickable(
                         actionStartActivity(
                             createLaunchIntent(
@@ -412,6 +458,7 @@ private fun TiledToolbarWidget(width: Dp) {
 private fun ExpressiveCookieWidget(
     width: Dp,
     height: Dp,
+    strings: WidgetStrings,
 ) {
     val context = LocalContext.current
     val cookieSize = width.coerceAtMost(height)
@@ -441,12 +488,12 @@ private fun ExpressiveCookieWidget(
                         .defaultWeight(),
                 ) {
                     CookieCornerButton(
-                        action = QUICK_ACTIONS[0],
+                        action = strings.actions[0],
                         iconSize = iconSize,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
                     CookieCornerButton(
-                        action = QUICK_ACTIONS[1],
+                        action = strings.actions[1],
                         iconSize = iconSize,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
@@ -457,12 +504,12 @@ private fun ExpressiveCookieWidget(
                         .defaultWeight(),
                 ) {
                     CookieCornerButton(
-                        action = QUICK_ACTIONS[2],
+                        action = strings.actions[2],
                         iconSize = iconSize,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
                     CookieCornerButton(
-                        action = QUICK_ACTIONS[3],
+                        action = strings.actions[3],
                         iconSize = iconSize,
                         modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
                     )
@@ -475,7 +522,7 @@ private fun ExpressiveCookieWidget(
                 modifier = GlanceModifier
                     .size(centerTapSize)
                     .cornerRadius(16.dp)
-                    .semantics { contentDescription = "Nueva entrada" }
+                    .semantics { contentDescription = strings.newEntry }
                     .clickable(
                         actionStartActivity(
                             createLaunchIntent(
@@ -506,7 +553,7 @@ private fun ExpressiveCookieWidget(
 
 @Composable
 private fun CookieCornerButton(
-    action: QuickWidgetAction,
+    action: ResolvedQuickAction,
     iconSize: Dp,
     modifier: GlanceModifier,
 ) {

@@ -89,6 +89,19 @@
                 android:resource="@xml/journal_widget_info" />
         </receiver>
 
+        <!-- Jetpack Glance Habits Today interactive widget receiver -->
+        <receiver
+            android:name="com.chjulian.journal.feature.widget.HabitsTodayWidgetReceiver"
+            android:label="@string/widget_habits_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habits_today_widget_info" />
+        </receiver>
+
         <!-- Reschedules local reminders after device reboot -->
         <receiver
             android:name="com.chjulian.journal.data.reminder.BootCompletedReceiver"
@@ -98,6 +111,11 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <!-- Handles quick-log actions from habit reminder notifications -->
+        <receiver
+            android:name="com.chjulian.journal.data.reminder.HabitReminderActionReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -120,5 +138,15 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!-- Persists per-app language selection on Android 12 and below -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
     </application>
 </manifest>

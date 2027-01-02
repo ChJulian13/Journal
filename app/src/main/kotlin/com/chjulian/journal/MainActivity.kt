@@ -22,10 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.graphics.Color
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chjulian.journal.data.capsule.TimeCapsuleUnlockWorker
+import com.chjulian.journal.data.reminder.HabitReminderWorker
 import com.chjulian.journal.data.reminder.ReminderWorker
 import com.chjulian.journal.designsystem.component.ExpressiveLoadingState
 import com.chjulian.journal.designsystem.theme.AppFontPreset
@@ -37,7 +38,9 @@ import com.chjulian.journal.domain.model.AppThemeMode
 import com.chjulian.journal.feature.editor.navigation.EditorQuickStartAction
 import com.chjulian.journal.feature.security.ui.LockScreen
 import com.chjulian.journal.feature.settings.ui.OnboardingScreen
+import com.chjulian.journal.feature.widget.EXTRA_OPEN_HABITS_TAB
 import com.chjulian.journal.feature.widget.EXTRA_OPEN_NEW_ENTRY
+import com.chjulian.journal.feature.widget.EXTRA_OPEN_NEW_HABIT
 import com.chjulian.journal.feature.widget.EXTRA_OPEN_PROMPTS
 import com.chjulian.journal.feature.widget.EXTRA_QUICK_ACTION
 import com.chjulian.journal.feature.widget.EXTRA_QUICK_MOOD_LEVEL
@@ -63,16 +66,19 @@ data class PendingEditorLaunch(
 )
 
 /**
- * Extends FragmentActivity because BiometricPrompt requires a FragmentActivity host.
- * FragmentActivity inherits ComponentActivity, which already provides NavigationEventDispatcherOwner.
+ * Extends AppCompatActivity (subclass of FragmentActivity) so both BiometricPrompt
+ * and AndroidX per-app language preferences work cleanly across API 29-37.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @AndroidEntryPoint
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
     private var pendingEditorLaunch by mutableStateOf<PendingEditorLaunch?>(null)
     private var pendingOpenCapsules by mutableStateOf(false)
+    private var pendingOpenHabitId by mutableStateOf<String?>(null)
+    private var pendingOpenHabitsTab by mutableStateOf(false)
+    private var pendingOpenNewHabit by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -152,6 +158,12 @@ class MainActivity : FragmentActivity() {
                             onEditorLaunchConsumed = { pendingEditorLaunch = null },
                             pendingOpenCapsules = pendingOpenCapsules,
                             onOpenCapsulesConsumed = { pendingOpenCapsules = false },
+                            pendingOpenHabitId = pendingOpenHabitId,
+                            onOpenHabitConsumed = { pendingOpenHabitId = null },
+                            pendingOpenHabitsTab = pendingOpenHabitsTab,
+                            onOpenHabitsTabConsumed = { pendingOpenHabitsTab = false },
+                            pendingOpenNewHabit = pendingOpenNewHabit,
+                            onOpenNewHabitConsumed = { pendingOpenNewHabit = false },
                             startOnNewEntry = state.startDestination == AppStartDestination.NEW_ENTRY,
                         )
                     }
@@ -198,6 +210,23 @@ class MainActivity : FragmentActivity() {
         if (intent.getBooleanExtra(TimeCapsuleUnlockWorker.EXTRA_OPEN_MEMORIES_CAPSULES, false)) {
             pendingOpenCapsules = true
             intent.removeExtra(TimeCapsuleUnlockWorker.EXTRA_OPEN_MEMORIES_CAPSULES)
+        }
+
+        intent.getStringExtra(HabitReminderWorker.EXTRA_OPEN_HABIT_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { habitId ->
+                pendingOpenHabitId = habitId
+                intent.removeExtra(HabitReminderWorker.EXTRA_OPEN_HABIT_ID)
+            }
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_HABITS_TAB, false)) {
+            pendingOpenHabitsTab = true
+            intent.removeExtra(EXTRA_OPEN_HABITS_TAB)
+        }
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_NEW_HABIT, false)) {
+            pendingOpenNewHabit = true
+            intent.removeExtra(EXTRA_OPEN_NEW_HABIT)
         }
     }
 

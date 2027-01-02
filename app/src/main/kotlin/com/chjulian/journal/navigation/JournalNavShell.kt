@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.annotation.StringRes
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,11 +47,13 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.chjulian.journal.resources.R as StringsR
 import kotlin.math.roundToInt
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -74,8 +77,10 @@ import com.chjulian.journal.feature.entries.navigation.SearchRoute
 import com.chjulian.journal.feature.entries.navigation.TrashRoute
 import com.chjulian.journal.feature.entries.trash.TrashScreen
 import com.chjulian.journal.feature.habits.navigation.HabitDetailRoute
+import com.chjulian.journal.feature.habits.navigation.HabitEditorRoute
 import com.chjulian.journal.feature.habits.navigation.HabitsRoute
 import com.chjulian.journal.feature.habits.ui.HabitDetailScreen
+import com.chjulian.journal.feature.habits.ui.HabitEditorScreen
 import com.chjulian.journal.feature.habits.ui.HabitsScreen
 import com.chjulian.journal.feature.ink.ui.InkEditorDialog
 import com.chjulian.journal.feature.progress.navigation.ProgressRoute
@@ -95,31 +100,31 @@ private const val MEMORIES_CAPSULES_TAB_INDEX = 3
 
 private enum class TopLevelTab(
     val route: NavKey,
-    val label: String,
+    @StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
     ENTRIES(
         route = EntriesRoute,
-        label = "Entradas",
+        labelRes = StringsR.string.nav_tab_entries,
         selectedIcon = Icons.Rounded.Book,
         unselectedIcon = Icons.Outlined.Book,
     ),
     MEMORIES(
         route = MemoriesRoute,
-        label = "Recuerdos",
+        labelRes = StringsR.string.nav_tab_memories,
         selectedIcon = Icons.Rounded.PhotoLibrary,
         unselectedIcon = Icons.Outlined.PhotoLibrary,
     ),
     HABITS(
         route = HabitsRoute,
-        label = "Hábitos",
+        labelRes = StringsR.string.nav_tab_habits,
         selectedIcon = Icons.Rounded.TaskAlt,
         unselectedIcon = Icons.Outlined.TaskAlt,
     ),
     PROGRESS(
         route = ProgressRoute,
-        label = "Progreso",
+        labelRes = StringsR.string.nav_tab_progress,
         selectedIcon = Icons.Rounded.Insights,
         unselectedIcon = Icons.Outlined.Insights,
     ),
@@ -204,6 +209,12 @@ fun JournalNavShell(
     onEditorLaunchConsumed: () -> Unit = {},
     pendingOpenCapsules: Boolean = false,
     onOpenCapsulesConsumed: () -> Unit = {},
+    pendingOpenHabitId: String? = null,
+    onOpenHabitConsumed: () -> Unit = {},
+    pendingOpenHabitsTab: Boolean = false,
+    onOpenHabitsTabConsumed: () -> Unit = {},
+    pendingOpenNewHabit: Boolean = false,
+    onOpenNewHabitConsumed: () -> Unit = {},
     startOnNewEntry: Boolean = false,
 ) {
     val navState = remember { JournalTopLevelBackStack(EntriesRoute) }
@@ -225,10 +236,24 @@ fun JournalNavShell(
         navState.navigate(SettingsDetailRoute(category))
     }
 
-    LaunchedEffect(startOnNewEntry, pendingEditorLaunch, pendingOpenCapsules) {
+    LaunchedEffect(
+        startOnNewEntry,
+        pendingEditorLaunch,
+        pendingOpenCapsules,
+        pendingOpenHabitId,
+        pendingOpenHabitsTab,
+        pendingOpenNewHabit,
+    ) {
         if (!hasAppliedStartDestination) {
             hasAppliedStartDestination = true
-            if (startOnNewEntry && pendingEditorLaunch == null && !pendingOpenCapsules) {
+            if (
+                startOnNewEntry &&
+                pendingEditorLaunch == null &&
+                !pendingOpenCapsules &&
+                pendingOpenHabitId == null &&
+                !pendingOpenHabitsTab &&
+                !pendingOpenNewHabit
+            ) {
                 navState.navigate(EditorRoute(launchNonce = System.nanoTime()))
             }
         }
@@ -252,6 +277,29 @@ fun JournalNavShell(
     LaunchedEffect(pendingOpenCapsules) {
         if (pendingOpenCapsules) {
             navState.switchTab(MemoriesRoute)
+        }
+    }
+
+    LaunchedEffect(pendingOpenHabitId) {
+        if (!pendingOpenHabitId.isNullOrBlank()) {
+            navState.switchTab(HabitsRoute)
+            navState.navigate(HabitDetailRoute(pendingOpenHabitId))
+            onOpenHabitConsumed()
+        }
+    }
+
+    LaunchedEffect(pendingOpenHabitsTab) {
+        if (pendingOpenHabitsTab) {
+            navState.switchTab(HabitsRoute)
+            onOpenHabitsTabConsumed()
+        }
+    }
+
+    LaunchedEffect(pendingOpenNewHabit) {
+        if (pendingOpenNewHabit) {
+            navState.switchTab(HabitsRoute)
+            navState.navigate(HabitEditorRoute())
+            onOpenNewHabitConsumed()
         }
     }
 
@@ -280,6 +328,7 @@ fun JournalNavShell(
         currentTopRoute is SearchRoute ||
         currentTopRoute is ProfileRoute ||
         currentTopRoute is HabitDetailRoute ||
+        currentTopRoute is HabitEditorRoute ||
         (isSinglePane && currentTopRoute is SettingsRoute) ||
         (isSinglePane && currentTopRoute is EntryDetailRoute) ||
         (isSinglePane && currentTopRoute is SettingsDetailRoute)
@@ -416,6 +465,12 @@ fun JournalNavShell(
                         onOpenHabitDetail = { habitId ->
                             navState.navigate(HabitDetailRoute(habitId))
                         },
+                        onCreateHabit = {
+                            navState.navigate(HabitEditorRoute())
+                        },
+                        onEditHabit = { habitId ->
+                            navState.navigate(HabitEditorRoute(habitId = habitId))
+                        },
                         onCreateJournalSummary = { title, body ->
                             navState.navigate(
                                 EditorRoute(
@@ -433,6 +488,9 @@ fun JournalNavShell(
                     HabitDetailScreen(
                         habitId = route.habitId,
                         onBack = { navState.goBack() },
+                        onEditHabit = { habitId ->
+                            navState.navigate(HabitEditorRoute(habitId = habitId))
+                        },
                         onReflectInJournal = { title, body ->
                             navState.navigate(
                                 EditorRoute(
@@ -441,6 +499,15 @@ fun JournalNavShell(
                                 ),
                             )
                         },
+                    )
+                }
+
+                entry<HabitEditorRoute>(
+                    metadata = modalSlideUpTransitionMetadata(motionScheme),
+                ) { route ->
+                    HabitEditorScreen(
+                        habitId = route.habitId,
+                        onBack = { navState.goBack() },
                     )
                 }
 
@@ -550,6 +617,8 @@ fun JournalNavShell(
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(windowAdaptiveInfo)
     }
 
+    val tabLabels = TopLevelTab.entries.associateWith { stringResource(it.labelRes) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -566,16 +635,17 @@ fun JournalNavShell(
             navigationSuiteItems = {
                 TopLevelTab.entries.forEach { tab ->
                     val selected = navState.topLevelKey == tab.route
+                    val label = tabLabels[tab].orEmpty()
                     item(
                         selected = selected,
                         onClick = { navState.switchTab(tab.route) },
                         icon = {
                             Icon(
                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
+                                contentDescription = label,
                             )
                         },
-                        label = { Text(tab.label) },
+                        label = { Text(label) },
                     )
                 }
             },
@@ -620,12 +690,13 @@ private fun SurroundingScrimOverlay(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val closeMenuLabel = stringResource(StringsR.string.nav_close_create_menu)
     val stripModifier = Modifier
         .background(scrimColor)
         .clickable(
             interactionSource = interactionSource,
             indication = null,
-            onClickLabel = "Cerrar menú de creación",
+            onClickLabel = closeMenuLabel,
             onClick = onDismiss,
         )
 

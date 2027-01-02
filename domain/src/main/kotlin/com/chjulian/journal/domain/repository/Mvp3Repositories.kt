@@ -33,4 +33,5 @@ interface LocalAiRepository {
 
 interface WidgetSyncNotifier {
     suspend fun notifyEntriesChanged()
+    suspend fun notifyHabitsChanged()
 }
