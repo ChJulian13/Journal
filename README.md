@@ -50,8 +50,9 @@
 
 - Interfaz moderna basada en **Material 3 Expressive**, con temas, tipografías y fondos ilustrados personalizables.
 - **Entradas multimedia**: texto enriquecido, listas, fotos, notas de voz, dibujo a mano alzada, ubicación en mapa y contexto de actividad opcional.
-- **Vistas configurables del diario** (tarjetas, listado o cuadrícula), accesos rápidos desde el botón flotante y widget adaptable para la pantalla de inicio.
-- **Seguimiento de hábitos** con metas diarias o por cantidad, rachas con historial de calendario, mapa de constancia de 28 días y plan de acción opcional.
+- **Vistas configurables del diario** (tarjetas, listado o cuadrícula), accesos rápidos desde el botón flotante y **dos widgets adaptables** para la pantalla de inicio: accesos rápidos de captura y **Hábitos de hoy** interactivo con progreso, rachas y check-in directo.
+- **Seguimiento de hábitos** con pantalla dedicada de creación/edición, metas diarias o por cantidad, recordatorios personalizables por día, rachas con historial de calendario, mapa de constancia de 28 días y plan de acción opcional.
+- **Multilenguaje completo en 6 idiomas** (Español, English, Português, Français, 日本語 y العربية con soporte RTL), con selector interno e integración con el idioma por aplicación de Android.
 - **Recuerdos, cápsulas del tiempo y estadísticas** de progreso para revisar tu recorrido.
 - **Reflexiones asistidas 100% en el dispositivo**, sin conexión ni envío de tus entradas a servidores externos.
 - **Privacidad y seguridad**: base de datos local cifrada, bloqueo con PIN y biometría, y copias de seguridad completas en ZIP cifrado.
